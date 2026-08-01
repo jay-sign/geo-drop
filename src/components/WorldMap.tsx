@@ -55,20 +55,14 @@ export default function WorldMap({ mode, guess, actual, onPick }: Props) {
       doubleClickZoom: mode === "guess",
 
     });
-    // A single vector-style basemap: no blended second layer, so there are no
-    // half-loaded overlays and tiles paint consistently at every zoom.
     L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
-      maxZoom: 19,
-      maxNativeZoom: 18,
+      maxZoom: 18,
       noWrap: false,
-      keepBuffer: 6,
+      keepBuffer: 4,
       updateWhenIdle: false,
       updateWhenZooming: true,
       crossOrigin: true,
-      className: "atlas-basemap",
     }).addTo(map);
-
-
     map.on("click", (e: L.LeafletMouseEvent) => {
       pickRef.current?.({ lat: e.latlng.lat, lng: ((e.latlng.lng + 540) % 360) - 180 });
     });
@@ -128,7 +122,7 @@ export default function WorldMap({ mode, guess, actual, onPick }: Props) {
   return (
     <div
       ref={el}
-      className="relative h-full w-full [&_.leaflet-container]:bg-[#aaccdd] [&_.leaflet-tile-container]:will-change-transform [&_.leaflet-tile]:saturate-[1.06] [&_.leaflet-tile]:contrast-[1.02]"
+      className="h-full w-full [&_.leaflet-container]:bg-[#a8d4e6] [&_.leaflet-tile]:saturate-[1.15] [&_.leaflet-tile]:contrast-[1.03]"
     />
   );
 }

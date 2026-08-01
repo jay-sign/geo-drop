@@ -39,12 +39,19 @@ export default function WorldMap({ mode, guess, actual, onPick }: Props) {
       worldCopyJump: true,
       zoomControl: false,
       attributionControl: false,
-      zoomSnap: 0.25,
-      zoomDelta: 0.5,
-      wheelPxPerZoomLevel: 90,
+      // Continuous zoom: no snapping, one wheel notch ≈ one level, short debounce
+      // so trackpad flicks glide instead of needing repeated scrolls.
+      zoomSnap: 0,
+      zoomDelta: 0.6,
+      wheelPxPerZoomLevel: 55,
+      wheelDebounceTime: 20,
+      zoomAnimation: true,
       fadeAnimation: false,
       inertia: true,
+      inertiaDeceleration: 2600,
+      easeLinearity: 0.28,
       doubleClickZoom: mode === "guess",
+
     });
     L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}{r}.png", {
       maxZoom: 18,

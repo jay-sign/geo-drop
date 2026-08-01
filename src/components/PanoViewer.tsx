@@ -444,6 +444,15 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       previous?.dispose();
     };
 
+    const warmNeighbours = (warmZoom: number) => {
+      const [nw, nh] = levelSize(pano, warmZoom);
+      for (const link of pano.links.slice(0, 5)) {
+        for (let x = 0; x < Math.ceil(nw / tile); x++) {
+          for (let y = 0; y < Math.ceil(nh / tile); y++) void loadTile(link.panoId, warmZoom, x, y);
+        }
+      }
+    };
+
     setSharpening(true);
     void (async () => {
       const width = mountRef.current?.clientWidth ?? 1280;
@@ -458,21 +467,17 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
         const texture = await assemble(zoom);
         if (cancelled) return;
         showTexture(texture, zoom);
-        if (zoom === readyZoom) setFirstLoad(false);
-      }
-      setSharpening(false);
-
-      // Warm the cache with each neighbour's tiles so stepping is instant: the
-      // reveal level first, then a sharper level for the follow-up refinement.
-      for (const warmZoom of [BASE_ZOOM, Math.min(2, topZoom(pano))]) {
-        const [nw, nh] = levelSize(pano, warmZoom);
-        for (const link of pano.links.slice(0, 5)) {
-          for (let x = 0; x < Math.ceil(nw / tile); x++) {
-            for (let y = 0; y < Math.ceil(nh / tile); y++) void loadTile(link.panoId, warmZoom, x, y);
-          }
+        if (zoom === readyZoom) {
+          setFirstLoad(false);
+          // Neighbour previews start downloading the moment this place is visible,
+          // so the next step can be revealed without waiting on the network.
+          warmNeighbours(BASE_ZOOM);
         }
       }
+      setSharpening(false);
+      warmNeighbours(Math.min(2, topZoom(pano)));
     })();
+
 
 
     return () => {

@@ -169,6 +169,17 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
     const [fullW, fullH] = levelSize(pano, FULL_ZOOM);
     const [baseW, baseH] = levelSize(pano, BASE_ZOOM);
 
+    // On a fresh drop (not a step along the street) face down a road instead of
+    // the panorama's stitch line.
+    if (!knownRef.current.has(panoId)) {
+      const heading = pano.links[0]?.heading;
+      if (typeof heading === "number") {
+        stateRef.current.yaw = heading;
+        setYaw(heading);
+      }
+    }
+    knownRef.current = new Set([panoId, ...pano.links.map((l) => l.panoId)]);
+
     const canvas = document.createElement("canvas");
     canvas.width = fullW;
     canvas.height = fullH;
@@ -179,7 +190,9 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.minFilter = THREE.LinearFilter;
+    texture.wrapS = THREE.RepeatWrapping;
     texture.generateMipmaps = false;
+
 
     const paint = async (zoom: number, w: number, h: number) => {
       const cols = Math.ceil(w / tile);

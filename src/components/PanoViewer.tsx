@@ -160,6 +160,8 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
     mesh.scale.set(-1, 1, 1);
     mesh.rotation.y = Math.PI / 2;
     scene.add(mesh);
+    if (import.meta.env.DEV) (window as unknown as Record<string, unknown>)["__pano"] = { material, mesh, camera };
+
 
     let frame = 0;
     let previousTime = performance.now();

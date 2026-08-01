@@ -350,15 +350,10 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
     const panoId = pano.panoId;
     const tile = pano.tileSize || 512;
 
-    // Freeze the last fully rendered frame over the WebGL surface while the next
-    // panorama is assembled. It crossfades away only after the preview is ready.
-    if (displayedPanoId && displayedPanoId !== panoId) {
-      try {
-        setTransitionFrame(rendererRef.current?.domElement.toDataURL("image/jpeg", 0.88) ?? null);
-      } catch {
-        setTransitionFrame(null);
-      }
-    }
+    // No frozen still frame: the previous panorama keeps rendering live (so any
+    // turn towards the chosen road stays visible) until the new level is complete
+    // and swapped in atomically.
+
 
     // Google's tiles are not north aligned; the image centre sits at centerHeading.
     // Shift the texture so a camera heading points at the matching image column.

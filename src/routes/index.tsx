@@ -479,13 +479,14 @@ function RoundResultOverlay({
   isLast: boolean;
   onNext: () => void;
 }) {
+  const isCountry = result.mode === "country";
   return (
     <div className="absolute inset-0 z-[900] flex items-center justify-center bg-surface-deep/85 p-4 backdrop-blur-md">
       <div className="w-full max-w-2xl overflow-hidden rounded-md border border-border bg-card shadow-hud">
         <div className="h-64 w-full sm:h-80">
           <ClientOnly fallback={<MapLoadingSurface />}>
             <Suspense fallback={<MapLoadingSurface />}>
-              <WorldMap mode="result" guess={result.guess} actual={result.actual} />
+              <WorldMap mode="result" guess={result.guess ?? null} actual={result.actual} />
             </Suspense>
           </ClientOnly>
         </div>
@@ -502,10 +503,18 @@ function RoundResultOverlay({
             </div>
             <div className="p-5 sm:p-6">
               <p className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
-                Distance off
+                {isCountry ? "Your pick" : "Distance off"}
               </p>
-              <p className="mt-2 flex items-baseline gap-2 font-display text-3xl font-medium tabular-nums leading-none">
-                {formatDistance(result.distanceKm)}
+              <p
+                className={`mt-2 flex items-baseline gap-2 font-display leading-none ${
+                  isCountry
+                    ? `text-2xl font-medium ${result.correct ? "text-primary" : "text-destructive"}`
+                    : "text-3xl font-medium tabular-nums"
+                }`}
+              >
+                {isCountry
+                  ? result.pickedCountry
+                  : formatDistance(result.distanceKm ?? 0)}
               </p>
             </div>
           </div>

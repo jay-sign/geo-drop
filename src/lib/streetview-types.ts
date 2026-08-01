@@ -11,5 +11,9 @@ export type PanoData = {
   lat: number;
   lng: number;
   country?: string;
+  /** Tile pixel size, e.g. 512. */
+  tileSize: number;
+  /** Image size [width, height] for each available zoom level, index = zoom. */
+  zoomSizes: Array<[number, number]>;
   links: PanoLink[];
 };

@@ -146,7 +146,7 @@ function Game() {
       {pano ? (
         <ClientOnly fallback={<LoadingPane label="Preparing panorama" />}>
           <Suspense fallback={<LoadingPane label="Preparing panorama" />}>
-            <PanoViewer panoId={pano.panoId} links={pano.links} onNavigate={navigate} />
+            <PanoViewer pano={pano} onNavigate={navigate} />
           </Suspense>
         </ClientOnly>
       ) : null}

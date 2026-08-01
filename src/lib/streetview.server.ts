@@ -75,14 +75,33 @@ export async function getPanoMetadata(panoId: string): Promise<PanoData | null> 
   const lng = node?.[5]?.[0]?.[1]?.[0]?.[3];
   if (typeof lat !== "number" || typeof lng !== "number") return null;
   const country = node?.[5]?.[0]?.[1]?.[4];
+
+  // node[2] holds the image pyramid: [ .., .., [height, width], [ [[h,w]], ... ], [tileW, tileH] ]
+  const pyramid = node?.[2];
+  const rawLevels = Array.isArray(pyramid?.[3]) ? pyramid[3] : [];
+  const zoomSizes: Array<[number, number]> = [];
+  for (const level of rawLevels) {
+    const h = level?.[0]?.[0];
+    const w = level?.[0]?.[1];
+    if (typeof h === "number" && typeof w === "number") zoomSizes.push([w, h]);
+  }
+  if (zoomSizes.length === 0) {
+    // Sensible fallback pyramid matching Google's usual sizes.
+    for (let z = 0; z < 6; z++) zoomSizes.push([416 * 2 ** z, 208 * 2 ** z]);
+  }
+  const tileSize = typeof pyramid?.[4]?.[0] === "number" ? pyramid[4][0] : 512;
+
   return {
     panoId,
     lat,
     lng,
     ...(typeof country === "string" ? { country } : {}),
+    tileSize,
+    zoomSizes,
     links: dedupeLinks(node?.[5]?.[0]?.[3]?.[0], panoId),
   };
 }
+
 
 const tileCache = new Map<string, ArrayBuffer>();
 const TILE_CACHE_LIMIT = 800;

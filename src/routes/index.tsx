@@ -69,7 +69,10 @@ function Game() {
   const [results, setResults] = useState<RoundResult[]>([]);
   const [mapExpanded, setMapExpanded] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [mode, setMode] = useState<GameMode>("pin");
+  const [options, setOptions] = useState<string[]>([]);
   const queueRef = useRef<GameLocation[]>([]);
+  const modeRef = useRef<GameMode>("pin");
   const navigationRequestRef = useRef(0);
 
   const loadNextRound = useCallback(async () => {
@@ -84,6 +87,9 @@ function Game() {
       if (data) {
         setOrigin(loc);
         setPano(data);
+        if (modeRef.current === "country") {
+          setOptions(buildCountryOptions(loc.country, loc.continent));
+        }
         setPhase("playing");
         return;
       }
@@ -92,8 +98,10 @@ function Game() {
     setPhase("home");
   }, []);
 
-  const startGame = (rounds: number) => {
+  const startGame = (rounds: number, nextMode: GameMode) => {
     setTotalRounds(rounds);
+    setMode(nextMode);
+    modeRef.current = nextMode;
     setRoundIndex(0);
     setResults([]);
     queueRef.current = pickRandomLocations(rounds + 10);
@@ -107,11 +115,30 @@ function Game() {
     setResults((r) => [
       ...r,
       {
+        mode: "pin",
         actual,
         guess,
         distanceKm,
         score: scoreForDistance(distanceKm),
         country: origin?.country ?? pano.country ?? "Unknown",
+      },
+    ]);
+    setPhase("round-result");
+  };
+
+  const submitCountry = (picked: string) => {
+    if (!pano) return;
+    const country = origin?.country ?? pano.country ?? "Unknown";
+    const correct = picked === country;
+    setResults((r) => [
+      ...r,
+      {
+        mode: "country",
+        actual: { lat: pano.lat, lng: pano.lng },
+        pickedCountry: picked,
+        correct,
+        score: correct ? 5000 : 0,
+        country,
       },
     ]);
     setPhase("round-result");

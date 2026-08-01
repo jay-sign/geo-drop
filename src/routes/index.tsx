@@ -188,7 +188,7 @@ function Game() {
 
         <div className="flex items-stretch gap-px overflow-hidden rounded-sm border border-hud-border bg-hud/70 shadow-hud backdrop-blur-xl">
           <div className="px-3.5 py-1.5">
-            <div className="text-[9px] uppercase tracking-[0.2em] text-muted-foreground">Round</div>
+            <div className="text-[9px] uppercase tracking-[0.2em] text-muted-foreground">Drop</div>
             <div className="mt-1 font-display text-sm font-medium tabular-nums leading-none text-hud-foreground">
               {String(roundIndex + 1).padStart(2, "0")}
               <span className="text-muted-foreground">/{String(totalRounds).padStart(2, "0")}</span>
@@ -275,6 +275,9 @@ function Home({
   error: string | null;
   onStart: (rounds: number) => void;
 }) {
+  const [drops, setDrops] = useState(5);
+  const clamp = (n: number) => Math.max(1, Math.min(25, n));
+
   return (
     <main className="relative flex min-h-screen flex-col overflow-hidden px-6 py-8 sm:px-10 sm:py-10">
       <div aria-hidden className="graticule pointer-events-none absolute inset-0 opacity-60" />
@@ -288,14 +291,9 @@ function Home({
         }}
       />
 
-      <header className="relative flex items-center justify-between">
-        <div className="flex items-center gap-2.5 text-muted-foreground">
-          <Globe2 className="h-3.5 w-3.5 text-primary" />
-          <span className="text-[10px] uppercase tracking-[0.32em] text-foreground">Atlas Drop</span>
-        </div>
-        <span className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
-          360° street-level
-        </span>
+      <header className="relative flex items-center gap-2.5 text-muted-foreground">
+        <Globe2 className="h-3.5 w-3.5 text-primary" />
+        <span className="text-[10px] uppercase tracking-[0.32em] text-foreground">Atlas Drop</span>
       </header>
 
       <div className="relative flex flex-1 items-center">
@@ -314,39 +312,67 @@ function Home({
 
             <div>
               <p className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground">
-                Choose game length
+                How many drops?
               </p>
-              <div className="mt-3 divide-y divide-border border-y border-border">
+
+              <div className="mt-3 flex flex-wrap items-center gap-2">
                 {[3, 5, 10].map((n) => (
                   <button
                     key={n}
-                    onClick={() => onStart(n)}
-                    className="group flex w-full items-baseline justify-between py-3.5 text-left transition"
+                    onClick={() => setDrops(n)}
+                    aria-pressed={drops === n}
+                    className={`h-10 w-14 rounded-sm border text-sm font-medium tabular-nums transition ${
+                      drops === n
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border text-muted-foreground hover:border-foreground/25 hover:text-foreground"
+                    }`}
                   >
-                    <span className="flex items-baseline gap-3">
-                      <span className="font-display text-2xl font-medium tabular-nums leading-none text-foreground transition group-hover:text-primary">
-                        {n}
-                      </span>
-                      <span className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
-                        rounds
-                      </span>
-                    </span>
-                    <span className="text-[11px] tabular-nums text-muted-foreground transition group-hover:text-foreground">
-                      {(n * 5000).toLocaleString()} pts max
-                    </span>
+                    {n}
                   </button>
                 ))}
+
+                <div className="flex h-10 items-center gap-1 rounded-sm border border-border px-1">
+                  <button
+                    onClick={() => setDrops((d) => clamp(d - 1))}
+                    className="h-8 w-8 rounded-sm text-muted-foreground transition hover:bg-secondary hover:text-foreground"
+                    aria-label="Fewer drops"
+                  >
+                    −
+                  </button>
+                  <input
+                    type="number"
+                    min={1}
+                    max={25}
+                    value={drops}
+                    onChange={(e) => setDrops(clamp(Number(e.target.value) || 1))}
+                    className="w-12 bg-transparent text-center text-sm font-medium tabular-nums text-foreground outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+                    aria-label="Custom number of drops"
+                  />
+                  <button
+                    onClick={() => setDrops((d) => clamp(d + 1))}
+                    className="h-8 w-8 rounded-sm text-muted-foreground transition hover:bg-secondary hover:text-foreground"
+                    aria-label="More drops"
+                  >
+                    +
+                  </button>
+                </div>
               </div>
+
+              <button
+                onClick={() => onStart(clamp(drops))}
+                className="mt-4 flex w-full items-center justify-between rounded-sm bg-primary px-5 py-3.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-primary-foreground transition hover:brightness-105"
+              >
+                Play
+                <span className="tabular-nums opacity-70">
+                  {(clamp(drops) * 5000).toLocaleString()} pts max
+                </span>
+              </button>
+
               {error ? <p className="mt-4 text-xs text-destructive">{error}</p> : null}
             </div>
           </div>
         </div>
       </div>
-
-      <footer className="relative flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4 text-[10px] uppercase tracking-[0.2em] text-muted-foreground/70">
-        <span>Scoring · 5,000 × e^(−d / 1492.7 km)</span>
-        <span>Drag to look · WASD to walk</span>
-      </footer>
     </main>
   );
 }
@@ -387,7 +413,7 @@ function RoundResultOverlay({
           <div className="grid grid-cols-2 divide-x divide-border">
             <div className="p-5 sm:p-6">
               <p className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
-                Score this round
+                Score this drop
               </p>
               <p className="mt-2 font-display text-3xl font-medium tabular-nums leading-none">
                 {result.score.toLocaleString()}
@@ -413,7 +439,7 @@ function RoundResultOverlay({
               onClick={onNext}
               className="rounded-sm bg-primary px-6 py-2.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-primary-foreground transition hover:brightness-105"
             >
-              {isLast ? "Final results" : "Next round"}
+              {isLast ? "Final results" : "Next drop"}
             </button>
           </div>
         </div>
@@ -445,7 +471,7 @@ function Summary({
             <span className="text-[10px] uppercase tracking-[0.28em]">Game complete</span>
           </span>
           <span className="text-[10px] uppercase tracking-[0.22em]">
-            {totalRounds} rounds
+            {totalRounds} drops
           </span>
         </div>
 

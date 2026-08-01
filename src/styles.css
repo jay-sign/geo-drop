@@ -75,7 +75,7 @@
   --surface-raised: oklch(0.26 0.034 259);
   --hud: oklch(0.17 0.03 262);
   --hud-foreground: oklch(0.97 0.008 250);
-  --hud-border: oklch(1 0 0 / 14%);
+  --hud-border: oklch(1 0 0 / 9%);
   --success: oklch(0.78 0.15 165);
   --success-foreground: oklch(0.2 0.04 262);
 }

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { ChevronLeft, ChevronRight, MoveUp } from "lucide-react";
-import { Spinner } from "@/components/Loader";
+import { ViewLoader } from "@/components/Loader";
 import type { PanoData, PanoLink } from "@/lib/streetview-types";
 
 type Props = {

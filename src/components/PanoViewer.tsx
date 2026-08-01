@@ -556,12 +556,14 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
   }, [fov, pano]);
 
   // Place arrows with the real perspective projection so they sit exactly on the road
-  // they lead down, instead of drifting as you turn.
-  const vFovRad = (fov * Math.PI) / 180;
-  const hFovRad = 2 * Math.atan(Math.tan(vFovRad / 2) * aspect);
+  // they lead down, instead of drifting as you turn. `fov` is the HORIZONTAL field of
+  // view (Street View's model): the vertical one follows from the viewport aspect.
+  const hFovRad = (fov * Math.PI) / 180;
+  const vFovRad = 2 * Math.atan(Math.tan(hFovRad / 2) / aspect);
   const halfPlane = Math.tan(hFovRad / 2);
   const pitchRad = (pitch * Math.PI) / 180;
   const horizonTop = 50 + (Math.tan(pitchRad) / Math.tan(vFovRad / 2)) * 50;
+
   const projectedLinks = pano.links.map((link) => {
     const delta = ((link.heading - yaw + 540) % 360) - 180;
     return { link, delta };

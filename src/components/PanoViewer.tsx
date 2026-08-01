@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
-import { Compass, Loader2, RotateCcw } from "lucide-react";
+import { Loader2, RotateCcw } from "lucide-react";
 import type { PanoData, PanoLink } from "@/lib/streetview-types";
 
 type Props = {
@@ -385,11 +385,6 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
           ) : null}
         </button>
       ))}
-
-      <div className="pointer-events-none absolute left-4 top-4 flex items-center gap-2 rounded-full border border-hud-border bg-hud/70 px-3 py-1.5 text-xs font-medium text-hud-foreground backdrop-blur-md">
-        <Compass className="h-4 w-4" style={{ transform: `rotate(${-yaw}deg)` }} />
-        {Math.round(yaw)}°
-      </div>
 
       <div className="pointer-events-none absolute bottom-4 left-4 flex items-center gap-2 rounded-full border border-hud-border bg-hud/70 px-3 py-1.5 text-[11px] text-hud-foreground backdrop-blur-md">
         <RotateCcw className="h-3.5 w-3.5" /> Drag to look · scroll to zoom · click arrows to move

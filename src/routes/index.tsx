@@ -143,10 +143,11 @@ function Game() {
   if (phase === "loading") {
     return (
       <main className="h-screen w-screen bg-surface-deep">
-        <LoadingSurface />
+        <ViewLoader />
       </main>
     );
   }
+
 
   if (phase === "home") {
     return <Home error={error} onStart={startGame} />;

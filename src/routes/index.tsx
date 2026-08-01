@@ -172,24 +172,23 @@ function Game() {
         </ClientOnly>
       ) : null}
 
-      <header className="pointer-events-none absolute left-1/2 top-4 flex -translate-x-1/2 items-center gap-3">
-        <div className="rounded-full border border-hud-border bg-hud/70 px-4 py-2 text-sm backdrop-blur-md">
-          <span className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
-            Round
-          </span>{" "}
-          <span className="font-display font-semibold text-hud-foreground">
-            {roundIndex + 1}/{totalRounds}
-          </span>
+      <header className="pointer-events-none absolute left-1/2 top-5 flex -translate-x-1/2 items-stretch gap-px overflow-hidden rounded-full border border-hud-border bg-hud/55 backdrop-blur-xl">
+        <div className="px-4 py-1.5 text-center">
+          <div className="text-[9px] uppercase tracking-[0.22em] text-muted-foreground">Round</div>
+          <div className="font-display text-sm font-medium tabular-nums text-hud-foreground">
+            {roundIndex + 1}
+            <span className="text-muted-foreground">/{totalRounds}</span>
+          </div>
         </div>
-        <div className="rounded-full border border-hud-border bg-hud/70 px-4 py-2 text-sm backdrop-blur-md">
-          <span className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
-            Score
-          </span>{" "}
-          <span className="font-display font-semibold text-primary">
+        <div className="w-px bg-hud-border" />
+        <div className="px-4 py-1.5 text-center">
+          <div className="text-[9px] uppercase tracking-[0.22em] text-muted-foreground">Score</div>
+          <div className="font-display text-sm font-medium tabular-nums text-primary">
             {totalScore.toLocaleString()}
-          </span>
+          </div>
         </div>
       </header>
+
 
       {phase === "playing" ? (
         <section

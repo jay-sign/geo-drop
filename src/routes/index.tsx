@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ClientOnly } from "@tanstack/react-router";
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
-import { Globe2, MapPin, Maximize2, Minimize2, Trophy, X } from "lucide-react";
+import { ArrowLeft, Globe2, MapPin, Maximize2, Minimize2, Trophy } from "lucide-react";
 import { LoadingSurface, MapLoadingSurface } from "@/components/Loader";
 import { formatDistance, haversineKm, scoreForDistance } from "@/lib/geo";
 import { pickRandomLocations, type GameLocation } from "@/lib/locations";
@@ -174,35 +174,63 @@ function Game() {
         </ClientOnly>
       ) : null}
 
-      <div className="pointer-events-none absolute left-0 right-0 top-0 z-[600] flex items-start justify-between p-4 sm:p-5">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 z-[590] h-28 bg-gradient-to-b from-surface-deep/70 via-surface-deep/25 to-transparent"
+      />
+
+      <div className="pointer-events-none absolute left-0 right-0 top-0 z-[600] flex items-center justify-between px-5 py-4 sm:px-7 sm:py-5">
         <button
           onClick={() => setPhase("home")}
-          className="group pointer-events-auto inline-flex items-center gap-2 rounded-sm border border-hud-border bg-hud/70 py-1.5 pl-2 pr-3 text-[10px] uppercase tracking-[0.18em] text-muted-foreground shadow-hud backdrop-blur-xl transition-colors hover:border-foreground/20 hover:text-hud-foreground"
+          className="group pointer-events-auto inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.22em] text-hud-foreground/60 transition-colors hover:text-hud-foreground"
           aria-label="Exit game"
         >
-          <span className="flex h-4 w-4 items-center justify-center rounded-[3px] border border-hud-border transition-colors group-hover:border-foreground/25">
-            <X className="h-2.5 w-2.5" />
+          <ArrowLeft className="h-3 w-3 transition-transform duration-200 group-hover:-translate-x-0.5" />
+          <span className="border-b border-transparent pb-px transition-colors group-hover:border-foreground/30">
+            Exit
           </span>
-          Exit
         </button>
 
-        <div className="flex items-stretch gap-px overflow-hidden rounded-sm border border-hud-border bg-hud/70 shadow-hud backdrop-blur-xl">
-          <div className="px-3.5 py-1.5">
-            <div className="text-[9px] uppercase tracking-[0.2em] text-muted-foreground">Round</div>
-            <div className="mt-1 font-display text-sm font-medium tabular-nums leading-none text-hud-foreground">
+        <div className="flex items-center gap-5 sm:gap-7">
+          <div className="flex items-center gap-2.5">
+            <span className="text-[9px] uppercase tracking-[0.24em] text-hud-foreground/45">
+              Round
+            </span>
+            <span className="flex items-center gap-[3px]">
+              {Array.from({ length: totalRounds }).map((_, i) => (
+                <span
+                  key={i}
+                  className={`h-[10px] w-px transition-colors duration-300 ${
+                    i < roundIndex
+                      ? "bg-hud-foreground/45"
+                      : i === roundIndex
+                        ? "h-[14px] bg-primary"
+                        : "bg-hud-foreground/15"
+                  }`}
+                />
+              ))}
+            </span>
+            <span className="font-display text-[11px] tabular-nums leading-none text-hud-foreground/70">
               {String(roundIndex + 1).padStart(2, "0")}
-              <span className="text-muted-foreground">/{String(totalRounds).padStart(2, "0")}</span>
-            </div>
+              <span className="text-hud-foreground/35">
+                /{String(totalRounds).padStart(2, "0")}
+              </span>
+            </span>
           </div>
-          <div className="w-px bg-hud-border" />
-          <div className="px-3.5 py-1.5 text-right">
-            <div className="text-[9px] uppercase tracking-[0.2em] text-muted-foreground">Score</div>
-            <div className="mt-1 font-display text-sm font-medium tabular-nums leading-none text-primary">
+
+          <div className="h-6 w-px bg-hud-foreground/15" />
+
+          <div className="flex items-baseline gap-2">
+            <span className="text-[9px] uppercase tracking-[0.24em] text-hud-foreground/45">
+              Score
+            </span>
+            <span className="font-display text-lg font-medium tabular-nums leading-none text-hud-foreground">
               {totalScore.toLocaleString()}
-            </div>
+            </span>
           </div>
         </div>
       </div>
+
 
 
 

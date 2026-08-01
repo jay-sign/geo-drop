@@ -15,5 +15,7 @@ export type PanoData = {
   tileSize: number;
   /** Image size [width, height] for each available zoom level, index = zoom. */
   zoomSizes: Array<[number, number]>;
+  /** True-north heading (degrees) of the horizontal centre of the tile set. */
+  centerHeading: number;
   links: PanoLink[];
 };

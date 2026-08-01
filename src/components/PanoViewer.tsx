@@ -8,8 +8,10 @@ type Props = {
   onNavigate: (link: PanoLink) => void;
 };
 
+/** Lowest level we ever show — appears almost instantly. */
 const BASE_ZOOM = 1;
-const FULL_ZOOM = 3;
+/** Highest level we are willing to assemble (6656x3328). */
+const MAX_ZOOM = 4;
 
 const imageCache = new Map<string, HTMLImageElement>();
 const CACHE_LIMIT = 400;
@@ -25,6 +27,7 @@ function loadTile(panoId: string, zoom: number, x: number, y: number) {
   return new Promise<HTMLImageElement | null>((resolve) => {
     const img = new Image();
     img.crossOrigin = "anonymous";
+    img.decoding = "async";
     img.onload = () => {
       if (imageCache.size >= CACHE_LIMIT) {
         const oldest = imageCache.keys().next().value;
@@ -39,45 +42,34 @@ function loadTile(panoId: string, zoom: number, x: number, y: number) {
 }
 
 function levelSize(pano: PanoData, zoom: number): [number, number] {
-  const clamped = Math.min(zoom, pano.zoomSizes.length - 1);
-  return pano.zoomSizes[clamped] ?? [3328, 1664];
+  const clamped = Math.max(0, Math.min(zoom, pano.zoomSizes.length - 1));
+  return pano.zoomSizes[clamped] ?? [1664, 832];
 }
 
-function softenWrapSeam(canvas: HTMLCanvasElement) {
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  if (!ctx) return;
+function topZoom(pano: PanoData) {
+  return Math.min(MAX_ZOOM, pano.zoomSizes.length - 1);
+}
 
-  // The two horizontal edges represent the same longitude. Source panoramas can
-  // differ slightly at that camera stitch, so converge them over a very narrow
-  // feather instead of showing a single hard vertical cut.
-  const feather = Math.max(12, Math.min(48, Math.round(canvas.width * 0.01)));
-  const left = ctx.getImageData(0, 0, feather, canvas.height);
-  const right = ctx.getImageData(canvas.width - feather, 0, feather, canvas.height);
-
-  for (let y = 0; y < canvas.height; y++) {
-    for (let d = 0; d < feather; d++) {
-      const leftIndex = (y * feather + d) * 4;
-      const rightIndex = (y * feather + (feather - 1 - d)) * 4;
-      const keep = d / feather;
-      for (let channel = 0; channel < 3; channel++) {
-        const a = left.data[leftIndex + channel] ?? 0;
-        const b = right.data[rightIndex + channel] ?? 0;
-        const middle = (a + b) / 2;
-        left.data[leftIndex + channel] = middle * (1 - keep) + a * keep;
-        right.data[rightIndex + channel] = middle * (1 - keep) + b * keep;
-      }
-    }
+/**
+ * Google picks the tile pyramid level that matches the pixels actually on screen:
+ * the visible slice of the panorama is (fov / 360) of its width.
+ */
+function zoomForView(pano: PanoData, viewportWidth: number, fov: number) {
+  const needed = viewportWidth * Math.min(window.devicePixelRatio || 1, 2) * (360 / fov);
+  const highest = topZoom(pano);
+  for (let z = BASE_ZOOM; z <= highest; z++) {
+    if (levelSize(pano, z)[0] >= needed) return z;
   }
-
-  ctx.putImageData(left, 0, 0);
-  ctx.putImageData(right, canvas.width - feather, 0);
+  return highest;
 }
 
 export default function PanoViewer({ pano, onNavigate }: Props) {
   const mountRef = useRef<HTMLDivElement>(null);
   const stateRef = useRef({ yaw: 0, pitch: 0, fov: 75 });
   const materialRef = useRef<THREE.MeshBasicMaterial | null>(null);
+  const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const knownRef = useRef<Set<string>>(new Set());
+  const loadedRef = useRef<{ panoId: string; zoom: number }>({ panoId: "", zoom: -1 });
 
   const [yaw, setYaw] = useState(0);
   const [fov, setFov] = useState(75);
@@ -93,6 +85,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(mount.clientWidth, mount.clientHeight);
+    rendererRef.current = renderer;
     mount.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
@@ -103,8 +96,10 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       side: THREE.DoubleSide,
     });
     materialRef.current = material;
-    const geometry = new THREE.SphereGeometry(500, 96, 64);
+    // Dense sphere: equirectangular content stays straight instead of faceting.
+    const geometry = new THREE.SphereGeometry(500, 160, 96);
     const mesh = new THREE.Mesh(geometry, material);
+    // Flip on X so we view the texture from the inside, unmirrored.
     mesh.scale.set(-1, 1, 1);
     mesh.rotation.y = Math.PI / 2;
     scene.add(mesh);
@@ -154,7 +149,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 100 : 1);
-      const next = Math.max(25, Math.min(100, stateRef.current.fov * Math.exp(dy * 0.0015)));
+      const next = Math.max(20, Math.min(100, stateRef.current.fov * Math.exp(dy * 0.0015)));
       stateRef.current.fov = next;
       setFov(next);
     };
@@ -192,101 +187,105 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
     };
   }, []);
 
-  // Texture pipeline: low-res base first (swapped in the instant it's ready), then
-  // full-res tiles painted into the same canvas, then neighbours prefetched.
+  // Texture pipeline: low-res base first (swapped in the instant it is ready), then the
+  // level that matches the pixels on screen. Each level is assembled off-screen and
+  // swapped atomically, so the player never sees a half-painted panorama.
   useEffect(() => {
     let cancelled = false;
     const panoId = pano.panoId;
     const tile = pano.tileSize || 512;
-    const [fullW, fullH] = levelSize(pano, FULL_ZOOM);
-    const [baseW, baseH] = levelSize(pano, BASE_ZOOM);
 
-    // On a fresh drop (not a step along the street) face down a road instead of
-    // the panorama's stitch line.
+    // Google's tiles are not north aligned; the image centre sits at centerHeading.
+    // Shift the texture so a camera heading points at the matching image column.
+    const offsetX = 0.5 - pano.centerHeading / 360;
+
     if (!knownRef.current.has(panoId)) {
-      // Google's own stitch seam sits at heading 0, so open facing a road that is
-      // as far from it as possible.
-      const heading = [...pano.links].sort(
-        (a, b) => Math.abs(180 - a.heading) - Math.abs(180 - b.heading),
-      )[0]?.heading;
-
-      const start = typeof heading === "number" ? heading : 180;
-      stateRef.current.yaw = start;
-      setYaw(start);
-
+      // Fresh drop: face along a road, preferring one near the capture direction so we
+      // look away from the back-of-camera stitch line (which sits at centerHeading+180).
+      const best = [...pano.links].sort(
+        (a, b) =>
+          Math.abs(((a.heading - pano.centerHeading + 540) % 360) - 180) -
+          Math.abs(((b.heading - pano.centerHeading + 540) % 360) - 180),
+      )[0];
+      const start = best ? best.heading : pano.centerHeading;
+      stateRef.current.yaw = ((start % 360) + 360) % 360;
+      stateRef.current.pitch = 0;
+      setYaw(stateRef.current.yaw);
     }
     knownRef.current = new Set([panoId, ...pano.links.map((l) => l.panoId)]);
 
-    const assemble = async (zoom: number, w: number, h: number) => {
+    const assemble = async (zoom: number) => {
+      const [w, h] = levelSize(pano, zoom);
       const canvas = document.createElement("canvas");
-      canvas.width = fullW;
-      canvas.height = fullH;
+      canvas.width = w;
+      canvas.height = h;
       const ctx = canvas.getContext("2d");
       if (!ctx) return null;
       ctx.fillStyle = "#0f1720";
-      ctx.fillRect(0, 0, fullW, fullH);
+      ctx.fillRect(0, 0, w, h);
       const cols = Math.ceil(w / tile);
       const rows = Math.ceil(h / tile);
-      const sx = fullW / w;
-      const sy = fullH / h;
       await Promise.all(
         Array.from({ length: cols * rows }, (_, i) => {
           const x = i % cols;
           const y = Math.floor(i / cols);
           return loadTile(panoId, zoom, x, y).then((img) => {
             if (cancelled || !img) return;
-            // Edge tiles are padded by Google; only copy the real pixels.
+            // Google pads the last row/column; copy only the real pixels.
             const sw = Math.min(tile, w - x * tile);
             const sh = Math.min(tile, h - y * tile);
-            ctx.drawImage(img, 0, 0, sw, sh, x * tile * sx, y * tile * sy, sw * sx, sh * sy);
+            ctx.drawImage(img, 0, 0, sw, sh, x * tile, y * tile, sw, sh);
           });
         }),
       );
       if (cancelled) return null;
-      softenWrapSeam(canvas);
+
       const texture = new THREE.CanvasTexture(canvas);
       texture.colorSpace = THREE.SRGBColorSpace;
-      texture.minFilter = THREE.LinearFilter;
-      texture.magFilter = THREE.LinearFilter;
       texture.wrapS = THREE.RepeatWrapping;
-      texture.generateMipmaps = false;
+      texture.wrapT = THREE.ClampToEdgeWrapping;
+      texture.minFilter = THREE.LinearMipmapLinearFilter;
+      texture.magFilter = THREE.LinearFilter;
+      texture.generateMipmaps = true;
+      texture.anisotropy = rendererRef.current?.capabilities.getMaxAnisotropy() ?? 1;
+      texture.offset.x = offsetX;
       texture.needsUpdate = true;
       return texture;
     };
 
-    const showTexture = (texture: THREE.CanvasTexture | null) => {
-      if (!texture || cancelled) {
-        texture?.dispose();
-        return;
-      }
+    const showTexture = (texture: THREE.CanvasTexture | null, zoom: number) => {
       const material = materialRef.current;
-      if (!material) {
-        texture.dispose();
+      if (!texture || cancelled || !material) {
+        texture?.dispose();
         return;
       }
       const previous = material.map;
       material.map = texture;
       material.color.set(0xffffff);
       material.needsUpdate = true;
+      loadedRef.current = { panoId, zoom };
       previous?.dispose();
     };
 
     setSharpening(true);
     void (async () => {
-      const baseTexture = await assemble(BASE_ZOOM, baseW, baseH);
-      showTexture(baseTexture);
-      if (cancelled) return;
-      setFirstLoad(false);
+      const width = mountRef.current?.clientWidth ?? 1280;
+      const target = zoomForView(pano, width, stateRef.current.fov);
 
-      // Build the entire sharp panorama off-screen. Never expose a half-painted
-      // canvas, which otherwise looks like two images joined by a hard cut.
-      const fullTexture = await assemble(FULL_ZOOM, fullW, fullH);
-      showTexture(fullTexture);
-      if (cancelled) return;
+      // Stage up through the pyramid: instant preview, then a sharp final image.
+      const stages = [...new Set([BASE_ZOOM, Math.min(target, 3), target])]
+        .filter((z) => z >= BASE_ZOOM)
+        .sort((a, b) => a - b);
+
+      for (const zoom of stages) {
+        const texture = await assemble(zoom);
+        if (cancelled) return;
+        showTexture(texture, zoom);
+        if (zoom === BASE_ZOOM) setFirstLoad(false);
+      }
       setSharpening(false);
 
-      // Warm the browser cache with each neighbour's low-res tiles so stepping
-      // forward shows a complete view immediately.
+      // Warm the cache with each neighbour's preview tiles so stepping is instant.
       const [nw, nh] = levelSize(pano, BASE_ZOOM);
       for (const link of pano.links.slice(0, 4)) {
         for (let x = 0; x < Math.ceil(nw / tile); x++) {
@@ -299,6 +298,65 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       cancelled = true;
     };
   }, [pano]);
+
+  // Zooming in needs more pixels: pull the next pyramid level when the view demands it.
+  useEffect(() => {
+    const width = mountRef.current?.clientWidth ?? 1280;
+    const needed = zoomForView(pano, width, fov);
+    const loaded = loadedRef.current;
+    if (loaded.panoId !== pano.panoId || needed <= loaded.zoom) return;
+
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      const tile = pano.tileSize || 512;
+      const [w, h] = levelSize(pano, needed);
+      void (async () => {
+        setSharpening(true);
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+        const cols = Math.ceil(w / tile);
+        const rows = Math.ceil(h / tile);
+        await Promise.all(
+          Array.from({ length: cols * rows }, (_, i) => {
+            const x = i % cols;
+            const y = Math.floor(i / cols);
+            return loadTile(pano.panoId, needed, x, y).then((img) => {
+              if (cancelled || !img) return;
+              const sw = Math.min(tile, w - x * tile);
+              const sh = Math.min(tile, h - y * tile);
+              ctx.drawImage(img, 0, 0, sw, sh, x * tile, y * tile, sw, sh);
+            });
+          }),
+        );
+        const material = materialRef.current;
+        if (cancelled || !material || loadedRef.current.panoId !== pano.panoId) return;
+        const texture = new THREE.CanvasTexture(canvas);
+        texture.colorSpace = THREE.SRGBColorSpace;
+        texture.wrapS = THREE.RepeatWrapping;
+        texture.wrapT = THREE.ClampToEdgeWrapping;
+        texture.minFilter = THREE.LinearMipmapLinearFilter;
+        texture.magFilter = THREE.LinearFilter;
+        texture.generateMipmaps = true;
+        texture.anisotropy = rendererRef.current?.capabilities.getMaxAnisotropy() ?? 1;
+        texture.offset.x = 0.5 - pano.centerHeading / 360;
+        texture.needsUpdate = true;
+        const previous = material.map;
+        material.map = texture;
+        material.needsUpdate = true;
+        loadedRef.current = { panoId: pano.panoId, zoom: needed };
+        previous?.dispose();
+        setSharpening(false);
+      })();
+    }, 350);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [fov, pano]);
 
   const arrows = pano.links
     .map((link) => ({ link, delta: ((link.heading - yaw + 540) % 360) - 180 }))

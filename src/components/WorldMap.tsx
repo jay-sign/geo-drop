@@ -11,17 +11,21 @@ type Props = {
   onPick?: (p: LatLng) => void;
 };
 
-function pin(color: string, label: string) {
+function pin(color: string, label: string, pulse: boolean) {
   return L.divIcon({
     className: "",
-    html: `<div style="transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))">
-      <div style="background:${color};color:#0b1220;font:600 10px/1 ui-sans-serif;padding:4px 6px;border-radius:999px;white-space:nowrap">${label}</div>
-      <div style="width:2px;height:14px;background:${color}"></div>
-      <div style="width:7px;height:7px;border-radius:999px;background:${color};margin-top:-2px"></div>
+    html: `<div style="transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;filter:drop-shadow(0 4px 6px rgba(0,0,0,.45))">
+      <div style="background:${color};color:#0b1220;font:700 10px/1 ui-sans-serif,system-ui;letter-spacing:.04em;padding:5px 9px;border-radius:999px;white-space:nowrap;box-shadow:0 0 0 2px rgba(255,255,255,.65) inset">${label}</div>
+      <div style="width:2px;height:16px;background:linear-gradient(${color},rgba(0,0,0,0))"></div>
+      <div style="position:relative;width:12px;height:12px;margin-top:-4px;display:grid;place-items:center">
+        <div style="position:absolute;inset:0;border-radius:999px;background:${color};opacity:.28;${pulse ? "animation:wm-pulse 1.8s ease-out infinite" : ""}"></div>
+        <div style="width:8px;height:8px;border-radius:999px;background:${color};box-shadow:0 0 0 2px rgba(255,255,255,.9)"></div>
+      </div>
     </div>`,
     iconSize: [0, 0],
   });
 }
+
 
 export default function WorldMap({ mode, guess, actual, onPick }: Props) {
   const el = useRef<HTMLDivElement>(null);

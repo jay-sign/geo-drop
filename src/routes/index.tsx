@@ -242,7 +242,26 @@ function Game() {
 
 
 
-      {phase === "playing" ? (
+      {phase === "playing" && mode === "country" ? (
+        <section className="absolute bottom-5 left-1/2 z-[500] w-[min(44rem,92vw)] -translate-x-1/2 overflow-hidden rounded-md border border-hud-border bg-hud/80 shadow-hud backdrop-blur-xl">
+          <div className="border-b border-hud-border px-4 py-2.5 text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+            Which country is this?
+          </div>
+          <div className="grid grid-cols-2 gap-2 p-3 sm:grid-cols-4">
+            {options.map((c) => (
+              <button
+                key={c}
+                onClick={() => submitCountry(c)}
+                className="h-12 rounded-md border border-hud-border px-3 text-sm font-medium text-hud-foreground/90 transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground"
+              >
+                {c}
+              </button>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {phase === "playing" && mode === "pin" ? (
         <section
           onMouseEnter={() => setMapExpanded(true)}
           onMouseLeave={() => setMapExpanded(false)}

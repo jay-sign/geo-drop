@@ -448,5 +448,3 @@ function Summary({
     </main>
   );
 }
-  );
-}

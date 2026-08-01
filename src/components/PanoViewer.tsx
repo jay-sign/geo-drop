@@ -686,20 +686,10 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
 
 
       {sharpening && !firstLoad ? (
-        <div
-          className="pointer-events-none absolute right-4 top-4 flex items-center gap-1.5 rounded-full border border-hud-border bg-hud/50 px-2.5 py-1.5 backdrop-blur-md"
-          aria-label="Loading higher quality imagery"
-        >
-          {[0, 1, 2].map((i) => (
-            <span
-              key={i}
-              className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary"
-              style={{ animationDelay: `${i * 160}ms`, animationDuration: "900ms" }}
-            />
-          ))}
+        <div className="pointer-events-none absolute right-4 top-4 flex items-center gap-2 rounded-full border border-hud-border bg-hud/60 px-3 py-1.5 text-[11px] text-hud-foreground backdrop-blur-md">
+          <Loader2 className="h-3.5 w-3.5 animate-spin" /> Sharpening
         </div>
       ) : null}
-
 
       {firstLoad ? (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-surface-deep/60 backdrop-blur-sm">

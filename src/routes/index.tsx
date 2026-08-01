@@ -473,7 +473,7 @@ function Home({
               </div>
 
               <button
-                onClick={() => onStart(clamp(drops))}
+                onClick={() => onStart(clamp(drops), mode)}
                 className="mt-4 flex h-12 w-full items-center justify-between rounded-md bg-primary px-5 font-display text-[15px] font-semibold tracking-[0.03em] text-primary-foreground transition hover:brightness-105 active:scale-[0.99]"
               >
                 Start

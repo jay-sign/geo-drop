@@ -259,9 +259,9 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
         500 * Math.sin(pitchRad),
         -500 * Math.cos(pitchRad) * Math.cos(yawRad),
       );
-      material.uniforms.yaw.value = yawRad;
-      material.uniforms.pitch.value = pitchRad;
-      material.uniforms.horizontalFov.value = (f * Math.PI) / 180;
+      material.uniforms["yaw"]!.value = yawRad;
+      material.uniforms["pitch"]!.value = pitchRad;
+      material.uniforms["horizontalFov"]!.value = (f * Math.PI) / 180;
       renderer.render(scene, screenCamera);
       frame = requestAnimationFrame(render);
     };
@@ -379,7 +379,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       if (!mount.clientWidth) return;
       camera.aspect = mount.clientWidth / mount.clientHeight;
       camera.updateProjectionMatrix();
-      material.uniforms.viewportAspect.value = camera.aspect;
+      material.uniforms["viewportAspect"]!.value = camera.aspect;
       renderer.setSize(mount.clientWidth, mount.clientHeight);
       setAspect(mount.clientWidth / Math.max(1, mount.clientHeight));
     };
@@ -400,7 +400,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       window.removeEventListener("keydown", onKey);
       if (noticeTimerRef.current !== null) window.clearTimeout(noticeTimerRef.current);
 
-      const displayedTexture = material.uniforms.panoMap.value as THREE.Texture | undefined;
+      const displayedTexture = material.uniforms["panoMap"]!.value as THREE.Texture | undefined;
       displayedTexture?.dispose();
       material.dispose();
       geometry.dispose();
@@ -424,7 +424,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
 
 
     const material = materialRef.current;
-    if (material) material.uniforms.headingCenter.value = (pano.centerHeading * Math.PI) / 180;
+    if (material) material.uniforms["headingCenter"]!.value = (pano.centerHeading * Math.PI) / 180;
 
     if (!knownRef.current.has(panoId)) {
       // Fresh drop: face the nearest official road edge. centerHeading aligns the
@@ -493,8 +493,8 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
         texture?.dispose();
         return;
       }
-      const previous = activeMaterial.uniforms.panoMap.value as THREE.Texture | undefined;
-      activeMaterial.uniforms.panoMap.value = texture;
+      const previous = activeMaterial.uniforms["panoMap"]!.value as THREE.Texture | undefined;
+      activeMaterial.uniforms["panoMap"]!.value = texture;
       loadedRef.current = { panoId, zoom };
       if (zoom === readyZoom) {
         setDisplayedPanoId(panoId);
@@ -575,7 +575,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
         canvas.height = h;
         const ctx = canvas.getContext("2d");
         if (!ctx) return;
-        const currentTexture = materialRef.current?.uniforms.panoMap.value as THREE.Texture | undefined;
+        const currentTexture = materialRef.current?.uniforms["panoMap"]?.value as THREE.Texture | undefined;
         const currentImage = currentTexture?.image;
         if (currentImage instanceof HTMLCanvasElement) {
           ctx.imageSmoothingEnabled = true;
@@ -607,9 +607,8 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
         texture.generateMipmaps = true;
         texture.anisotropy = rendererRef.current?.capabilities.getMaxAnisotropy() ?? 1;
         texture.needsUpdate = true;
-        const previous = material.map;
-        const previousTexture = material.uniforms.panoMap.value as THREE.Texture | undefined;
-        material.uniforms.panoMap.value = texture;
+        const previousTexture = material.uniforms["panoMap"]!.value as THREE.Texture | undefined;
+        material.uniforms["panoMap"]!.value = texture;
         loadedRef.current = { panoId: pano.panoId, zoom: needed };
         previousTexture?.dispose();
         setSharpening(false);

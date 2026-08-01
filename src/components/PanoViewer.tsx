@@ -435,20 +435,28 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
     };
   }, [fov, pano]);
 
+  // Place arrows with the real perspective projection so they sit exactly on the road
+  // they lead down, instead of drifting as you turn.
+  const hFovRad = 2 * Math.atan(Math.tan((fov * Math.PI) / 360) * aspect);
+  const halfPlane = Math.tan(hFovRad / 2);
   const arrows = pano.links
-    .map((link) => ({ link, delta: ((link.heading - yaw + 540) % 360) - 180 }))
-    .filter((a) => Math.abs(a.delta) < fov * 0.62);
+    .map((link) => {
+      const delta = ((link.heading - yaw + 540) % 360) - 180;
+      return { link, delta, x: Math.tan((delta * Math.PI) / 180) / halfPlane };
+    })
+    .filter((a) => Math.abs(a.delta) < 62 && Math.abs(a.x) <= 0.94);
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-surface-deep">
       <div ref={mountRef} className="h-full w-full" />
 
-      {arrows.map(({ link, delta }) => (
+      {arrows.map(({ link, x }) => (
         <button
           key={link.panoId}
-          onClick={() => onNavigate(link)}
+          onClick={() => move(link)}
           className="group absolute bottom-[18%] -translate-x-1/2 rounded-full border border-hud-border bg-hud/70 p-3 backdrop-blur-md transition-all hover:scale-110 hover:bg-hud"
-          style={{ left: `calc(50% + ${(delta / (fov * 0.62)) * 44}%)` }}
+          style={{ left: `${50 + x * 50}%` }}
+
           title={link.street ?? "Move here"}
           aria-label={link.street ? `Move along ${link.street}` : "Move here"}
         >

@@ -250,8 +250,9 @@ function Game() {
 }
 
 function LoadingPane() {
-  return <LoadingSurface />;
+  return <MapLoader />;
 }
+
 
 function Home({
   error,

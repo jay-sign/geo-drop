@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ClientOnly } from "@tanstack/react-router";
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, Globe2, MapPin, Maximize2, Minimize2, Trophy } from "lucide-react";
-import { MapLoader, ViewLoader } from "@/components/Loader";
+import { Globe2, MapPin, Maximize2, Minimize2, Trophy } from "lucide-react";
+import { LoadingSurface } from "@/components/Loader";
 import { formatDistance, haversineKm, scoreForDistance } from "@/lib/geo";
 import { pickRandomLocations, type GameLocation } from "@/lib/locations";
 import type { PanoData, PanoLink } from "@/lib/streetview-types";
@@ -122,20 +122,7 @@ function Game() {
     void loadNextRound();
   };
 
-  const exitToHome = () => {
-    navigationRequestRef.current++;
-    queueRef.current = [];
-    setPano(null);
-    setGuess(null);
-    setResults([]);
-    setRoundIndex(0);
-    setMapExpanded(false);
-    setError(null);
-    setPhase("home");
-  };
-
   const navigate = async (link: PanoLink) => {
-
     const requestId = ++navigationRequestRef.current;
     const data = await fetchPano(`panoId=${encodeURIComponent(link.panoId)}`);
     if (!data || requestId !== navigationRequestRef.current) return false;
@@ -156,11 +143,10 @@ function Game() {
   if (phase === "loading") {
     return (
       <main className="h-screen w-screen bg-surface-deep">
-        <ViewLoader />
+        <LoadingSurface />
       </main>
     );
   }
-
 
   if (phase === "home") {
     return <Home error={error} onStart={startGame} />;
@@ -181,41 +167,29 @@ function Game() {
   return (
     <main className="relative h-screen w-screen overflow-hidden bg-surface-deep">
       {pano ? (
-        <ClientOnly fallback={<ViewLoader />}>
-          <Suspense fallback={<ViewLoader />}>
-
+        <ClientOnly fallback={<LoadingPane />}>
+          <Suspense fallback={<LoadingPane />}>
             <PanoViewer pano={pano} onNavigate={navigate} />
           </Suspense>
         </ClientOnly>
       ) : null}
 
-      <header className="absolute left-1/2 top-5 z-[600] flex -translate-x-1/2 items-center gap-2">
-        <button
-          onClick={exitToHome}
-          className="flex items-center gap-1.5 rounded-full border border-hud-border bg-hud/55 px-3 py-2 text-[11px] text-hud-foreground backdrop-blur-xl transition hover:bg-surface-raised"
-          aria-label="Exit to home"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          Exit
-        </button>
-        <div className="pointer-events-none flex items-stretch gap-px overflow-hidden rounded-full border border-hud-border bg-hud/55 backdrop-blur-xl">
-          <div className="px-4 py-1.5 text-center">
-            <div className="text-[9px] uppercase tracking-[0.22em] text-muted-foreground">Round</div>
-            <div className="font-display text-sm font-medium tabular-nums text-hud-foreground">
-              {roundIndex + 1}
-              <span className="text-muted-foreground">/{totalRounds}</span>
-            </div>
+      <header className="pointer-events-none absolute left-1/2 top-5 flex -translate-x-1/2 items-stretch gap-px overflow-hidden rounded-full border border-hud-border bg-hud/55 backdrop-blur-xl">
+        <div className="px-4 py-1.5 text-center">
+          <div className="text-[9px] uppercase tracking-[0.22em] text-muted-foreground">Round</div>
+          <div className="font-display text-sm font-medium tabular-nums text-hud-foreground">
+            {roundIndex + 1}
+            <span className="text-muted-foreground">/{totalRounds}</span>
           </div>
-          <div className="w-px bg-hud-border" />
-          <div className="px-4 py-1.5 text-center">
-            <div className="text-[9px] uppercase tracking-[0.22em] text-muted-foreground">Score</div>
-            <div className="font-display text-sm font-medium tabular-nums text-primary">
-              {totalScore.toLocaleString()}
-            </div>
+        </div>
+        <div className="w-px bg-hud-border" />
+        <div className="px-4 py-1.5 text-center">
+          <div className="text-[9px] uppercase tracking-[0.22em] text-muted-foreground">Score</div>
+          <div className="font-display text-sm font-medium tabular-nums text-primary">
+            {totalScore.toLocaleString()}
           </div>
         </div>
       </header>
-
 
 
       {phase === "playing" ? (
@@ -275,9 +249,8 @@ function Game() {
 }
 
 function LoadingPane() {
-  return <MapLoader />;
+  return <LoadingSurface />;
 }
-
 
 function Home({
   error,

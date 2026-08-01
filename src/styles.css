@@ -123,8 +123,3 @@
 .leaflet-control-zoom a:hover {
   background: var(--surface-raised);
 }
-
-@keyframes atlas-sweep {
-  0% { transform: translateX(0); }
-  100% { transform: translateX(400%); }
-}

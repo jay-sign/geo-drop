@@ -710,3 +710,12 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
     </div>
   );
 }
+
+function Spinner() {
+  return (
+    <span className="relative block h-8 w-8">
+      <span className="absolute inset-0 rounded-full border-2 border-hud-border" />
+      <span className="absolute inset-0 animate-spin rounded-full border-2 border-transparent border-t-primary" />
+    </span>
+  );
+}

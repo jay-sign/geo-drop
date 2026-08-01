@@ -166,8 +166,6 @@ export async function getPanoMetadata(panoId: string): Promise<PanoData | null> 
     const w = level?.[0]?.[1];
     if (typeof h === "number" && typeof w === "number") zoomSizes.push([w, h]);
   }
-  // Keep the array index aligned with the tile endpoint's ascending zoom levels.
-  zoomSizes.sort((a, b) => a[0] - b[0]);
   if (zoomSizes.length === 0) {
     // Sensible fallback pyramid matching Google's usual sizes.
     for (let z = 0; z < 6; z++) zoomSizes.push([416 * 2 ** z, 208 * 2 ** z]);

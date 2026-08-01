@@ -55,21 +55,19 @@ export default function WorldMap({ mode, guess, actual, onPick }: Props) {
       doubleClickZoom: mode === "guess",
 
     });
-    // Shaded-relief terrain underneath a clean vector-style basemap gives the
-    // map real depth (mountains, deserts, ocean floor) instead of flat fills.
-    L.tileLayer(
-      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Shaded_Relief/MapServer/tile/{z}/{y}/{x}",
-      { maxZoom: 13, maxNativeZoom: 13, opacity: 1, crossOrigin: true, keepBuffer: 4 },
-    ).addTo(map);
+    // A single vector-style basemap: no blended second layer, so there are no
+    // half-loaded overlays and tiles paint consistently at every zoom.
     L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
-      maxZoom: 18,
+      maxZoom: 19,
+      maxNativeZoom: 18,
       noWrap: false,
-      keepBuffer: 4,
+      keepBuffer: 6,
       updateWhenIdle: false,
       updateWhenZooming: true,
       crossOrigin: true,
       className: "atlas-basemap",
     }).addTo(map);
+
 
     map.on("click", (e: L.LeafletMouseEvent) => {
       pickRef.current?.({ lat: e.latlng.lat, lng: ((e.latlng.lng + 540) % 360) - 180 });
@@ -130,7 +128,7 @@ export default function WorldMap({ mode, guess, actual, onPick }: Props) {
   return (
     <div
       ref={el}
-      className="relative h-full w-full [&_.atlas-basemap]:mix-blend-multiply [&_.leaflet-container]:bg-[#bfe0ef] [&_.leaflet-tile]:saturate-[1.08] [&_.leaflet-tile]:contrast-[1.02] [&_.leaflet-tile-pane]:brightness-[1.03]"
+      className="relative h-full w-full [&_.leaflet-container]:bg-[#aaccdd] [&_.leaflet-tile-container]:will-change-transform [&_.leaflet-tile]:saturate-[1.06] [&_.leaflet-tile]:contrast-[1.02]"
     />
   );
 }

@@ -82,11 +82,10 @@ function navigationLinks(
     if (distance < 1) continue;
     const street = entry?.[3]?.[2]?.[0]?.[0];
     const geographicHeading = bearingBetween(currentLat, currentLng, lat, lng);
-    const validatedHeading =
-      typeof officialHeading === "number" &&
-      angleDistance(officialHeading, geographicHeading) <= 35
-        ? ((officialHeading % 360) + 360) % 360
-        : geographicHeading;
+    // The coordinates are authoritative for where movement goes. Google's extra
+    // heading value can describe capture orientation for some older/UGC imagery,
+    // which is useful as a sanity check but must never steer the player sideways.
+    const validatedHeading = geographicHeading;
     candidates.push({
       panoId,
       lat,

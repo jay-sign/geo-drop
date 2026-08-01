@@ -695,10 +695,11 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
 
 
       {firstLoad ? (
-        <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-surface-deep">
-          <Spinner size={22} />
+        <div className="pointer-events-none absolute inset-0 z-30">
+          <ViewLoader />
         </div>
       ) : null}
+
 
     </div>
   );

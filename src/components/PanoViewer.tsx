@@ -83,11 +83,13 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
 
   linksRef.current = pano.links;
 
-  /** Step to a neighbour and turn to face the way we travelled, like Street View. */
+  /** Step to a neighbour without changing the player's view direction. */
   const move = (link: PanoLink) => {
     if (movingRef.current) return;
     movingRef.current = true;
-    yawTargetRef.current = ((link.heading % 360) + 360) % 360;
+    // The heading is already absolute. Rotating to it after the click causes a
+    // second, surprising turn when the player was looking slightly across the road.
+    yawTargetRef.current = null;
     knownRef.current.add(link.panoId);
     onNavigate(link);
   };
@@ -193,28 +195,36 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       stateRef.current.fov = next;
       setFov(next);
     };
-    /** Nearest road within a forward cone — used by double click and the keyboard. */
-    const forwardLink = (cone = 55) => {
+    /** Nearest road aligned with an intended absolute heading. */
+    const linkToward = (heading: number, cone = 38) => {
       let best: PanoLink | null = null;
       let bestDelta = cone;
       for (const link of linksRef.current) {
-        const delta = Math.abs(((link.heading - stateRef.current.yaw + 540) % 360) - 180);
-        if (delta < bestDelta) {
+        const delta = Math.abs(((link.heading - heading + 540) % 360) - 180);
+        if (
+          delta < bestDelta ||
+          (delta === bestDelta && best !== null && link.distanceMeters < best.distanceMeters)
+        ) {
           bestDelta = delta;
           best = link;
         }
       }
       return best;
     };
-    const onDblClick = () => {
-      const link = forwardLink(70);
+    const onDblClick = (e: MouseEvent) => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      const normalizedX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      const vFov = (stateRef.current.fov * Math.PI) / 180;
+      const hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
+      const offset = Math.atan(normalizedX * Math.tan(hFov / 2)) * (180 / Math.PI);
+      const link = linkToward((stateRef.current.yaw + offset + 360) % 360);
       if (link) moveRef.current(link);
     };
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA") return;
       if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") {
-        const link = forwardLink(70);
+        const link = linkToward(stateRef.current.yaw);
         if (link) moveRef.current(link);
       } else if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") {
         yawTargetRef.current = null;

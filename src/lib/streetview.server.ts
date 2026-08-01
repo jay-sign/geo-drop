@@ -96,9 +96,17 @@ function navigationLinks(
 
   candidates.sort((a, b) => a.distanceMeters - b.distanceMeters);
   if (officialLinks.length) {
-    return candidates
+    const nearest = candidates[0]?.distanceMeters;
+    if (nearest === undefined) return [];
+    // Official graphs occasionally include teleport-like UGC/trekker links. Keep
+    // Google's arrows, but only within a local step envelope around the nearest edge.
+    const maximumStep = Math.min(250, Math.max(60, nearest * 3));
+    const local = candidates.filter((candidate) => candidate.distanceMeters <= maximumStep);
+    return (local.length ? local : candidates.slice(0, 1))
       .filter((candidate, index) =>
-        candidates.findIndex((other) => other.panoId === candidate.panoId) === index,
+        (local.length ? local : candidates).findIndex(
+          (other) => other.panoId === candidate.panoId,
+        ) === index,
       )
       .sort((a, b) => a.heading - b.heading);
   }

@@ -4,7 +4,7 @@ import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react"
 import { Globe2, MapPin, Maximize2, Minimize2, Trophy, X } from "lucide-react";
 import { LoadingSurface, MapLoadingSurface } from "@/components/Loader";
 import { formatDistance, haversineKm, scoreForDistance } from "@/lib/geo";
-import { pickRandomLocations, type GameLocation } from "@/lib/locations";
+import { buildCountryOptions, pickRandomLocations, type GameLocation } from "@/lib/locations";
 import type { PanoData, PanoLink } from "@/lib/streetview-types";
 
 const PanoViewer = lazy(() => import("@/components/PanoViewer"));
@@ -32,10 +32,14 @@ export const Route = createFileRoute("/")({
 });
 
 type Phase = "home" | "loading" | "playing" | "round-result" | "summary";
+type GameMode = "pin" | "country";
 type RoundResult = {
+  mode: GameMode;
   actual: { lat: number; lng: number };
-  guess: { lat: number; lng: number };
-  distanceKm: number;
+  guess?: { lat: number; lng: number };
+  distanceKm?: number;
+  pickedCountry?: string;
+  correct?: boolean;
   score: number;
   country: string;
 };
@@ -65,7 +69,10 @@ function Game() {
   const [results, setResults] = useState<RoundResult[]>([]);
   const [mapExpanded, setMapExpanded] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [mode, setMode] = useState<GameMode>("pin");
+  const [options, setOptions] = useState<string[]>([]);
   const queueRef = useRef<GameLocation[]>([]);
+  const modeRef = useRef<GameMode>("pin");
   const navigationRequestRef = useRef(0);
 
   const loadNextRound = useCallback(async () => {
@@ -80,6 +87,9 @@ function Game() {
       if (data) {
         setOrigin(loc);
         setPano(data);
+        if (modeRef.current === "country") {
+          setOptions(buildCountryOptions(loc.country, loc.continent));
+        }
         setPhase("playing");
         return;
       }
@@ -88,8 +98,10 @@ function Game() {
     setPhase("home");
   }, []);
 
-  const startGame = (rounds: number) => {
+  const startGame = (rounds: number, nextMode: GameMode) => {
     setTotalRounds(rounds);
+    setMode(nextMode);
+    modeRef.current = nextMode;
     setRoundIndex(0);
     setResults([]);
     queueRef.current = pickRandomLocations(rounds + 10);
@@ -103,11 +115,30 @@ function Game() {
     setResults((r) => [
       ...r,
       {
+        mode: "pin",
         actual,
         guess,
         distanceKm,
         score: scoreForDistance(distanceKm),
         country: origin?.country ?? pano.country ?? "Unknown",
+      },
+    ]);
+    setPhase("round-result");
+  };
+
+  const submitCountry = (picked: string) => {
+    if (!pano) return;
+    const country = origin?.country ?? pano.country ?? "Unknown";
+    const correct = picked === country;
+    setResults((r) => [
+      ...r,
+      {
+        mode: "country",
+        actual: { lat: pano.lat, lng: pano.lng },
+        pickedCountry: picked,
+        correct,
+        score: correct ? 5000 : 0,
+        country,
       },
     ]);
     setPhase("round-result");
@@ -159,7 +190,7 @@ function Game() {
         totalRounds={totalRounds}
         totalScore={totalScore}
         onHome={() => setPhase("home")}
-        onReplay={() => startGame(totalRounds)}
+        onReplay={() => startGame(totalRounds, mode)}
       />
     );
   }
@@ -211,7 +242,26 @@ function Game() {
 
 
 
-      {phase === "playing" ? (
+      {phase === "playing" && mode === "country" ? (
+        <section className="absolute bottom-5 left-1/2 z-[500] w-[min(44rem,92vw)] -translate-x-1/2 overflow-hidden rounded-md border border-hud-border bg-hud/80 shadow-hud backdrop-blur-xl">
+          <div className="border-b border-hud-border px-4 py-2.5 text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+            Which country is this?
+          </div>
+          <div className="grid grid-cols-2 gap-2 p-3 sm:grid-cols-4">
+            {options.map((c) => (
+              <button
+                key={c}
+                onClick={() => submitCountry(c)}
+                className="h-12 rounded-md border border-hud-border px-3 text-sm font-medium text-hud-foreground/90 transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground"
+              >
+                {c}
+              </button>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {phase === "playing" && mode === "pin" ? (
         <section
           onMouseEnter={() => setMapExpanded(true)}
           onMouseLeave={() => setMapExpanded(false)}
@@ -276,9 +326,10 @@ function Home({
   onStart,
 }: {
   error: string | null;
-  onStart: (rounds: number) => void;
+  onStart: (rounds: number, mode: GameMode) => void;
 }) {
   const [drops, setDrops] = useState(5);
+  const [mode, setMode] = useState<GameMode>("pin");
   const [setupOpen, setSetupOpen] = useState(false);
   const clamp = (n: number) => Math.max(1, Math.min(25, n));
 
@@ -335,7 +386,7 @@ function Home({
           >
             <div className="flex items-center justify-between border-b border-border px-5 py-3.5">
               <span className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground">
-                How many drops?
+                Game setup
               </span>
               <button
                 onClick={() => setSetupOpen(false)}
@@ -347,6 +398,37 @@ function Home({
             </div>
 
             <div className="p-5">
+              <div className="mb-4 grid grid-cols-2 gap-2">
+                {(
+                  [
+                    { id: "pin" as const, label: "Map pin", hint: "Drop a pin" },
+                    { id: "country" as const, label: "Countries", hint: "Pick 1 of 4" },
+                  ]
+                ).map((m) => (
+                  <button
+                    key={m.id}
+                    onClick={() => setMode(m.id)}
+                    aria-pressed={mode === m.id}
+                    className={`rounded-sm border px-3 py-2.5 text-left transition ${
+                      mode === m.id
+                        ? "border-primary bg-primary/10"
+                        : "border-border hover:border-foreground/25"
+                    }`}
+                  >
+                    <span
+                      className={`block text-sm font-medium ${
+                        mode === m.id ? "text-foreground" : "text-muted-foreground"
+                      }`}
+                    >
+                      {m.label}
+                    </span>
+                    <span className="mt-0.5 block text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+                      {m.hint}
+                    </span>
+                  </button>
+                ))}
+              </div>
+
               <div className="grid grid-cols-3 gap-2">
                 {[3, 5, 10].map((n) => (
                   <button
@@ -391,7 +473,7 @@ function Home({
               </div>
 
               <button
-                onClick={() => onStart(clamp(drops))}
+                onClick={() => onStart(clamp(drops), mode)}
                 className="mt-4 flex h-12 w-full items-center justify-between rounded-md bg-primary px-5 font-display text-[15px] font-semibold tracking-[0.03em] text-primary-foreground transition hover:brightness-105 active:scale-[0.99]"
               >
                 Start
@@ -429,13 +511,14 @@ function RoundResultOverlay({
   isLast: boolean;
   onNext: () => void;
 }) {
+  const isCountry = result.mode === "country";
   return (
     <div className="absolute inset-0 z-[900] flex items-center justify-center bg-surface-deep/85 p-4 backdrop-blur-md">
       <div className="w-full max-w-2xl overflow-hidden rounded-md border border-border bg-card shadow-hud">
         <div className="h-64 w-full sm:h-80">
           <ClientOnly fallback={<MapLoadingSurface />}>
             <Suspense fallback={<MapLoadingSurface />}>
-              <WorldMap mode="result" guess={result.guess} actual={result.actual} />
+              <WorldMap mode="result" guess={result.guess ?? null} actual={result.actual} />
             </Suspense>
           </ClientOnly>
         </div>
@@ -452,10 +535,18 @@ function RoundResultOverlay({
             </div>
             <div className="p-5 sm:p-6">
               <p className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
-                Distance off
+                {isCountry ? "Your pick" : "Distance off"}
               </p>
-              <p className="mt-2 flex items-baseline gap-2 font-display text-3xl font-medium tabular-nums leading-none">
-                {formatDistance(result.distanceKm)}
+              <p
+                className={`mt-2 flex items-baseline gap-2 font-display leading-none ${
+                  isCountry
+                    ? `text-2xl font-medium ${result.correct ? "text-primary" : "text-destructive"}`
+                    : "text-3xl font-medium tabular-nums"
+                }`}
+              >
+                {isCountry
+                  ? result.pickedCountry
+                  : formatDistance(result.distanceKm ?? 0)}
               </p>
             </div>
           </div>
@@ -525,8 +616,12 @@ function Summary({
                   · {r.country}
                 </span>
                 <span className="tabular-nums text-muted-foreground">
-                  {formatDistance(r.distanceKm)} ·{" "}
-                  <span className="text-foreground">{r.score.toLocaleString()}</span>
+                  {r.mode === "country"
+                    ? r.correct
+                      ? "Correct"
+                      : `Picked ${r.pickedCountry}`
+                    : formatDistance(r.distanceKm ?? 0)}{" "}
+                  · <span className="text-foreground">{r.score.toLocaleString()}</span>
                 </span>
               </div>
               <ScoreBar score={r.score} />

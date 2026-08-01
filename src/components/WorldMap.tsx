@@ -56,7 +56,9 @@ export default function WorldMap({ mode, guess, actual, onPick }: Props) {
       doubleClickZoom: mode === "guess",
 
     });
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+    // Split basemap: soft terrain-like base with labels drawn on a top pane so
+    // place names stay crisp and legible over the coloured land/water fills.
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}{r}.png", {
       maxZoom: 18,
       noWrap: false,
       keepBuffer: 4,
@@ -64,6 +66,18 @@ export default function WorldMap({ mode, guess, actual, onPick }: Props) {
       updateWhenZooming: true,
       crossOrigin: true,
     }).addTo(map);
+    map.createPane("labels");
+    const labelPane = map.getPane("labels")!;
+    labelPane.style.zIndex = "450";
+    labelPane.style.pointerEvents = "none";
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png", {
+      pane: "labels",
+      maxZoom: 18,
+      noWrap: false,
+      keepBuffer: 2,
+      crossOrigin: true,
+    }).addTo(map);
+
     map.on("click", (e: L.LeafletMouseEvent) => {
       pickRef.current?.({ lat: e.latlng.lat, lng: ((e.latlng.lng + 540) % 360) - 180 });
     });

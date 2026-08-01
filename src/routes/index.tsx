@@ -172,20 +172,20 @@ function Game() {
         </ClientOnly>
       ) : null}
 
-      <header className="pointer-events-none absolute left-1/2 top-4 flex -translate-x-1/2 items-center gap-3">
-        <div className="rounded-full border border-hud-border bg-hud/70 px-4 py-2 text-sm backdrop-blur-md">
-          <span className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+      <header className="pointer-events-none absolute left-1/2 top-4 flex -translate-x-1/2 items-center gap-2">
+        <div className="rounded-full bg-hud/55 px-3.5 py-1.5 backdrop-blur-md">
+          <span className="text-[10px] uppercase tracking-[0.18em] text-hud-foreground/50">
             Round
           </span>{" "}
-          <span className="font-display font-semibold text-hud-foreground">
+          <span className="font-display text-sm font-medium text-hud-foreground">
             {roundIndex + 1}/{totalRounds}
           </span>
         </div>
-        <div className="rounded-full border border-hud-border bg-hud/70 px-4 py-2 text-sm backdrop-blur-md">
-          <span className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+        <div className="rounded-full bg-hud/55 px-3.5 py-1.5 backdrop-blur-md">
+          <span className="text-[10px] uppercase tracking-[0.18em] text-hud-foreground/50">
             Score
           </span>{" "}
-          <span className="font-display font-semibold text-primary">
+          <span className="font-display text-sm font-medium text-primary">
             {totalScore.toLocaleString()}
           </span>
         </div>
@@ -195,10 +195,10 @@ function Game() {
         <section
           onMouseEnter={() => setMapExpanded(true)}
           onMouseLeave={() => setMapExpanded(false)}
-          className={`absolute bottom-5 right-5 z-[500] flex flex-col overflow-hidden border-2 border-hud-border bg-hud shadow-hud transition-[width,height,border-radius,opacity] duration-300 ease-out ${
+          className={`absolute bottom-5 right-5 z-[500] flex flex-col overflow-hidden bg-hud/80 ring-1 ring-hud-border backdrop-blur-md transition-[width,height,border-radius,opacity] duration-300 ease-out ${
             mapExpanded
-              ? "h-[62vh] w-[min(40rem,80vw)] rounded-2xl opacity-100"
-              : "h-40 w-40 rounded-full opacity-90"
+              ? "h-[62vh] w-[min(40rem,80vw)] rounded-2xl opacity-100 shadow-hud"
+              : "h-36 w-36 rounded-full opacity-90"
           }`}
         >
           <div className="relative min-h-0 flex-1">
@@ -209,7 +209,7 @@ function Game() {
             </ClientOnly>
             <button
               onClick={() => setMapExpanded((v) => !v)}
-              className={`absolute right-2 top-2 z-[1000] rounded-md border border-hud-border bg-hud/85 p-1.5 text-hud-foreground backdrop-blur transition hover:bg-surface-raised ${
+              className={`absolute right-2 top-2 z-[1000] rounded-full bg-hud/70 p-1.5 text-hud-foreground/70 backdrop-blur transition hover:text-hud-foreground ${
                 mapExpanded ? "opacity-100" : "opacity-0"
               }`}
               aria-label={mapExpanded ? "Shrink map" : "Expand map"}
@@ -225,7 +225,7 @@ function Game() {
             <button
               onClick={submitGuess}
               disabled={!guess}
-              className="w-full rounded-lg bg-primary py-2.5 font-display text-sm font-bold text-primary-foreground shadow-glow transition disabled:cursor-not-allowed disabled:bg-secondary disabled:text-muted-foreground disabled:shadow-none"
+              className="w-full rounded-full bg-primary py-2.5 font-display text-sm font-medium tracking-wide text-primary-foreground transition hover:brightness-105 disabled:cursor-not-allowed disabled:bg-secondary disabled:text-muted-foreground"
             >
               Lock in guess
             </button>
@@ -270,53 +270,53 @@ function Home({
     <main className="relative flex min-h-screen items-center justify-center overflow-hidden px-6 py-16">
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 opacity-70"
+        className="pointer-events-none absolute inset-0 opacity-60"
         style={{
           background:
             "radial-gradient(70rem 40rem at 50% -10%, var(--surface-raised), transparent 70%)",
         }}
       />
-      <div className="relative w-full max-w-2xl text-center">
-        <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-2xl border border-hud-border bg-hud shadow-hud">
-          <Globe2 className="h-8 w-8 text-primary" />
-        </div>
-        <h1 className="text-balance-tight text-5xl font-extrabold sm:text-6xl">Atlas Drop</h1>
-        <p className="mx-auto mt-4 max-w-md text-balance-tight text-muted-foreground">
+      <div className="relative w-full max-w-xl text-center">
+        <Globe2 className="mx-auto mb-6 h-8 w-8 text-primary" strokeWidth={1.5} />
+        <h1 className="text-balance-tight text-5xl font-semibold tracking-tight sm:text-6xl">
+          Atlas Drop
+        </h1>
+        <p className="mx-auto mt-4 max-w-sm text-balance-tight text-sm leading-relaxed text-muted-foreground">
           You&apos;re dropped on a random street somewhere on Earth. Look around, walk down the
           road, then drop a pin where you think you are.
         </p>
 
         {loading ? (
           <div className="mt-12 flex flex-col items-center gap-3">
-            <Loader2 className="h-6 w-6 animate-spin text-primary" />
-            <p className="text-sm text-muted-foreground">
+            <Loader2 className="h-5 w-5 animate-spin text-primary" />
+            <p className="text-xs tracking-wide text-muted-foreground">
               {roundLabel ? `${roundLabel} — finding a street…` : "Finding a street…"}
             </p>
           </div>
         ) : (
           <>
-            <p className="mt-12 text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-              Choose your game length
+            <p className="mt-12 text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+              Game length
             </p>
-            <div className="mt-4 grid grid-cols-3 gap-3">
+            <div className="mt-4 grid grid-cols-3 gap-2">
               {[3, 5, 10].map((n) => (
                 <button
                   key={n}
                   onClick={() => onStart(n)}
-                  className="group rounded-xl border border-border bg-card px-4 py-6 transition hover:-translate-y-0.5 hover:border-primary hover:shadow-glow"
+                  className="group rounded-xl bg-card/60 px-4 py-6 ring-1 ring-border transition hover:bg-card hover:ring-primary/60"
                 >
-                  <div className="font-display text-3xl font-bold text-foreground group-hover:text-primary">
+                  <div className="font-display text-3xl font-medium text-foreground transition group-hover:text-primary">
                     {n}
                   </div>
-                  <div className="mt-1 text-xs text-muted-foreground">
+                  <div className="mt-1 text-[11px] text-muted-foreground">
                     rounds · {(n * 5000).toLocaleString()} max
                   </div>
                 </button>
               ))}
             </div>
-            {error ? <p className="mt-6 text-sm text-destructive">{error}</p> : null}
-            <p className="mt-10 text-xs text-muted-foreground">
-              Scoring: 5,000 × e^(−distance / 1492.7 km) per round
+            {error ? <p className="mt-6 text-xs text-destructive">{error}</p> : null}
+            <p className="mt-10 text-[11px] text-muted-foreground/70">
+              5,000 × e^(−distance / 1492.7 km) per round
             </p>
           </>
         )}
@@ -327,7 +327,7 @@ function Home({
 
 function ScoreBar({ score }: { score: number }) {
   return (
-    <div className="h-2 w-full overflow-hidden rounded-full bg-secondary">
+    <div className="h-1 w-full overflow-hidden rounded-full bg-secondary/70">
       <div
         className="h-full rounded-full bg-primary transition-all duration-700"
         style={{ width: `${(score / 5000) * 100}%` }}
@@ -346,8 +346,8 @@ function RoundResultOverlay({
   onNext: () => void;
 }) {
   return (
-    <div className="absolute inset-0 z-[900] flex items-center justify-center bg-surface-deep/85 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-3xl overflow-hidden rounded-2xl border border-border bg-card shadow-hud">
+    <div className="absolute inset-0 z-[900] flex items-center justify-center bg-surface-deep/85 p-4 backdrop-blur-md">
+      <div className="w-full max-w-3xl overflow-hidden rounded-2xl bg-card ring-1 ring-border">
         <div className="h-72 w-full sm:h-80">
           <ClientOnly fallback={<LoadingPane label="Loading map" />}>
             <Suspense fallback={<LoadingPane label="Loading map" />}>
@@ -358,16 +358,16 @@ function RoundResultOverlay({
         <div className="p-6">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">
+              <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
                 You were in {result.country}
               </p>
-              <p className="mt-1 font-display text-3xl font-bold">
+              <p className="mt-1.5 font-display text-3xl font-medium">
                 {result.score.toLocaleString()}{" "}
-                <span className="text-base font-medium text-muted-foreground">/ 5,000 pts</span>
+                <span className="text-sm font-normal text-muted-foreground">/ 5,000</span>
               </p>
             </div>
-            <p className="text-sm text-muted-foreground">
-              <MapPin className="mr-1 inline h-4 w-4 text-accent" />
+            <p className="text-xs text-muted-foreground">
+              <MapPin className="mr-1 inline h-3.5 w-3.5 text-accent" strokeWidth={1.75} />
               {formatDistance(result.distanceKm)} away
             </p>
           </div>
@@ -376,7 +376,7 @@ function RoundResultOverlay({
           </div>
           <button
             onClick={onNext}
-            className="mt-6 w-full rounded-lg bg-primary py-3 font-display font-bold text-primary-foreground shadow-glow transition hover:brightness-105"
+            className="mt-6 w-full rounded-full bg-primary py-3 font-display text-sm font-medium tracking-wide text-primary-foreground transition hover:brightness-105"
           >
             {isLast ? "See final results" : "Next round"}
           </button>
@@ -401,14 +401,14 @@ function Summary({
 }) {
   return (
     <main className="flex min-h-screen items-center justify-center px-6 py-12">
-      <div className="w-full max-w-xl rounded-2xl border border-border bg-card p-8 shadow-hud">
+      <div className="w-full max-w-lg rounded-2xl bg-card/70 p-8 ring-1 ring-border">
         <div className="text-center">
-          <Trophy className="mx-auto h-9 w-9 text-primary" />
-          <h1 className="mt-3 text-3xl font-bold">Game complete</h1>
-          <p className="mt-2 font-display text-5xl font-extrabold text-primary">
+          <Trophy className="mx-auto h-7 w-7 text-primary" strokeWidth={1.5} />
+          <h1 className="mt-3 text-2xl font-medium tracking-tight">Game complete</h1>
+          <p className="mt-3 font-display text-5xl font-semibold text-primary">
             {totalScore.toLocaleString()}
           </p>
-          <p className="text-sm text-muted-foreground">
+          <p className="mt-1 text-xs text-muted-foreground">
             of {(totalRounds * 5000).toLocaleString()} possible points
           </p>
         </div>
@@ -416,15 +416,13 @@ function Summary({
         <ul className="mt-8 space-y-4">
           {results.map((r, i) => (
             <li key={i}>
-              <div className="mb-1.5 flex items-baseline justify-between text-sm">
+              <div className="mb-1.5 flex items-baseline justify-between text-xs">
                 <span className="font-medium">
                   Round {i + 1} · <span className="text-muted-foreground">{r.country}</span>
                 </span>
                 <span className="text-muted-foreground">
                   {formatDistance(r.distanceKm)} ·{" "}
-                  <span className="font-semibold text-foreground">
-                    {r.score.toLocaleString()}
-                  </span>
+                  <span className="font-medium text-foreground">{r.score.toLocaleString()}</span>
                 </span>
               </div>
               <ScoreBar score={r.score} />
@@ -432,16 +430,16 @@ function Summary({
           ))}
         </ul>
 
-        <div className="mt-8 flex gap-3">
+        <div className="mt-8 flex gap-2">
           <button
             onClick={onReplay}
-            className="flex-1 rounded-lg bg-primary py-3 font-display font-bold text-primary-foreground shadow-glow transition hover:brightness-105"
+            className="flex-1 rounded-full bg-primary py-3 font-display text-sm font-medium tracking-wide text-primary-foreground transition hover:brightness-105"
           >
             Play again
           </button>
           <button
             onClick={onHome}
-            className="flex-1 rounded-lg border border-border bg-secondary py-3 font-display font-bold text-secondary-foreground transition hover:bg-muted"
+            className="flex-1 rounded-full bg-secondary py-3 font-display text-sm font-medium tracking-wide text-secondary-foreground transition hover:bg-muted"
           >
             Home
           </button>

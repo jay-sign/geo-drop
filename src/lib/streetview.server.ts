@@ -54,12 +54,24 @@ function angleDistance(a: number, b: number) {
  */
 function navigationLinks(
   raw: any[],
+  rawNavigation: any[],
   currentPanoId: string,
   currentLat: number,
   currentLng: number,
 ): PanoLink[] {
+  const officialLinks = (rawNavigation ?? [])
+    .map((link) => {
+      const index = link?.[0];
+      const entry = typeof index === "number" ? raw?.[index] : undefined;
+      const heading = link?.[1]?.[3];
+      return { entry, heading };
+    })
+    .filter(({ entry, heading }) => entry && typeof heading === "number");
+  const source = officialLinks.length
+    ? officialLinks
+    : (raw ?? []).map((entry) => ({ entry, heading: undefined }));
   const candidates: PanoLink[] = [];
-  for (const entry of raw ?? []) {
+  for (const { entry, heading: officialHeading } of source) {
     const panoId = entry?.[0]?.[1];
     if (typeof panoId !== "string" || panoId === currentPanoId) continue;
     const lat = entry?.[2]?.[0]?.[2];
@@ -73,13 +85,23 @@ function navigationLinks(
       panoId,
       lat,
       lng,
-      heading: bearingBetween(currentLat, currentLng, lat, lng),
+      heading:
+        typeof officialHeading === "number"
+          ? ((officialHeading % 360) + 360) % 360
+          : bearingBetween(currentLat, currentLng, lat, lng),
       distanceMeters: distance,
       ...(typeof street === "string" ? { street } : {}),
     });
   }
 
   candidates.sort((a, b) => a.distanceMeters - b.distanceMeters);
+  if (officialLinks.length) {
+    return candidates
+      .filter((candidate, index) =>
+        candidates.findIndex((other) => other.panoId === candidate.panoId) === index,
+      )
+      .sort((a, b) => a.heading - b.heading);
+  }
   const nearest = candidates[0]?.distanceMeters;
   if (nearest === undefined) return [];
   // Permit sparse rural/trekker coverage while excluding far panoramas that cause jumps.
@@ -154,7 +176,13 @@ export async function getPanoMetadata(panoId: string): Promise<PanoData | null> 
     tileSize,
     zoomSizes,
     centerHeading,
-    links: navigationLinks(node?.[5]?.[0]?.[3]?.[0], panoId, lat, lng),
+    links: navigationLinks(
+      node?.[5]?.[0]?.[3]?.[0],
+      node?.[5]?.[0]?.[6],
+      panoId,
+      lat,
+      lng,
+    ),
   };
 }
 

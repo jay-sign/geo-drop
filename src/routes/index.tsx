@@ -174,31 +174,34 @@ function Game() {
         </ClientOnly>
       ) : null}
 
-      <button
-        onClick={() => setPhase("home")}
-        className="absolute left-5 top-5 z-[600] inline-flex items-center gap-1.5 rounded-full border border-hud-border bg-hud/55 px-3 py-1.5 text-[11px] text-hud-foreground backdrop-blur-xl transition hover:bg-hud/80"
-        aria-label="Exit game"
-      >
-        <X className="h-3.5 w-3.5" />
-        Exit
-      </button>
+      <div className="pointer-events-none absolute left-0 right-0 top-0 z-[600] flex items-start justify-between p-4 sm:p-5">
+        <button
+          onClick={() => setPhase("home")}
+          className="pointer-events-auto inline-flex items-center gap-1.5 rounded-sm border border-hud-border bg-hud/60 px-2.5 py-1.5 text-[10px] uppercase tracking-[0.18em] text-muted-foreground backdrop-blur-xl transition hover:text-hud-foreground"
+          aria-label="Exit game"
+        >
+          <X className="h-3 w-3" />
+          Exit
+        </button>
 
-      <header className="pointer-events-none absolute left-1/2 top-5 flex -translate-x-1/2 items-stretch gap-px overflow-hidden rounded-full border border-hud-border bg-hud/55 backdrop-blur-xl">
-        <div className="px-4 py-1.5 text-center">
-          <div className="text-[9px] uppercase tracking-[0.22em] text-muted-foreground">Round</div>
-          <div className="font-display text-sm font-medium tabular-nums text-hud-foreground">
-            {roundIndex + 1}
-            <span className="text-muted-foreground">/{totalRounds}</span>
+        <div className="flex items-stretch gap-px overflow-hidden rounded-sm border border-hud-border bg-hud/60 backdrop-blur-xl">
+          <div className="px-3.5 py-1.5">
+            <div className="text-[9px] uppercase tracking-[0.2em] text-muted-foreground">Round</div>
+            <div className="mt-0.5 font-display text-sm font-medium tabular-nums leading-none text-hud-foreground">
+              {String(roundIndex + 1).padStart(2, "0")}
+              <span className="text-muted-foreground">/{String(totalRounds).padStart(2, "0")}</span>
+            </div>
+          </div>
+          <div className="w-px bg-hud-border" />
+          <div className="px-3.5 py-1.5 text-right">
+            <div className="text-[9px] uppercase tracking-[0.2em] text-muted-foreground">Score</div>
+            <div className="mt-0.5 font-display text-sm font-medium tabular-nums leading-none text-primary">
+              {totalScore.toLocaleString()}
+            </div>
           </div>
         </div>
-        <div className="w-px bg-hud-border" />
-        <div className="px-4 py-1.5 text-center">
-          <div className="text-[9px] uppercase tracking-[0.22em] text-muted-foreground">Score</div>
-          <div className="font-display text-sm font-medium tabular-nums text-primary">
-            {totalScore.toLocaleString()}
-          </div>
-        </div>
-      </header>
+      </div>
+
 
 
 

@@ -70,7 +70,7 @@ function zoomForView(pano: PanoData, viewportWidth: number, fov: number) {
 
 export default function PanoViewer({ pano, onNavigate }: Props) {
   const mountRef = useRef<HTMLDivElement>(null);
-  const stateRef = useRef({ yaw: 0, pitch: 0, fov: 75 });
+  const stateRef = useRef({ yaw: 0, pitch: 0, fov: 90 });
   const yawTargetRef = useRef<number | null>(null);
   const materialRef = useRef<THREE.MeshBasicMaterial | null>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
@@ -83,7 +83,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
 
   const [yaw, setYaw] = useState(0);
   const [pitch, setPitch] = useState(0);
-  const [fov, setFov] = useState(75);
+  const [fov, setFov] = useState(90);
   const [aspect, setAspect] = useState(16 / 9);
   const [firstLoad, setFirstLoad] = useState(true);
   const [sharpening, setSharpening] = useState(false);
@@ -161,6 +161,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
     mesh.rotation.y = Math.PI / 2;
     scene.add(mesh);
 
+
     let frame = 0;
     let previousTime = performance.now();
     let reportedYaw = -999;
@@ -190,8 +191,11 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
         reportedPitch = p;
         setPitch(p);
       }
-      camera.fov = f;
+      // `f` is the horizontal field of view; three.js wants the vertical one, so the
+      // image keeps natural proportions on any window shape instead of stretching.
+      camera.fov = (2 * Math.atan(Math.tan((f * Math.PI) / 360) / camera.aspect) * 180) / Math.PI;
       camera.updateProjectionMatrix();
+
       const yawRad = (y * Math.PI) / 180;
       const pitchRad = (p * Math.PI) / 180;
       camera.lookAt(
@@ -220,12 +224,14 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       if (!dragging) return;
       // 1:1 with the projected image: a pixel of drag turns by the angle that pixel covers.
       const rect = renderer.domElement.getBoundingClientRect();
-      const vFov = (stateRef.current.fov * Math.PI) / 180;
-      const perPixel = (vFov / rect.height) * (180 / Math.PI);
-      stateRef.current.yaw = (stateRef.current.yaw - (e.clientX - lastX) * perPixel + 360) % 360;
+      const hFov = (stateRef.current.fov * Math.PI) / 180;
+      const vFov = 2 * Math.atan(Math.tan(hFov / 2) / (rect.width / rect.height));
+      const perPixelX = (hFov / rect.width) * (180 / Math.PI);
+      const perPixelY = (vFov / rect.height) * (180 / Math.PI);
+      stateRef.current.yaw = (stateRef.current.yaw - (e.clientX - lastX) * perPixelX + 360) % 360;
       stateRef.current.pitch = Math.max(
         -85,
-        Math.min(85, stateRef.current.pitch + (e.clientY - lastY) * perPixel),
+        Math.min(85, stateRef.current.pitch + (e.clientY - lastY) * perPixelY),
       );
       lastX = e.clientX;
       lastY = e.clientY;
@@ -238,10 +244,11 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 100 : 1);
-      const next = Math.max(20, Math.min(100, stateRef.current.fov * Math.exp(dy * 0.0015)));
+      const next = Math.max(25, Math.min(100, stateRef.current.fov * Math.exp(dy * 0.0015)));
       stateRef.current.fov = next;
       setFov(next);
     };
+
     /** Nearest road aligned with an intended absolute heading. */
     const linkToward = (heading: number, cone = FORWARD_CONE) => {
       let best: PanoLink | null = null;
@@ -554,12 +561,14 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
   }, [fov, pano]);
 
   // Place arrows with the real perspective projection so they sit exactly on the road
-  // they lead down, instead of drifting as you turn.
-  const vFovRad = (fov * Math.PI) / 180;
-  const hFovRad = 2 * Math.atan(Math.tan(vFovRad / 2) * aspect);
+  // they lead down, instead of drifting as you turn. `fov` is the HORIZONTAL field of
+  // view (Street View's model): the vertical one follows from the viewport aspect.
+  const hFovRad = (fov * Math.PI) / 180;
+  const vFovRad = 2 * Math.atan(Math.tan(hFovRad / 2) / aspect);
   const halfPlane = Math.tan(hFovRad / 2);
   const pitchRad = (pitch * Math.PI) / 180;
   const horizonTop = 50 + (Math.tan(pitchRad) / Math.tan(vFovRad / 2)) * 50;
+
   const projectedLinks = pano.links.map((link) => {
     const delta = ((link.heading - yaw + 540) % 360) - 180;
     return { link, delta };

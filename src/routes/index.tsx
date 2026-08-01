@@ -4,7 +4,12 @@ import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react"
 import { ArrowRight, Globe2, MapPin, Maximize2, Minimize2, Trophy, X } from "lucide-react";
 import { LoadingSurface, MapLoadingSurface } from "@/components/Loader";
 import { formatDistance, haversineKm, scoreForDistance } from "@/lib/geo";
-import { buildCountryOptions, pickRandomLocations, type GameLocation } from "@/lib/locations";
+import {
+  buildCountryOptions,
+  countryFlagUrl,
+  pickRandomLocations,
+  type GameLocation,
+} from "@/lib/locations";
 import type { PanoData, PanoLink } from "@/lib/streetview-types";
 
 const PanoViewer = lazy(() => import("@/components/PanoViewer"));

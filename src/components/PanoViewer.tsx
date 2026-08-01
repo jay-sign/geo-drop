@@ -623,20 +623,31 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
         <button
           key={link.panoId}
           onClick={() => move(link)}
-          className="group absolute z-10 -translate-x-1/2 -translate-y-1/2 border-0 bg-transparent p-2 transition-transform hover:scale-110"
+          className="group absolute z-10 -translate-x-1/2 -translate-y-1/2 border-0 bg-transparent p-2 transition-transform duration-200 hover:scale-105"
           style={{
             left: `${50 + x * 50}%`,
             top: `${Math.max(10, Math.min(90, horizonTop + 15 - depth * 6))}%`,
           }}
-
           title={link.street ?? "Move here"}
           aria-label={link.street ? `Move along ${link.street}` : "Move here"}
         >
-          <span className={`flex h-12 w-20 items-center justify-center rounded-[50%] border shadow-hud backdrop-blur-[2px] transition group-hover:bg-hud/70 ${selectedRoute?.link.panoId === link.panoId ? "border-primary bg-hud/70 ring-2 ring-primary/40" : "border-hud-foreground/70 bg-hud/35"}`}>
-            <MoveUp className="h-8 w-8 stroke-[2.5] text-hud-foreground drop-shadow-lg" />
+          <span
+            className={`flex h-9 w-14 items-center justify-center rounded-[50%] border backdrop-blur-[2px] transition ${
+              selectedRoute?.link.panoId === link.panoId
+                ? "border-primary/80 bg-hud/55"
+                : "border-hud-foreground/35 bg-hud/25 group-hover:border-hud-foreground/60 group-hover:bg-hud/45"
+            }`}
+          >
+            <MoveUp
+              className={`h-5 w-5 stroke-[2] transition ${
+                selectedRoute?.link.panoId === link.panoId
+                  ? "text-primary"
+                  : "text-hud-foreground/85"
+              }`}
+            />
           </span>
           {link.street ? (
-            <span className="pointer-events-none absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap rounded bg-hud/80 px-2 py-0.5 text-[11px] text-hud-foreground opacity-0 backdrop-blur transition-opacity group-hover:opacity-100">
+            <span className="pointer-events-none absolute left-1/2 top-full mt-1.5 -translate-x-1/2 whitespace-nowrap rounded-full border border-hud-border bg-hud/80 px-2 py-0.5 text-[10px] tracking-tight text-hud-foreground opacity-0 backdrop-blur transition-opacity group-hover:opacity-100">
               {link.street}
             </span>
           ) : null}
@@ -646,58 +657,55 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       {!navigationPending && displayedPanoId === pano.panoId && selectedRoute ? (
         <button
           onClick={() => move(selectedRoute.link)}
-          className="absolute bottom-6 left-1/2 z-20 flex min-w-44 -translate-x-1/2 items-center justify-center gap-3 rounded-full border border-primary/70 bg-hud/85 px-5 py-3 text-left text-hud-foreground shadow-hud backdrop-blur-md transition hover:bg-hud"
+          className="absolute bottom-6 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2.5 rounded-full border border-hud-border bg-hud/70 py-2 pl-3 pr-4 text-hud-foreground backdrop-blur-xl transition hover:border-primary/50 hover:bg-hud/90"
           aria-label={selectedRoute.link.street ? `Move forward along ${selectedRoute.link.street}` : "Move forward"}
         >
-          <MoveUp className="h-5 w-5 shrink-0 text-primary" />
-          <span>
-            <span className="block text-xs font-semibold">Move forward</span>
-            <span className="block text-[10px] text-muted-foreground">
-              {selectedRoute.link.street ? `${selectedRoute.link.street} · ` : ""}{Math.round(selectedRoute.link.distanceMeters)} m
-            </span>
+          <MoveUp className="h-4 w-4 shrink-0 text-primary" />
+          <span className="text-xs font-medium tracking-tight">Move forward</span>
+          <span className="text-[10px] tabular-nums text-muted-foreground">
+            {selectedRoute.link.street ? `${selectedRoute.link.street} · ` : ""}
+            {Math.round(selectedRoute.link.distanceMeters)} m
           </span>
         </button>
       ) : null}
 
       {!navigationPending && displayedPanoId === pano.panoId && arrows.length === 0 && pano.links.length === 0 ? (
-        <div className="pointer-events-none absolute bottom-10 left-1/2 -translate-x-1/2 rounded-full border border-hud-border bg-hud/75 px-4 py-2 text-xs text-hud-foreground shadow-hud backdrop-blur-md">
+        <div className="pointer-events-none absolute bottom-8 left-1/2 -translate-x-1/2 rounded-full border border-hud-border bg-hud/70 px-3.5 py-1.5 text-[11px] text-muted-foreground backdrop-blur-xl">
           Street View coverage ends here
         </div>
       ) : null}
 
       {!navigationPending && displayedPanoId === pano.panoId && leftLink && !arrows.some(({ link }) => link.panoId === leftLink.link.panoId) ? (
-        <button onClick={() => { yawTargetRef.current = leftLink.link.heading; }} aria-label="Turn left to available road" className="absolute left-3 top-1/2 z-10 -translate-y-1/2 rounded-full border border-hud-border bg-hud/65 p-2 text-hud-foreground shadow-hud backdrop-blur-md transition hover:bg-hud/90">
-          <ChevronLeft className="h-6 w-6" />
+        <button onClick={() => { yawTargetRef.current = leftLink.link.heading; }} aria-label="Turn left to available road" className="absolute left-3 top-1/2 z-10 -translate-y-1/2 rounded-full border border-hud-border bg-hud/45 p-1.5 text-hud-foreground/80 backdrop-blur-xl transition hover:bg-hud/80 hover:text-hud-foreground">
+          <ChevronLeft className="h-5 w-5" />
         </button>
       ) : null}
       {!navigationPending && displayedPanoId === pano.panoId && rightLink && !arrows.some(({ link }) => link.panoId === rightLink.link.panoId) ? (
-        <button onClick={() => { yawTargetRef.current = rightLink.link.heading; }} aria-label="Turn right to available road" className="absolute right-3 top-1/2 z-10 -translate-y-1/2 rounded-full border border-hud-border bg-hud/65 p-2 text-hud-foreground shadow-hud backdrop-blur-md transition hover:bg-hud/90">
-          <ChevronRight className="h-6 w-6" />
+        <button onClick={() => { yawTargetRef.current = rightLink.link.heading; }} aria-label="Turn right to available road" className="absolute right-3 top-1/2 z-10 -translate-y-1/2 rounded-full border border-hud-border bg-hud/45 p-1.5 text-hud-foreground/80 backdrop-blur-xl transition hover:bg-hud/80 hover:text-hud-foreground">
+          <ChevronRight className="h-5 w-5" />
         </button>
       ) : null}
 
       {navigationNotice ? (
-        <div className="pointer-events-none absolute bottom-10 left-1/2 z-20 -translate-x-1/2 rounded-full border border-hud-border bg-hud/85 px-4 py-2 text-xs text-hud-foreground shadow-hud backdrop-blur-md">
+        <div className="pointer-events-none absolute bottom-20 left-1/2 z-20 -translate-x-1/2 rounded-full border border-hud-border bg-hud/80 px-3.5 py-1.5 text-[11px] text-hud-foreground backdrop-blur-xl">
           {navigationNotice}
         </div>
       ) : null}
 
-
-
-
       {sharpening && !firstLoad ? (
-        <div className="pointer-events-none absolute right-4 top-4 flex items-center gap-2 rounded-full border border-hud-border bg-hud/60 px-3 py-1.5 text-[11px] text-hud-foreground backdrop-blur-md">
-          <Loader2 className="h-3.5 w-3.5 animate-spin" /> Sharpening
+        <div className="pointer-events-none absolute left-5 top-6 flex items-center gap-2 text-[10px] uppercase tracking-[0.2em] text-hud-foreground/60">
+          <Loader2 className="h-3 w-3 animate-spin" /> Sharpening
         </div>
       ) : null}
 
       {firstLoad ? (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-surface-deep/60 backdrop-blur-sm">
-          <div className="flex items-center gap-3 text-sm text-hud-foreground">
-            <Loader2 className="h-5 w-5 animate-spin" /> Loading panorama…
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-surface-deep/70 backdrop-blur-sm">
+          <div className="flex items-center gap-2.5 text-xs uppercase tracking-[0.2em] text-hud-foreground/80">
+            <Loader2 className="h-4 w-4 animate-spin" /> Loading panorama
           </div>
         </div>
       ) : null}
+
     </div>
   );
 }

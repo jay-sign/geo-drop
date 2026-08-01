@@ -194,10 +194,10 @@ function Game() {
         <section
           onMouseEnter={() => setMapExpanded(true)}
           onMouseLeave={() => setMapExpanded(false)}
-          className={`absolute bottom-5 right-5 z-[500] flex flex-col overflow-hidden border-2 border-hud-border bg-hud shadow-hud transition-[width,height,border-radius,opacity] duration-300 ease-out ${
+          className={`absolute bottom-5 right-5 z-[500] flex flex-col overflow-hidden border border-hud-border bg-hud shadow-hud transition-[width,height,border-radius] duration-300 ease-out ${
             mapExpanded
-              ? "h-[62vh] w-[min(40rem,80vw)] rounded-2xl opacity-100"
-              : "h-40 w-40 rounded-full opacity-90"
+              ? "h-[62vh] w-[min(38rem,80vw)] rounded-xl"
+              : "h-36 w-36 rounded-full"
           }`}
         >
           <div className="relative min-h-0 flex-1">
@@ -208,8 +208,8 @@ function Game() {
             </ClientOnly>
             <button
               onClick={() => setMapExpanded((v) => !v)}
-              className={`absolute right-2 top-2 z-[1000] rounded-md border border-hud-border bg-hud/85 p-1.5 text-hud-foreground backdrop-blur transition hover:bg-surface-raised ${
-                mapExpanded ? "opacity-100" : "opacity-0"
+              className={`absolute right-2 top-2 z-[1000] rounded-md border border-hud-border bg-hud/80 p-1.5 text-hud-foreground backdrop-blur transition hover:bg-surface-raised ${
+                mapExpanded ? "opacity-100" : "pointer-events-none opacity-0"
               }`}
               aria-label={mapExpanded ? "Shrink map" : "Expand map"}
             >
@@ -224,13 +224,14 @@ function Game() {
             <button
               onClick={submitGuess}
               disabled={!guess}
-              className="w-full rounded-lg bg-primary py-2.5 font-display text-sm font-bold text-primary-foreground shadow-glow transition disabled:cursor-not-allowed disabled:bg-secondary disabled:text-muted-foreground disabled:shadow-none"
+              className="w-full rounded-lg bg-primary py-2.5 font-display text-sm font-semibold tracking-tight text-primary-foreground transition hover:brightness-105 disabled:cursor-not-allowed disabled:bg-secondary disabled:text-muted-foreground"
             >
-              Lock in guess
+              {guess ? "Lock in guess" : "Click the map to place a pin"}
             </button>
           </div>
         </section>
       ) : null}
+
 
 
 

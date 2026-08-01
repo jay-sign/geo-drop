@@ -174,10 +174,10 @@ function Game() {
         <section
           onMouseEnter={() => setMapExpanded(true)}
           onMouseLeave={() => setMapExpanded(false)}
-          className={`absolute bottom-5 left-5 z-[500] flex flex-col overflow-hidden border-2 border-hud-border bg-hud shadow-hud transition-[width,height,border-radius,opacity] duration-300 ease-out ${
+          className={`absolute bottom-5 right-5 z-[500] flex flex-col overflow-hidden border-2 border-hud-border bg-hud shadow-hud transition-[width,height,border-radius,opacity] duration-300 ease-out ${
             mapExpanded
               ? "h-[62vh] w-[min(40rem,80vw)] rounded-2xl opacity-100"
-              : "h-56 w-56 rounded-full opacity-90"
+              : "h-40 w-40 rounded-full opacity-90"
           }`}
         >
           <div className="relative min-h-0 flex-1">

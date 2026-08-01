@@ -174,11 +174,15 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
     // On a fresh drop (not a step along the street) face down a road instead of
     // the panorama's stitch line.
     if (!knownRef.current.has(panoId)) {
-      const heading = pano.links[0]?.heading;
-      if (typeof heading === "number") {
-        stateRef.current.yaw = heading;
-        setYaw(heading);
-      }
+      // Google's own stitch seam sits at heading 0, so open facing a road that is
+      // as far from it as possible.
+      const heading = [...pano.links].sort(
+        (a, b) => Math.abs(180 - b.heading) * -1 - Math.abs(180 - a.heading) * -1,
+      )[0]?.heading;
+      const start = typeof heading === "number" ? heading : 180;
+      stateRef.current.yaw = start;
+      setYaw(start);
+
     }
     knownRef.current = new Set([panoId, ...pano.links.map((l) => l.panoId)]);
 

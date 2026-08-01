@@ -156,7 +156,8 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
     // Dense sphere: equirectangular content stays straight instead of faceting.
     const geometry = new THREE.SphereGeometry(500, 160, 96);
     const mesh = new THREE.Mesh(geometry, material);
-    // Flip on X so we view the texture from the inside, unmirrored.
+    // Flip on X so the equirectangular image is unmirrored from inside the sphere.
+    // Double-sided rendering is required because the negative scale reverses winding.
     mesh.scale.set(-1, 1, 1);
     mesh.rotation.y = Math.PI / 2;
     scene.add(mesh);
@@ -362,8 +363,8 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
     // and swapped in atomically.
 
 
-    // Google's tiles are not north aligned; the image centre sits at centerHeading.
-    // Shift the texture so a camera heading points at the matching image column.
+    // Google's image centre sits at centerHeading. Keep the proven sphere coordinate
+    // convention and align the image with a wrapped horizontal texture shift.
     const offsetX = 0.5 - pano.centerHeading / 360;
 
     if (!knownRef.current.has(panoId)) {
@@ -412,7 +413,6 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       );
       if (cancelled) return null;
       fallbackCanvas = canvas;
-
       const texture = new THREE.CanvasTexture(canvas);
       texture.colorSpace = THREE.SRGBColorSpace;
       texture.wrapS = THREE.RepeatWrapping;
@@ -519,6 +519,12 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
         canvas.height = h;
         const ctx = canvas.getContext("2d");
         if (!ctx) return;
+        const currentImage = materialRef.current?.map?.image;
+        if (currentImage instanceof HTMLCanvasElement) {
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = "high";
+          ctx.drawImage(currentImage, 0, 0, w, h);
+        }
         const cols = Math.ceil(w / tile);
         const rows = Math.ceil(h / tile);
         await Promise.all(

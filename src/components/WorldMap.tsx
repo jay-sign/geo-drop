@@ -135,9 +135,16 @@ export default function WorldMap({ mode, guess, actual, onPick }: Props) {
   }, [guess, actual, mode]);
 
   return (
-    <div
-      ref={el}
-      className="h-full w-full [&_.leaflet-container]:bg-[#a8d4e6] [&_.leaflet-tile]:saturate-[1.15] [&_.leaflet-tile]:contrast-[1.03]"
-    />
+    <div className="relative h-full w-full">
+      <div
+        ref={el}
+        className="h-full w-full [&_.leaflet-container]:bg-[#9fd0e6] [&_.leaflet-tile]:saturate-[1.08] [&_.leaflet-tile]:contrast-[1.02] [&_.leaflet-tile]:brightness-[1.02]"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 z-[600] shadow-[inset_0_0_0_1px_rgba(255,255,255,.22),inset_0_18px_40px_-24px_rgba(9,16,28,.55)]"
+      />
+    </div>
+
   );
 }

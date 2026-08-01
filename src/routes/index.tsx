@@ -246,11 +246,20 @@ function Game() {
   );
 }
 
-function LoadingPane({ label }: { label: string }) {
+function LoadingPane() {
   return (
-    <div className="flex h-full w-full items-center justify-center bg-surface-deep text-sm text-muted-foreground">
-      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-      {label}…
+    <div className="relative h-full w-full overflow-hidden bg-surface-deep">
+      <div
+        aria-hidden
+        className="absolute inset-0 animate-pulse"
+        style={{
+          background:
+            "linear-gradient(120deg, var(--surface-deep), var(--surface-raised), var(--surface-deep))",
+        }}
+      />
+      <div className="absolute inset-0 flex items-center justify-center">
+        <span className="h-6 w-6 animate-spin rounded-full border-2 border-hud-border border-t-primary" />
+      </div>
     </div>
   );
 }

@@ -180,6 +180,18 @@ export async function getPanoMetadata(panoId: string): Promise<PanoData | null> 
   if (typeof rawHeading !== "number" || !Number.isFinite(rawHeading)) return null;
   const centerHeading = ((rawHeading % 360) + 360) % 360;
 
+  // The internal tile endpoint has two layouts. Newer captures often expose a
+  // complete 2^z by 2^(z-1) grid, while older captures stop at the unpadded
+  // 416*2^z metadata width. Probe the last column at a representative level so
+  // the client never crops a full-grid panorama or requests nonexistent columns.
+  const probeZoom = Math.min(3, zoomSizes.length - 1);
+  const probeX = 2 ** probeZoom - 1;
+  const probeUrl = `https://streetviewpixels-pa.googleapis.com/v1/tile?cb_client=apiv3&panoid=${encodeURIComponent(
+    panoId,
+  )}&output=tile&x=${probeX}&y=0&zoom=${probeZoom}&nbt=1&fover=2`;
+  const probe = await fetch(probeUrl, { headers: GOOGLE_HEADERS });
+  const powerOfTwoPyramid = probe.ok && (probe.headers.get("content-type") ?? "").includes("image");
+
   return {
     panoId,
     lat,
@@ -188,6 +200,7 @@ export async function getPanoMetadata(panoId: string): Promise<PanoData | null> 
     tileSize,
     zoomSizes,
     centerHeading,
+    powerOfTwoPyramid,
     links: navigationLinks(
       node?.[5]?.[0]?.[3]?.[0],
       node?.[5]?.[0]?.[6],

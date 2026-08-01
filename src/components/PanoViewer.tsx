@@ -47,13 +47,11 @@ function loadTile(panoId: string, zoom: number, x: number, y: number) {
 function levelSize(pano: PanoData, zoom: number): [number, number] {
   const clamped = Math.max(0, Math.min(zoom, pano.zoomSizes.length - 1));
   const tile = pano.tileSize || 512;
-  // GeoPhotoService reports the unpadded capture size (commonly 416 * 2^z),
-  // but streetviewpixels with `fover=2` serves a normalized power-of-two 2:1
-  // equirectangular grid. Cropping that grid to the metadata size discards the
-  // right side of the panorama, then RepeatWrapping joins it to the left side —
-  // the very obvious vertical "two halves" split. Match the actual tile grid.
-  const width = tile * 2 ** clamped;
-  return [width, Math.max(1, width / 2)];
+  if (pano.powerOfTwoPyramid) {
+    const width = tile * 2 ** clamped;
+    return [width, Math.max(1, width / 2)];
+  }
+  return pano.zoomSizes[clamped] ?? [1664, 832];
 }
 
 function topZoom(pano: PanoData) {
@@ -80,6 +78,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
   const stateRef = useRef({ yaw: 0, pitch: 0, fov: 90 });
   const yawTargetRef = useRef<number | null>(null);
   const materialRef = useRef<THREE.MeshBasicMaterial | null>(null);
+  const meshRef = useRef<THREE.Mesh<THREE.SphereGeometry, THREE.MeshBasicMaterial> | null>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const knownRef = useRef<Set<string>>(new Set());
@@ -163,6 +162,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
     // Dense sphere: equirectangular content stays straight instead of faceting.
     const geometry = new THREE.SphereGeometry(500, 160, 96);
     const mesh = new THREE.Mesh(geometry, material);
+    meshRef.current = mesh;
     // Flip on X so the equirectangular image is unmirrored from inside the sphere.
     // Double-sided rendering is required because the negative scale reverses winding.
     mesh.scale.set(-1, 1, 1);
@@ -353,6 +353,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       geometry.dispose();
       renderer.dispose();
       cameraRef.current = null;
+      meshRef.current = null;
       el.remove();
     };
   }, []);
@@ -370,9 +371,12 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
     // and swapped in atomically.
 
 
-    // Google's image centre sits at centerHeading. Keep the proven sphere coordinate
-    // convention and align the image with a wrapped horizontal texture shift.
+    // Rotate the sphere itself to align true north. Offsetting a RepeatWrapping
+    // texture moves its wrap discontinuity away from the sphere's UV seam, which
+    // produces the hard vertical "two different screens" cut.
     const offsetX = 0.5 - pano.centerHeading / 360;
+    const mesh = meshRef.current;
+    if (mesh) mesh.rotation.y = Math.PI / 2 - offsetX * Math.PI * 2;
 
     if (!knownRef.current.has(panoId)) {
       // Fresh drop: face the nearest official road edge. centerHeading aligns the
@@ -411,7 +415,9 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
           const y = Math.floor(i / cols);
           return loadTile(panoId, zoom, x, y).then((img) => {
             if (cancelled || !img) return;
-            ctx.drawImage(img, x * tile, y * tile, tile, tile);
+            const sw = Math.min(tile, w - x * tile);
+            const sh = Math.min(tile, h - y * tile);
+            ctx.drawImage(img, 0, 0, sw, sh, x * tile, y * tile, sw, sh);
           });
         }),
       );
@@ -419,13 +425,12 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       fallbackCanvas = canvas;
       const texture = new THREE.CanvasTexture(canvas);
       texture.colorSpace = THREE.SRGBColorSpace;
-      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapS = THREE.ClampToEdgeWrapping;
       texture.wrapT = THREE.ClampToEdgeWrapping;
       texture.minFilter = THREE.LinearMipmapLinearFilter;
       texture.magFilter = THREE.LinearFilter;
       texture.generateMipmaps = true;
       texture.anisotropy = rendererRef.current?.capabilities.getMaxAnisotropy() ?? 1;
-      texture.offset.x = offsetX;
       texture.needsUpdate = true;
       return texture;
     };
@@ -537,7 +542,9 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
             const y = Math.floor(i / cols);
             return loadTile(pano.panoId, needed, x, y).then((img) => {
               if (cancelled || !img) return;
-              ctx.drawImage(img, x * tile, y * tile, tile, tile);
+              const sw = Math.min(tile, w - x * tile);
+              const sh = Math.min(tile, h - y * tile);
+              ctx.drawImage(img, 0, 0, sw, sh, x * tile, y * tile, sw, sh);
             });
           }),
         );
@@ -545,13 +552,12 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
         if (cancelled || !material || loadedRef.current.panoId !== pano.panoId) return;
         const texture = new THREE.CanvasTexture(canvas);
         texture.colorSpace = THREE.SRGBColorSpace;
-        texture.wrapS = THREE.RepeatWrapping;
+        texture.wrapS = THREE.ClampToEdgeWrapping;
         texture.wrapT = THREE.ClampToEdgeWrapping;
         texture.minFilter = THREE.LinearMipmapLinearFilter;
         texture.magFilter = THREE.LinearFilter;
         texture.generateMipmaps = true;
         texture.anisotropy = rendererRef.current?.capabilities.getMaxAnisotropy() ?? 1;
-        texture.offset.x = 0.5 - pano.centerHeading / 360;
         texture.needsUpdate = true;
         const previous = material.map;
         material.map = texture;

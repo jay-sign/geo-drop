@@ -64,6 +64,8 @@ function Game() {
   const [guess, setGuess] = useState<LatLng | null>(null);
   const [results, setResults] = useState<RoundResult[]>([]);
   const [mapExpanded, setMapExpanded] = useState(false);
+  const [exitConfirm, setExitConfirm] = useState(false);
+
   const [error, setError] = useState<string | null>(null);
   const queueRef = useRef<GameLocation[]>([]);
   const navigationRequestRef = useRef(0);

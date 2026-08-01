@@ -253,6 +253,9 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       el.removeEventListener("pointerup", onUp);
       el.removeEventListener("pointercancel", onUp);
       el.removeEventListener("wheel", onWheel);
+      el.removeEventListener("dblclick", onDblClick);
+      window.removeEventListener("keydown", onKey);
+
       material.map?.dispose();
       material.dispose();
       geometry.dispose();

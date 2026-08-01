@@ -210,9 +210,7 @@ function Game() {
           onMouseEnter={() => setMapExpanded(true)}
           onMouseLeave={() => setMapExpanded(false)}
           className={`absolute bottom-5 right-5 z-[500] flex flex-col overflow-hidden border border-hud-border bg-hud shadow-hud transition-[width,height,border-radius] duration-300 ease-out ${
-            mapExpanded
-              ? "h-[62vh] w-[min(38rem,80vw)] rounded-xl"
-              : "h-36 w-36 rounded-full"
+            mapExpanded ? "h-[62vh] w-[min(38rem,80vw)] rounded-md" : "h-32 w-32 rounded-full"
           }`}
         >
           <div className="relative min-h-0 flex-1">
@@ -223,29 +221,30 @@ function Game() {
             </ClientOnly>
             <button
               onClick={() => setMapExpanded((v) => !v)}
-              className={`absolute right-2 top-2 z-[1000] rounded-md border border-hud-border bg-hud/80 p-1.5 text-hud-foreground backdrop-blur transition hover:bg-surface-raised ${
+              className={`absolute right-2 top-2 z-[1000] rounded-sm border border-hud-border bg-hud/80 p-1.5 text-muted-foreground backdrop-blur transition hover:text-hud-foreground ${
                 mapExpanded ? "opacity-100" : "pointer-events-none opacity-0"
               }`}
               aria-label={mapExpanded ? "Shrink map" : "Expand map"}
             >
-              {mapExpanded ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+              {mapExpanded ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
             </button>
           </div>
           <div
-            className={`shrink-0 overflow-hidden transition-all duration-200 ${
-              mapExpanded ? "max-h-20 p-2 opacity-100" : "max-h-0 p-0 opacity-0"
+            className={`shrink-0 overflow-hidden border-hud-border transition-all duration-200 ${
+              mapExpanded ? "max-h-24 border-t p-2 opacity-100" : "max-h-0 p-0 opacity-0"
             }`}
           >
             <button
               onClick={submitGuess}
               disabled={!guess}
-              className="w-full rounded-lg bg-primary py-2.5 font-display text-sm font-semibold tracking-tight text-primary-foreground transition hover:brightness-105 disabled:cursor-not-allowed disabled:bg-secondary disabled:text-muted-foreground"
+              className="w-full rounded-sm bg-primary py-2.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-primary-foreground transition hover:brightness-105 disabled:cursor-not-allowed disabled:bg-transparent disabled:text-muted-foreground"
             >
-              {guess ? "Lock in guess" : "Click the map to place a pin"}
+              {guess ? "Lock in guess" : "Place a pin on the map"}
             </button>
           </div>
         </section>
       ) : null}
+
 
 
 

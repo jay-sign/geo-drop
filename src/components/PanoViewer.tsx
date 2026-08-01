@@ -43,6 +43,36 @@ function levelSize(pano: PanoData, zoom: number): [number, number] {
   return pano.zoomSizes[clamped] ?? [3328, 1664];
 }
 
+function softenWrapSeam(canvas: HTMLCanvasElement) {
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return;
+
+  // The two horizontal edges represent the same longitude. Source panoramas can
+  // differ slightly at that camera stitch, so converge them over a very narrow
+  // feather instead of showing a single hard vertical cut.
+  const feather = Math.max(12, Math.min(48, Math.round(canvas.width * 0.01)));
+  const left = ctx.getImageData(0, 0, feather, canvas.height);
+  const right = ctx.getImageData(canvas.width - feather, 0, feather, canvas.height);
+
+  for (let y = 0; y < canvas.height; y++) {
+    for (let d = 0; d < feather; d++) {
+      const leftIndex = (y * feather + d) * 4;
+      const rightIndex = (y * feather + (feather - 1 - d)) * 4;
+      const keep = d / feather;
+      for (let channel = 0; channel < 3; channel++) {
+        const a = left.data[leftIndex + channel];
+        const b = right.data[rightIndex + channel];
+        const middle = (a + b) / 2;
+        left.data[leftIndex + channel] = middle * (1 - keep) + a * keep;
+        right.data[rightIndex + channel] = middle * (1 - keep) + b * keep;
+      }
+    }
+  }
+
+  ctx.putImageData(left, 0, 0);
+  ctx.putImageData(right, canvas.width - feather, 0);
+}
+
 export default function PanoViewer({ pano, onNavigate }: Props) {
   const mountRef = useRef<HTMLDivElement>(null);
   const stateRef = useRef({ yaw: 0, pitch: 0, fov: 75 });
@@ -187,21 +217,14 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
     }
     knownRef.current = new Set([panoId, ...pano.links.map((l) => l.panoId)]);
 
-    const canvas = document.createElement("canvas");
-    canvas.width = fullW;
-    canvas.height = fullH;
-    const ctx = canvas.getContext("2d")!;
-    ctx.fillStyle = "#0f1720";
-    ctx.fillRect(0, 0, fullW, fullH);
-
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    texture.minFilter = THREE.LinearFilter;
-    texture.wrapS = THREE.RepeatWrapping;
-    texture.generateMipmaps = false;
-
-
-    const paint = async (zoom: number, w: number, h: number) => {
+    const assemble = async (zoom: number, w: number, h: number) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = fullW;
+      canvas.height = fullH;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return null;
+      ctx.fillStyle = "#0f1720";
+      ctx.fillRect(0, 0, fullW, fullH);
       const cols = Math.ceil(w / tile);
       const rows = Math.ceil(h / tile);
       const sx = fullW / w;
@@ -216,27 +239,49 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
             const sw = Math.min(tile, w - x * tile);
             const sh = Math.min(tile, h - y * tile);
             ctx.drawImage(img, 0, 0, sw, sh, x * tile * sx, y * tile * sy, sw * sx, sh * sy);
-            texture.needsUpdate = true;
           });
         }),
       );
+      if (cancelled) return null;
+      softenWrapSeam(canvas);
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.minFilter = THREE.LinearFilter;
+      texture.magFilter = THREE.LinearFilter;
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.generateMipmaps = false;
+      texture.needsUpdate = true;
+      return texture;
+    };
+
+    const showTexture = (texture: THREE.CanvasTexture | null) => {
+      if (!texture || cancelled) {
+        texture?.dispose();
+        return;
+      }
+      const material = materialRef.current;
+      if (!material) {
+        texture.dispose();
+        return;
+      }
+      const previous = material.map;
+      material.map = texture;
+      material.color.set(0xffffff);
+      material.needsUpdate = true;
+      previous?.dispose();
     };
 
     setSharpening(true);
     void (async () => {
-      await paint(BASE_ZOOM, baseW, baseH);
+      const baseTexture = await assemble(BASE_ZOOM, baseW, baseH);
+      showTexture(baseTexture);
       if (cancelled) return;
-      const material = materialRef.current;
-      if (material) {
-        const previous = material.map;
-        material.map = texture;
-        material.color.set(0xffffff);
-        material.needsUpdate = true;
-        previous?.dispose();
-      }
       setFirstLoad(false);
 
-      await paint(FULL_ZOOM, fullW, fullH);
+      // Build the entire sharp panorama off-screen. Never expose a half-painted
+      // canvas, which otherwise looks like two images joined by a hard cut.
+      const fullTexture = await assemble(FULL_ZOOM, fullW, fullH);
+      showTexture(fullTexture);
       if (cancelled) return;
       setSharpening(false);
 

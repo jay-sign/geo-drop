@@ -172,20 +172,20 @@ function Game() {
         </ClientOnly>
       ) : null}
 
-      <header className="pointer-events-none absolute left-1/2 top-4 flex -translate-x-1/2 items-center gap-3">
-        <div className="rounded-full border border-hud-border bg-hud/70 px-4 py-2 text-sm backdrop-blur-md">
-          <span className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+      <header className="pointer-events-none absolute left-1/2 top-4 flex -translate-x-1/2 items-center gap-2">
+        <div className="rounded-full bg-hud/55 px-3.5 py-1.5 backdrop-blur-md">
+          <span className="text-[10px] uppercase tracking-[0.18em] text-hud-foreground/50">
             Round
           </span>{" "}
-          <span className="font-display font-semibold text-hud-foreground">
+          <span className="font-display text-sm font-medium text-hud-foreground">
             {roundIndex + 1}/{totalRounds}
           </span>
         </div>
-        <div className="rounded-full border border-hud-border bg-hud/70 px-4 py-2 text-sm backdrop-blur-md">
-          <span className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+        <div className="rounded-full bg-hud/55 px-3.5 py-1.5 backdrop-blur-md">
+          <span className="text-[10px] uppercase tracking-[0.18em] text-hud-foreground/50">
             Score
           </span>{" "}
-          <span className="font-display font-semibold text-primary">
+          <span className="font-display text-sm font-medium text-primary">
             {totalScore.toLocaleString()}
           </span>
         </div>
@@ -195,10 +195,10 @@ function Game() {
         <section
           onMouseEnter={() => setMapExpanded(true)}
           onMouseLeave={() => setMapExpanded(false)}
-          className={`absolute bottom-5 right-5 z-[500] flex flex-col overflow-hidden border-2 border-hud-border bg-hud shadow-hud transition-[width,height,border-radius,opacity] duration-300 ease-out ${
+          className={`absolute bottom-5 right-5 z-[500] flex flex-col overflow-hidden bg-hud/80 ring-1 ring-hud-border backdrop-blur-md transition-[width,height,border-radius,opacity] duration-300 ease-out ${
             mapExpanded
-              ? "h-[62vh] w-[min(40rem,80vw)] rounded-2xl opacity-100"
-              : "h-40 w-40 rounded-full opacity-90"
+              ? "h-[62vh] w-[min(40rem,80vw)] rounded-2xl opacity-100 shadow-hud"
+              : "h-36 w-36 rounded-full opacity-90"
           }`}
         >
           <div className="relative min-h-0 flex-1">
@@ -209,7 +209,7 @@ function Game() {
             </ClientOnly>
             <button
               onClick={() => setMapExpanded((v) => !v)}
-              className={`absolute right-2 top-2 z-[1000] rounded-md border border-hud-border bg-hud/85 p-1.5 text-hud-foreground backdrop-blur transition hover:bg-surface-raised ${
+              className={`absolute right-2 top-2 z-[1000] rounded-full bg-hud/70 p-1.5 text-hud-foreground/70 backdrop-blur transition hover:text-hud-foreground ${
                 mapExpanded ? "opacity-100" : "opacity-0"
               }`}
               aria-label={mapExpanded ? "Shrink map" : "Expand map"}
@@ -225,7 +225,7 @@ function Game() {
             <button
               onClick={submitGuess}
               disabled={!guess}
-              className="w-full rounded-lg bg-primary py-2.5 font-display text-sm font-bold text-primary-foreground shadow-glow transition disabled:cursor-not-allowed disabled:bg-secondary disabled:text-muted-foreground disabled:shadow-none"
+              className="w-full rounded-full bg-primary py-2.5 font-display text-sm font-medium tracking-wide text-primary-foreground transition hover:brightness-105 disabled:cursor-not-allowed disabled:bg-secondary disabled:text-muted-foreground"
             >
               Lock in guess
             </button>

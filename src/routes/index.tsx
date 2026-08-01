@@ -163,12 +163,12 @@ function Game() {
 
       {phase === "playing" ? (
         <section
-          className={`absolute bottom-4 right-4 z-[500] overflow-hidden rounded-xl border border-hud-border bg-hud shadow-hud transition-all duration-300 ${
-            mapExpanded ? "h-[70vh] w-[min(46rem,92vw)]" : "h-56 w-80 opacity-80 hover:opacity-100"
+          className={`absolute bottom-4 right-4 z-[500] flex flex-col overflow-hidden rounded-xl border border-hud-border bg-hud shadow-hud transition-all duration-300 ${
+            mapExpanded ? "h-[70vh] w-[min(46rem,92vw)]" : "h-64 w-80 opacity-85 hover:opacity-100"
           }`}
           onMouseEnter={() => setMapExpanded(true)}
         >
-          <div className="relative h-full w-full">
+          <div className="relative min-h-0 flex-1">
             <ClientOnly fallback={<LoadingPane label="Loading map" />}>
               <Suspense fallback={<LoadingPane label="Loading map" />}>
                 <WorldMap mode="guess" guess={guess} onPick={setGuess} />
@@ -176,27 +176,24 @@ function Game() {
             </ClientOnly>
             <button
               onClick={() => setMapExpanded((v) => !v)}
-              className="absolute right-2 top-2 z-[600] rounded-md border border-hud-border bg-hud/85 p-1.5 text-hud-foreground backdrop-blur hover:bg-surface-raised"
+              className="absolute right-2 top-2 z-[1000] rounded-md border border-hud-border bg-hud/85 p-1.5 text-hud-foreground backdrop-blur hover:bg-surface-raised"
               aria-label={mapExpanded ? "Shrink map" : "Expand map"}
             >
-              {mapExpanded ? (
-                <Minimize2 className="h-4 w-4" />
-              ) : (
-                <Maximize2 className="h-4 w-4" />
-              )}
+              {mapExpanded ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
             </button>
-            <div className="absolute bottom-2 left-2 right-2 z-[600]">
-              <button
-                onClick={submitGuess}
-                disabled={!guess}
-                className="w-full rounded-lg bg-primary py-2.5 font-display text-sm font-bold text-primary-foreground shadow-glow transition disabled:cursor-not-allowed disabled:bg-secondary disabled:text-muted-foreground disabled:shadow-none"
-              >
-                {guess ? "Lock in guess" : "Click the map to place your pin"}
-              </button>
-            </div>
+          </div>
+          <div className="shrink-0 p-2">
+            <button
+              onClick={submitGuess}
+              disabled={!guess}
+              className="w-full rounded-lg bg-primary py-2.5 font-display text-sm font-bold text-primary-foreground shadow-glow transition disabled:cursor-not-allowed disabled:bg-secondary disabled:text-muted-foreground disabled:shadow-none"
+            >
+              {guess ? "Lock in guess" : "Click the map to place your pin"}
+            </button>
           </div>
         </section>
       ) : null}
+
 
       {phase === "round-result" && current ? (
         <RoundResultOverlay

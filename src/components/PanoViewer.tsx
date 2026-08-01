@@ -473,6 +473,9 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       if (cancelled) return null;
       fallbackCanvas = canvas;
       const texture = new THREE.CanvasTexture(canvas);
+      // Keep canvas row zero at texture V=0; the shader maps positive elevation
+      // toward V=0, matching Google's top-to-bottom equirectangular tiles.
+      texture.flipY = false;
       texture.colorSpace = THREE.SRGBColorSpace;
       texture.wrapS = THREE.RepeatWrapping;
       texture.wrapT = THREE.ClampToEdgeWrapping;

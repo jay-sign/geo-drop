@@ -174,3 +174,32 @@ export function buildCountryOptions(correct: string, continent?: string): string
   const decoys = [...near, ...far].slice(0, 3);
   return shuffle([correct, ...decoys]);
 }
+
+/** ISO 3166-1 alpha-2 codes for the countries used in this game. */
+const COUNTRY_CODES: Record<string, string> = {
+  Argentina: "AR", Australia: "AU", Austria: "AT", Belgium: "BE", Bolivia: "BO",
+  Brazil: "BR", Canada: "CA", Chile: "CL", Colombia: "CO", "Costa Rica": "CR",
+  Croatia: "HR", Cuba: "CU", Czechia: "CZ", Denmark: "DK", Ecuador: "EC",
+  Egypt: "EG", Estonia: "EE", Finland: "FI", France: "FR", Georgia: "GE",
+  Germany: "DE", Ghana: "GH", Greece: "GR", "Hong Kong": "HK", Hungary: "HU",
+  Iceland: "IS", India: "IN", Indonesia: "ID", Ireland: "IE", Israel: "IL",
+  Italy: "IT", Japan: "JP", Kazakhstan: "KZ", Kenya: "KE", Latvia: "LV",
+  Lithuania: "LT", Malaysia: "MY", Mauritius: "MU", Mexico: "MX", Morocco: "MA",
+  Namibia: "NA", Nepal: "NP", Netherlands: "NL", "New Zealand": "NZ", Nigeria: "NG",
+  Norway: "NO", Panama: "PA", Peru: "PE", Philippines: "PH", Poland: "PL",
+  Portugal: "PT", Romania: "RO", Russia: "RU", Senegal: "SN", Singapore: "SG",
+  Slovenia: "SI", "South Africa": "ZA", "South Korea": "KR", Spain: "ES",
+  "Sri Lanka": "LK", Sweden: "SE", Switzerland: "CH", Taiwan: "TW", Tanzania: "TZ",
+  Thailand: "TH", "Türkiye": "TR", UAE: "AE", USA: "US", "United Kingdom": "GB",
+  Uruguay: "UY",
+};
+
+export function countryCode(country: string): string | null {
+  return COUNTRY_CODES[country] ?? null;
+}
+
+/** Flag image URL (SVG) for a country name, or null when unknown. */
+export function countryFlagUrl(country: string): string | null {
+  const code = countryCode(country);
+  return code ? `https://flagcdn.com/${code.toLowerCase()}.svg` : null;
+}

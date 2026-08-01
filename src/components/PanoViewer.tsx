@@ -206,7 +206,10 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
 
           float heading = atan(ray.x, -ray.z);
           float u = fract(0.5 + (heading - headingCenter) / TAU);
-          float v = 0.5 - asin(clamp(ray.y, -1.0, 1.0)) / PI;
+          // Canvas pixel row zero is the panorama's zenith. With flipY disabled,
+          // WebGL addresses that row at v=0, so a positive world ray maps downward
+          // in texture coordinates after upload.
+          float v = 0.5 + asin(clamp(ray.y, -1.0, 1.0)) / PI;
           gl_FragColor = texture2D(panoMap, vec2(u, v));
         }
       `,

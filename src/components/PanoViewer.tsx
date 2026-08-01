@@ -60,8 +60,8 @@ function softenWrapSeam(canvas: HTMLCanvasElement) {
       const rightIndex = (y * feather + (feather - 1 - d)) * 4;
       const keep = d / feather;
       for (let channel = 0; channel < 3; channel++) {
-        const a = left.data[leftIndex + channel];
-        const b = right.data[rightIndex + channel];
+        const a = left.data[leftIndex + channel] ?? 0;
+        const b = right.data[rightIndex + channel] ?? 0;
         const middle = (a + b) / 2;
         left.data[leftIndex + channel] = middle * (1 - keep) + a * keep;
         right.data[rightIndex + channel] = middle * (1 - keep) + b * keep;

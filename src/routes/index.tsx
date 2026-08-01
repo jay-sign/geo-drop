@@ -177,17 +177,19 @@ function Game() {
       <div className="pointer-events-none absolute left-0 right-0 top-0 z-[600] flex items-start justify-between p-4 sm:p-5">
         <button
           onClick={() => setPhase("home")}
-          className="pointer-events-auto inline-flex items-center gap-1.5 rounded-sm border border-hud-border bg-hud/60 px-2.5 py-1.5 text-[10px] uppercase tracking-[0.18em] text-muted-foreground backdrop-blur-xl transition hover:text-hud-foreground"
+          className="group pointer-events-auto inline-flex items-center gap-2 rounded-sm border border-hud-border bg-hud/70 py-1.5 pl-2 pr-3 text-[10px] uppercase tracking-[0.18em] text-muted-foreground shadow-hud backdrop-blur-xl transition-colors hover:border-foreground/20 hover:text-hud-foreground"
           aria-label="Exit game"
         >
-          <X className="h-3 w-3" />
+          <span className="flex h-4 w-4 items-center justify-center rounded-[3px] border border-hud-border transition-colors group-hover:border-foreground/25">
+            <X className="h-2.5 w-2.5" />
+          </span>
           Exit
         </button>
 
-        <div className="flex items-stretch gap-px overflow-hidden rounded-sm border border-hud-border bg-hud/60 backdrop-blur-xl">
+        <div className="flex items-stretch gap-px overflow-hidden rounded-sm border border-hud-border bg-hud/70 shadow-hud backdrop-blur-xl">
           <div className="px-3.5 py-1.5">
             <div className="text-[9px] uppercase tracking-[0.2em] text-muted-foreground">Round</div>
-            <div className="mt-0.5 font-display text-sm font-medium tabular-nums leading-none text-hud-foreground">
+            <div className="mt-1 font-display text-sm font-medium tabular-nums leading-none text-hud-foreground">
               {String(roundIndex + 1).padStart(2, "0")}
               <span className="text-muted-foreground">/{String(totalRounds).padStart(2, "0")}</span>
             </div>
@@ -195,12 +197,13 @@ function Game() {
           <div className="w-px bg-hud-border" />
           <div className="px-3.5 py-1.5 text-right">
             <div className="text-[9px] uppercase tracking-[0.2em] text-muted-foreground">Score</div>
-            <div className="mt-0.5 font-display text-sm font-medium tabular-nums leading-none text-primary">
+            <div className="mt-1 font-display text-sm font-medium tabular-nums leading-none text-primary">
               {totalScore.toLocaleString()}
             </div>
           </div>
         </div>
       </div>
+
 
 
 

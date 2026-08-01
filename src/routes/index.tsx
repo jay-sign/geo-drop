@@ -190,7 +190,7 @@ function Game() {
         totalRounds={totalRounds}
         totalScore={totalScore}
         onHome={() => setPhase("home")}
-        onReplay={() => startGame(totalRounds)}
+        onReplay={() => startGame(totalRounds, mode)}
       />
     );
   }

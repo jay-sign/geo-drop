@@ -73,6 +73,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
   const loadedRef = useRef<{ panoId: string; zoom: number }>({ panoId: "", zoom: -1 });
   const moveRef = useRef<(link: PanoLink) => void>(() => {});
   const linksRef = useRef<PanoLink[]>([]);
+  const movingRef = useRef(false);
 
   const [yaw, setYaw] = useState(0);
   const [fov, setFov] = useState(75);
@@ -84,6 +85,8 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
 
   /** Step to a neighbour and turn to face the way we travelled, like Street View. */
   const move = (link: PanoLink) => {
+    if (movingRef.current) return;
+    movingRef.current = true;
     yawTargetRef.current = ((link.heading % 360) + 360) % 360;
     knownRef.current.add(link.panoId);
     onNavigate(link);
@@ -270,6 +273,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
   useEffect(() => {
     let cancelled = false;
     const panoId = pano.panoId;
+    movingRef.current = false;
     const tile = pano.tileSize || 512;
 
     // Google's tiles are not north aligned; the image centre sits at centerHeading.
@@ -442,7 +446,12 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
   const arrows = pano.links
     .map((link) => {
       const delta = ((link.heading - yaw + 540) % 360) - 180;
-      return { link, delta, x: Math.tan((delta * Math.PI) / 180) / halfPlane };
+      return {
+        link,
+        delta,
+        x: Math.tan((delta * Math.PI) / 180) / halfPlane,
+        depth: Math.max(0, Math.min(1, (link.distanceMeters - 3) / 32)),
+      };
     })
     .filter((a) => Math.abs(a.delta) < 62 && Math.abs(a.x) <= 0.94);
 
@@ -450,18 +459,18 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
     <div className="relative h-full w-full overflow-hidden bg-surface-deep">
       <div ref={mountRef} className="h-full w-full" />
 
-      {arrows.map(({ link, x }) => (
+      {arrows.map(({ link, x, depth }) => (
         <button
           key={link.panoId}
           onClick={() => move(link)}
-          className="group absolute bottom-[18%] -translate-x-1/2 rounded-full border border-hud-border bg-hud/70 p-3 backdrop-blur-md transition-all hover:scale-110 hover:bg-hud"
-          style={{ left: `${50 + x * 50}%` }}
+          className="group absolute -translate-x-1/2 -translate-y-1/2 border-0 bg-transparent p-2 transition-transform hover:scale-110"
+          style={{ left: `${50 + x * 50}%`, top: `${72 - depth * 9}%` }}
 
           title={link.street ?? "Move here"}
           aria-label={link.street ? `Move along ${link.street}` : "Move here"}
         >
-          <svg viewBox="0 0 24 24" className="h-7 w-7 fill-hud-foreground">
-            <path d="M12 3 5 20l7-4 7 4z" />
+          <svg viewBox="0 0 64 40" className="h-10 w-16 overflow-visible drop-shadow-lg" aria-hidden="true">
+            <path d="M5 31 32 8l27 23-8 7-19-16-19 16z" className="fill-hud-foreground/95" />
           </svg>
           {link.street ? (
             <span className="pointer-events-none absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap rounded bg-hud/80 px-2 py-0.5 text-[11px] text-hud-foreground opacity-0 backdrop-blur transition-opacity group-hover:opacity-100">

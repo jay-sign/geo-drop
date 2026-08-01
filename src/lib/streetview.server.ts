@@ -20,29 +20,78 @@ async function fetchJsonp(url: string): Promise<any> {
   return parseJsonp(await res.text());
 }
 
-function dedupeLinks(raw: any[], currentPanoId: string): PanoLink[] {
-  const buckets = new Map<number, PanoLink>();
+function bearingBetween(lat1: number, lng1: number, lat2: number, lng2: number) {
+  const toRad = Math.PI / 180;
+  const phi1 = lat1 * toRad;
+  const phi2 = lat2 * toRad;
+  const deltaLng = (lng2 - lng1) * toRad;
+  const y = Math.sin(deltaLng) * Math.cos(phi2);
+  const x =
+    Math.cos(phi1) * Math.sin(phi2) -
+    Math.sin(phi1) * Math.cos(phi2) * Math.cos(deltaLng);
+  return ((Math.atan2(y, x) / toRad) + 360) % 360;
+}
+
+function distanceMeters(lat1: number, lng1: number, lat2: number, lng2: number) {
+  const toRad = Math.PI / 180;
+  const dLat = (lat2 - lat1) * toRad;
+  const dLng = (lng2 - lng1) * toRad;
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(lat1 * toRad) * Math.cos(lat2 * toRad) * Math.sin(dLng / 2) ** 2;
+  return 12_742_000 * Math.asin(Math.min(1, Math.sqrt(a)));
+}
+
+function angleDistance(a: number, b: number) {
+  return Math.abs(((a - b + 540) % 360) - 180);
+}
+
+/**
+ * GetMetadata returns a large search graph, not the small set of arrows shown by
+ * Street View. Its orientation tuple describes each destination camera and is not
+ * a movement heading. Build the local road graph from coordinates, retaining only
+ * the nearest panorama in each direction.
+ */
+function navigationLinks(
+  raw: any[],
+  currentPanoId: string,
+  currentLat: number,
+  currentLng: number,
+): PanoLink[] {
+  const candidates: PanoLink[] = [];
   for (const entry of raw ?? []) {
     const panoId = entry?.[0]?.[1];
     if (typeof panoId !== "string" || panoId === currentPanoId) continue;
     const lat = entry?.[2]?.[0]?.[2];
     const lng = entry?.[2]?.[0]?.[3];
-    const heading = entry?.[2]?.[2]?.[0];
-    if (typeof lat !== "number" || typeof lng !== "number" || typeof heading !== "number")
-      continue;
-    const normalized = ((heading % 360) + 360) % 360;
-    const sector = Math.round(normalized / 30) % 12;
-    if (buckets.has(sector)) continue;
+    if (typeof lat !== "number" || typeof lng !== "number") continue;
+    const distance = distanceMeters(currentLat, currentLng, lat, lng);
+    // Sub-metre entries are alternate captures at effectively the same position.
+    if (distance < 1) continue;
     const street = entry?.[3]?.[2]?.[0]?.[0];
-    buckets.set(sector, {
+    candidates.push({
       panoId,
       lat,
       lng,
-      heading: normalized,
+      heading: bearingBetween(currentLat, currentLng, lat, lng),
+      distanceMeters: distance,
       ...(typeof street === "string" ? { street } : {}),
     });
   }
-  return [...buckets.values()].sort((a, b) => a.heading - b.heading);
+
+  candidates.sort((a, b) => a.distanceMeters - b.distanceMeters);
+  const nearest = candidates[0]?.distanceMeters;
+  if (nearest === undefined) return [];
+  // Permit sparse rural/trekker coverage while excluding far panoramas that cause jumps.
+  const maximumStep = Math.min(120, Math.max(35, nearest * 3));
+  const selected: PanoLink[] = [];
+  for (const candidate of candidates) {
+    if (candidate.distanceMeters > maximumStep) break;
+    if (selected.some((link) => angleDistance(link.heading, candidate.heading) < 22)) continue;
+    selected.push(candidate);
+    if (selected.length === 8) break;
+  }
+  return selected.sort((a, b) => a.heading - b.heading);
 }
 
 export async function findPanoByCoords(lat: number, lng: number, radius = 50) {
@@ -105,7 +154,7 @@ export async function getPanoMetadata(panoId: string): Promise<PanoData | null> 
     tileSize,
     zoomSizes,
     centerHeading,
-    links: dedupeLinks(node?.[5]?.[0]?.[3]?.[0], panoId),
+    links: navigationLinks(node?.[5]?.[0]?.[3]?.[0], panoId, lat, lng),
   };
 }
 

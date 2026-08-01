@@ -39,10 +39,18 @@ type RoundResult = {
 type LatLng = { lat: number; lng: number };
 
 async function fetchPano(params: string): Promise<PanoData | null> {
-  const res = await fetch(`/api/public/sv/pano?${params}`);
-  if (!res.ok) return null;
-  return (await res.json()) as PanoData;
+  const key = params;
+  const cached = panoRequests.get(key);
+  if (cached) return cached;
+  const request = fetch(`/api/public/sv/pano?${params}`).then(async (res) => {
+    if (!res.ok) return null;
+    return (await res.json()) as PanoData;
+  });
+  panoRequests.set(key, request);
+  return request;
 }
+
+const panoRequests = new Map<string, Promise<PanoData | null>>();
 
 function Game() {
   const [phase, setPhase] = useState<Phase>("home");
@@ -55,6 +63,7 @@ function Game() {
   const [mapExpanded, setMapExpanded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const queueRef = useRef<GameLocation[]>([]);
+  const navigationRequestRef = useRef(0);
 
   const loadNextRound = useCallback(async () => {
     setPhase("loading");
@@ -111,9 +120,17 @@ function Game() {
   };
 
   const navigate = async (link: PanoLink) => {
+    const requestId = ++navigationRequestRef.current;
     const data = await fetchPano(`panoId=${encodeURIComponent(link.panoId)}`);
-    if (data) setPano(data);
+    if (data && requestId === navigationRequestRef.current) setPano(data);
   };
+
+  useEffect(() => {
+    if (!pano) return;
+    for (const link of pano.links) {
+      void fetchPano(`panoId=${encodeURIComponent(link.panoId)}`);
+    }
+  }, [pano]);
 
   const totalScore = results.reduce((s, r) => s + r.score, 0);
   const current = results[results.length - 1];

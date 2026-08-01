@@ -2,7 +2,9 @@ export type PanoLink = {
   panoId: string;
   lat: number;
   lng: number;
+  /** Geographic bearing from the current panorama to this panorama. */
   heading: number;
+  distanceMeters: number;
   street?: string;
 };
 

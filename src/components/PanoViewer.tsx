@@ -66,15 +66,30 @@ function zoomForView(pano: PanoData, viewportWidth: number, fov: number) {
 export default function PanoViewer({ pano, onNavigate }: Props) {
   const mountRef = useRef<HTMLDivElement>(null);
   const stateRef = useRef({ yaw: 0, pitch: 0, fov: 75 });
+  const yawTargetRef = useRef<number | null>(null);
   const materialRef = useRef<THREE.MeshBasicMaterial | null>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const knownRef = useRef<Set<string>>(new Set());
   const loadedRef = useRef<{ panoId: string; zoom: number }>({ panoId: "", zoom: -1 });
+  const moveRef = useRef<(link: PanoLink) => void>(() => {});
+  const linksRef = useRef<PanoLink[]>([]);
 
   const [yaw, setYaw] = useState(0);
   const [fov, setFov] = useState(75);
+  const [aspect, setAspect] = useState(16 / 9);
   const [firstLoad, setFirstLoad] = useState(true);
   const [sharpening, setSharpening] = useState(false);
+
+  linksRef.current = pano.links;
+
+  /** Step to a neighbour and turn to face the way we travelled, like Street View. */
+  const move = (link: PanoLink) => {
+    yawTargetRef.current = ((link.heading % 360) + 360) % 360;
+    knownRef.current.add(link.panoId);
+    onNavigate(link);
+  };
+  moveRef.current = move;
+
 
   // Scene lives for the whole session: moving between panoramas only swaps the texture,
   // so the player never sees a black screen.

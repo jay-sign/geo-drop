@@ -64,6 +64,8 @@ function Game() {
   const [guess, setGuess] = useState<LatLng | null>(null);
   const [results, setResults] = useState<RoundResult[]>([]);
   const [mapExpanded, setMapExpanded] = useState(false);
+  const [exitConfirm, setExitConfirm] = useState(false);
+
   const [error, setError] = useState<string | null>(null);
   const queueRef = useRef<GameLocation[]>([]);
   const navigationRequestRef = useRef(0);
@@ -175,34 +177,81 @@ function Game() {
       ) : null}
 
       <div className="pointer-events-none absolute left-0 right-0 top-0 z-[600] flex items-start justify-between p-4 sm:p-5">
-        <button
-          onClick={() => setPhase("home")}
-          className="group pointer-events-auto inline-flex items-center gap-2 rounded-sm border border-hud-border bg-hud/70 py-1.5 pl-2 pr-3 text-[10px] uppercase tracking-[0.18em] text-muted-foreground shadow-hud backdrop-blur-xl transition-colors hover:border-foreground/20 hover:text-hud-foreground"
-          aria-label="Exit game"
-        >
-          <span className="flex h-4 w-4 items-center justify-center rounded-[3px] border border-hud-border transition-colors group-hover:border-foreground/25">
-            <X className="h-2.5 w-2.5" />
-          </span>
-          Exit
-        </button>
+        <div className="pointer-events-auto relative">
+          <button
+            onClick={() => setExitConfirm((v) => !v)}
+            className={`flex h-9 w-9 items-center justify-center rounded-full border bg-hud/75 shadow-hud backdrop-blur-xl transition-colors ${
+              exitConfirm
+                ? "border-foreground/25 text-hud-foreground"
+                : "border-hud-border text-muted-foreground hover:border-foreground/20 hover:text-hud-foreground"
+            }`}
+            aria-label="Exit game"
+            aria-expanded={exitConfirm}
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
 
-        <div className="flex items-stretch gap-px overflow-hidden rounded-sm border border-hud-border bg-hud/70 shadow-hud backdrop-blur-xl">
-          <div className="px-3.5 py-1.5">
-            <div className="text-[9px] uppercase tracking-[0.2em] text-muted-foreground">Round</div>
-            <div className="mt-1 font-display text-sm font-medium tabular-nums leading-none text-hud-foreground">
-              {String(roundIndex + 1).padStart(2, "0")}
-              <span className="text-muted-foreground">/{String(totalRounds).padStart(2, "0")}</span>
+          {exitConfirm ? (
+            <div className="absolute left-0 top-11 w-60 overflow-hidden rounded-md border border-hud-border bg-hud/90 shadow-hud backdrop-blur-xl">
+              <div className="px-4 pb-3 pt-3.5">
+                <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                  Leave this game?
+                </p>
+                <p className="mt-1.5 text-xs leading-relaxed text-hud-foreground/80">
+                  Your progress for these {totalRounds} rounds will be lost.
+                </p>
+              </div>
+              <div className="grid grid-cols-2 border-t border-hud-border">
+                <button
+                  onClick={() => setExitConfirm(false)}
+                  className="border-r border-hud-border py-2.5 text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground transition-colors hover:text-hud-foreground"
+                >
+                  Stay
+                </button>
+                <button
+                  onClick={() => {
+                    setExitConfirm(false);
+                    setPhase("home");
+                  }}
+                  className="py-2.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-destructive transition-colors hover:brightness-125"
+                >
+                  Leave
+                </button>
+              </div>
             </div>
-          </div>
-          <div className="w-px bg-hud-border" />
-          <div className="px-3.5 py-1.5 text-right">
-            <div className="text-[9px] uppercase tracking-[0.2em] text-muted-foreground">Score</div>
-            <div className="mt-1 font-display text-sm font-medium tabular-nums leading-none text-primary">
+          ) : null}
+        </div>
+
+        <div className="flex flex-col items-end gap-2">
+          <div className="flex items-center gap-3 rounded-full border border-hud-border bg-hud/75 py-1.5 pl-4 pr-1.5 shadow-hud backdrop-blur-xl">
+            <span className="text-[9px] uppercase tracking-[0.22em] text-muted-foreground">
+              Score
+            </span>
+            <span className="font-display text-base font-medium tabular-nums leading-none text-hud-foreground">
               {totalScore.toLocaleString()}
-            </div>
+            </span>
+            <span className="rounded-full bg-foreground/[0.06] px-2.5 py-1 font-display text-[11px] tabular-nums leading-none text-muted-foreground">
+              {String(roundIndex + 1).padStart(2, "0")}
+              <span className="opacity-50">/{String(totalRounds).padStart(2, "0")}</span>
+            </span>
+          </div>
+          <div className="flex items-center gap-1">
+            {Array.from({ length: totalRounds }).map((_, i) => (
+              <span
+                key={i}
+                className={`h-[3px] rounded-full transition-all duration-300 ${
+                  i < roundIndex
+                    ? "w-3 bg-primary/70"
+                    : i === roundIndex
+                      ? "w-6 bg-primary"
+                      : "w-3 bg-foreground/15"
+                }`}
+              />
+            ))}
           </div>
         </div>
       </div>
+
 
 
 

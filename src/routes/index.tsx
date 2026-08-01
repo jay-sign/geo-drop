@@ -270,53 +270,53 @@ function Home({
     <main className="relative flex min-h-screen items-center justify-center overflow-hidden px-6 py-16">
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 opacity-70"
+        className="pointer-events-none absolute inset-0 opacity-60"
         style={{
           background:
             "radial-gradient(70rem 40rem at 50% -10%, var(--surface-raised), transparent 70%)",
         }}
       />
-      <div className="relative w-full max-w-2xl text-center">
-        <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-2xl border border-hud-border bg-hud shadow-hud">
-          <Globe2 className="h-8 w-8 text-primary" />
-        </div>
-        <h1 className="text-balance-tight text-5xl font-extrabold sm:text-6xl">Atlas Drop</h1>
-        <p className="mx-auto mt-4 max-w-md text-balance-tight text-muted-foreground">
+      <div className="relative w-full max-w-xl text-center">
+        <Globe2 className="mx-auto mb-6 h-8 w-8 text-primary" strokeWidth={1.5} />
+        <h1 className="text-balance-tight text-5xl font-semibold tracking-tight sm:text-6xl">
+          Atlas Drop
+        </h1>
+        <p className="mx-auto mt-4 max-w-sm text-balance-tight text-sm leading-relaxed text-muted-foreground">
           You&apos;re dropped on a random street somewhere on Earth. Look around, walk down the
           road, then drop a pin where you think you are.
         </p>
 
         {loading ? (
           <div className="mt-12 flex flex-col items-center gap-3">
-            <Loader2 className="h-6 w-6 animate-spin text-primary" />
-            <p className="text-sm text-muted-foreground">
+            <Loader2 className="h-5 w-5 animate-spin text-primary" />
+            <p className="text-xs tracking-wide text-muted-foreground">
               {roundLabel ? `${roundLabel} — finding a street…` : "Finding a street…"}
             </p>
           </div>
         ) : (
           <>
-            <p className="mt-12 text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-              Choose your game length
+            <p className="mt-12 text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+              Game length
             </p>
-            <div className="mt-4 grid grid-cols-3 gap-3">
+            <div className="mt-4 grid grid-cols-3 gap-2">
               {[3, 5, 10].map((n) => (
                 <button
                   key={n}
                   onClick={() => onStart(n)}
-                  className="group rounded-xl border border-border bg-card px-4 py-6 transition hover:-translate-y-0.5 hover:border-primary hover:shadow-glow"
+                  className="group rounded-xl bg-card/60 px-4 py-6 ring-1 ring-border transition hover:bg-card hover:ring-primary/60"
                 >
-                  <div className="font-display text-3xl font-bold text-foreground group-hover:text-primary">
+                  <div className="font-display text-3xl font-medium text-foreground transition group-hover:text-primary">
                     {n}
                   </div>
-                  <div className="mt-1 text-xs text-muted-foreground">
+                  <div className="mt-1 text-[11px] text-muted-foreground">
                     rounds · {(n * 5000).toLocaleString()} max
                   </div>
                 </button>
               ))}
             </div>
-            {error ? <p className="mt-6 text-sm text-destructive">{error}</p> : null}
-            <p className="mt-10 text-xs text-muted-foreground">
-              Scoring: 5,000 × e^(−distance / 1492.7 km) per round
+            {error ? <p className="mt-6 text-xs text-destructive">{error}</p> : null}
+            <p className="mt-10 text-[11px] text-muted-foreground/70">
+              5,000 × e^(−distance / 1492.7 km) per round
             </p>
           </>
         )}

@@ -93,12 +93,14 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
 
     const material = new THREE.MeshBasicMaterial({
       color: 0x0f1720,
-      side: THREE.BackSide,
+      side: THREE.DoubleSide,
     });
     materialRef.current = material;
     // Dense sphere: equirectangular content stays straight instead of faceting.
     const geometry = new THREE.SphereGeometry(500, 160, 96);
     const mesh = new THREE.Mesh(geometry, material);
+    // Flip on X so we view the texture from the inside, unmirrored.
+    mesh.scale.set(-1, 1, 1);
     mesh.rotation.y = Math.PI / 2;
     scene.add(mesh);
 

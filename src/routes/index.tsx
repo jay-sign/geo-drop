@@ -122,7 +122,20 @@ function Game() {
     void loadNextRound();
   };
 
+  const exitToHome = () => {
+    navigationRequestRef.current++;
+    queueRef.current = [];
+    setPano(null);
+    setGuess(null);
+    setResults([]);
+    setRoundIndex(0);
+    setMapExpanded(false);
+    setError(null);
+    setPhase("home");
+  };
+
   const navigate = async (link: PanoLink) => {
+
     const requestId = ++navigationRequestRef.current;
     const data = await fetchPano(`panoId=${encodeURIComponent(link.panoId)}`);
     if (!data || requestId !== navigationRequestRef.current) return false;

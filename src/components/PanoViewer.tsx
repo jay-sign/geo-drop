@@ -53,30 +53,6 @@ function topZoom(pano: PanoData) {
   return Math.min(MAX_ZOOM, pano.zoomSizes.length - 1);
 }
 
-/** Blend only the few pixels surrounding the 0°/360° stitch. */
-function softenPanoramaSeam(ctx: CanvasRenderingContext2D, width: number, height: number) {
-  const band = Math.min(6, Math.floor(width / 100));
-  if (band < 2) return;
-  const left = ctx.getImageData(0, 0, band, height);
-  const right = ctx.getImageData(width - band, 0, band, height);
-  const leftOut = new ImageData(new Uint8ClampedArray(left.data), band, height);
-  const rightOut = new ImageData(new Uint8ClampedArray(right.data), band, height);
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < band; x++) {
-      const i = (y * band + x) * 4;
-      const weight = (x + 1) / (band + 1);
-      for (let channel = 0; channel < 3; channel++) {
-        const a = left.data[i + channel] ?? 0;
-        const b = right.data[i + channel] ?? 0;
-        leftOut.data[i + channel] = b * (1 - weight) + a * weight;
-        rightOut.data[i + channel] = b * (1 - weight) + a * weight;
-      }
-    }
-  }
-  ctx.putImageData(leftOut, 0, 0);
-  ctx.putImageData(rightOut, width - band, 0);
-}
-
 /**
  * Google picks the tile pyramid level that matches the pixels actually on screen:
  * the visible slice of the panorama is (fov / 360) of its width.
@@ -437,8 +413,6 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       );
       if (cancelled) return null;
       fallbackCanvas = canvas;
-      softenPanoramaSeam(ctx, w, h);
-
       const texture = new THREE.CanvasTexture(canvas);
       texture.colorSpace = THREE.SRGBColorSpace;
       texture.wrapS = THREE.RepeatWrapping;
@@ -565,7 +539,6 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
             });
           }),
         );
-        softenPanoramaSeam(ctx, w, h);
         const material = materialRef.current;
         if (cancelled || !material || loadedRef.current.panoId !== pano.panoId) return;
         const texture = new THREE.CanvasTexture(canvas);

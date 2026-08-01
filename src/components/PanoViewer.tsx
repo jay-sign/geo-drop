@@ -420,7 +420,9 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       return texture;
     };
 
-    const readyZoom = displayedPanoId ? Math.min(2, topZoom(pano)) : BASE_ZOOM;
+    // Reveal the new place as soon as the cheap prewarmed level is on the sphere:
+    // movement stays instant and sharpening happens afterwards, in the background.
+    const readyZoom = BASE_ZOOM;
     const showTexture = (texture: THREE.CanvasTexture | null, zoom: number) => {
       const material = materialRef.current;
       if (!texture || cancelled || !material) {
@@ -437,9 +439,18 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
         movingRef.current = false;
         setNavigationPending(false);
         if (transitionTimerRef.current !== null) window.clearTimeout(transitionTimerRef.current);
-        transitionTimerRef.current = window.setTimeout(() => setTransitionFrame(null), 320);
+        transitionTimerRef.current = window.setTimeout(() => setTransitionFrame(null), 150);
       }
       previous?.dispose();
+    };
+
+    const warmNeighbours = (warmZoom: number) => {
+      const [nw, nh] = levelSize(pano, warmZoom);
+      for (const link of pano.links.slice(0, 5)) {
+        for (let x = 0; x < Math.ceil(nw / tile); x++) {
+          for (let y = 0; y < Math.ceil(nh / tile); y++) void loadTile(link.panoId, warmZoom, x, y);
+        }
+      }
     };
 
     setSharpening(true);
@@ -448,7 +459,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       const target = zoomForView(pano, width, stateRef.current.fov);
 
       // Stage up through the pyramid: instant preview, then a sharp final image.
-      const stages = [...new Set([BASE_ZOOM, readyZoom, Math.min(target, 3), target])]
+      const stages = [...new Set([BASE_ZOOM, Math.min(target, 3), target])]
         .filter((z) => z >= BASE_ZOOM)
         .sort((a, b) => a - b);
 
@@ -456,19 +467,18 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
         const texture = await assemble(zoom);
         if (cancelled) return;
         showTexture(texture, zoom);
-        if (zoom === readyZoom) setFirstLoad(false);
-      }
-      setSharpening(false);
-
-      // Warm the cache with each neighbour's preview tiles so stepping is instant.
-      const warmZoom = Math.min(2, topZoom(pano));
-      const [nw, nh] = levelSize(pano, warmZoom);
-      for (const link of pano.links.slice(0, 4)) {
-        for (let x = 0; x < Math.ceil(nw / tile); x++) {
-          for (let y = 0; y < Math.ceil(nh / tile); y++) void loadTile(link.panoId, warmZoom, x, y);
+        if (zoom === readyZoom) {
+          setFirstLoad(false);
+          // Neighbour previews start downloading the moment this place is visible,
+          // so the next step can be revealed without waiting on the network.
+          warmNeighbours(BASE_ZOOM);
         }
       }
+      setSharpening(false);
+      warmNeighbours(Math.min(2, topZoom(pano)));
     })();
+
+
 
     return () => {
       cancelled = true;

@@ -70,7 +70,7 @@ function zoomForView(pano: PanoData, viewportWidth: number, fov: number) {
 
 export default function PanoViewer({ pano, onNavigate }: Props) {
   const mountRef = useRef<HTMLDivElement>(null);
-  const stateRef = useRef({ yaw: 0, pitch: 0, fov: 75 });
+  const stateRef = useRef({ yaw: 0, pitch: 0, fov: 90 });
   const yawTargetRef = useRef<number | null>(null);
   const materialRef = useRef<THREE.MeshBasicMaterial | null>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
@@ -83,7 +83,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
 
   const [yaw, setYaw] = useState(0);
   const [pitch, setPitch] = useState(0);
-  const [fov, setFov] = useState(75);
+  const [fov, setFov] = useState(90);
   const [aspect, setAspect] = useState(16 / 9);
   const [firstLoad, setFirstLoad] = useState(true);
   const [sharpening, setSharpening] = useState(false);

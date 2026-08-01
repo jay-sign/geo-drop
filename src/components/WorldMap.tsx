@@ -132,8 +132,9 @@ export default function WorldMap({ mode, guess, actual, onPick }: Props) {
   return (
     <div
       ref={el}
-      className="relative h-full w-full [&_.leaflet-container]:bg-[#a9cfe3] [&_.leaflet-tile-container]:will-change-transform [&_.leaflet-tile]:saturate-[1.06] [&_.leaflet-tile]:contrast-[1.02]"
+      className="relative h-full w-full [&_.leaflet-container]:bg-[#4a7f96] [&_.leaflet-tile-container]:will-change-transform [&_.leaflet-tile]:brightness-[0.82] [&_.leaflet-tile]:contrast-[1.12] [&_.leaflet-tile]:saturate-[0.95]"
     />
+
   );
 }
 

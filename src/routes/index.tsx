@@ -353,8 +353,8 @@ function RoundResultOverlay({
     <div className="absolute inset-0 z-[900] flex items-center justify-center bg-surface-deep/80 p-4 backdrop-blur-md">
       <div className="w-full max-w-2xl overflow-hidden rounded-xl border border-border bg-card shadow-hud">
         <div className="h-64 w-full sm:h-72">
-          <ClientOnly fallback={<LoadingPane />}>
-            <Suspense fallback={<LoadingPane />}>
+          <ClientOnly fallback={<MapLoadingSurface />}>
+            <Suspense fallback={<MapLoadingSurface />}>
               <WorldMap mode="result" guess={result.guess} actual={result.actual} />
             </Suspense>
           </ClientOnly>

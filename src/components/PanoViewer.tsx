@@ -72,7 +72,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
   const mountRef = useRef<HTMLDivElement>(null);
   const stateRef = useRef({ yaw: 0, pitch: 0, fov: 90 });
   const yawTargetRef = useRef<number | null>(null);
-  const materialRef = useRef<THREE.MeshBasicMaterial | null>(null);
+  const materialRef = useRef<THREE.ShaderMaterial | null>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const knownRef = useRef<Set<string>>(new Set());
@@ -134,9 +134,8 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
     if (!mount) return;
 
     const renderer = new THREE.WebGLRenderer({
-      antialias: true,
+      antialias: false,
       powerPreference: "high-performance",
-      preserveDrawingBuffer: true,
     });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2.5));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -145,22 +144,78 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
     mount.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
+    const screenCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     const camera = new THREE.PerspectiveCamera(75, mount.clientWidth / mount.clientHeight, 1, 1100);
     cameraRef.current = camera;
 
-    const material = new THREE.MeshBasicMaterial({
-      color: 0x0f1720,
-      side: THREE.DoubleSide,
+    const emptyTexture = new THREE.DataTexture(
+      new Uint8Array([15, 23, 32, 255]),
+      1,
+      1,
+      THREE.RGBAFormat,
+    );
+    emptyTexture.colorSpace = THREE.SRGBColorSpace;
+    emptyTexture.needsUpdate = true;
+
+    // Render the equirectangular image directly from the view ray. A sphere mesh has
+    // a duplicated UV edge and triangles that converge at its poles; both can expose
+    // a visible cut or make a wide view read as two joined images. This full-screen
+    // projection has no geometry seam at all and follows Google's pano-yaw model:
+    // the horizontal centre of the source image is `centerHeading`.
+    const material = new THREE.ShaderMaterial({
+      uniforms: {
+        panoMap: { value: emptyTexture as THREE.Texture },
+        headingCenter: { value: 0 },
+        yaw: { value: 0 },
+        pitch: { value: 0 },
+        horizontalFov: { value: Math.PI / 2 },
+        viewportAspect: { value: mount.clientWidth / Math.max(1, mount.clientHeight) },
+      },
+      vertexShader: `
+        varying vec2 screenUv;
+        void main() {
+          screenUv = uv;
+          gl_Position = vec4(position.xy, 0.0, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D panoMap;
+        uniform float headingCenter;
+        uniform float yaw;
+        uniform float pitch;
+        uniform float horizontalFov;
+        uniform float viewportAspect;
+        varying vec2 screenUv;
+
+        const float PI = 3.141592653589793;
+        const float TAU = 6.283185307179586;
+
+        void main() {
+          float halfWidth = tan(horizontalFov * 0.5);
+          float halfHeight = halfWidth / viewportAspect;
+          vec2 plane = (screenUv * 2.0 - 1.0) * vec2(halfWidth, halfHeight);
+
+          float sy = sin(yaw);
+          float cy = cos(yaw);
+          float sp = sin(pitch);
+          float cp = cos(pitch);
+          vec3 forward = vec3(sy * cp, sp, -cy * cp);
+          vec3 right = vec3(cy, 0.0, sy);
+          vec3 up = vec3(-sy * sp, cp, cy * sp);
+          vec3 ray = normalize(forward + plane.x * right + plane.y * up);
+
+          float heading = atan(ray.x, -ray.z);
+          float u = fract(0.5 + (heading - headingCenter) / TAU);
+          float v = 0.5 - asin(clamp(ray.y, -1.0, 1.0)) / PI;
+          gl_FragColor = texture2D(panoMap, vec2(u, v));
+        }
+      `,
+      depthTest: false,
+      depthWrite: false,
     });
     materialRef.current = material;
-    // Dense sphere: equirectangular content stays straight instead of faceting.
-    const geometry = new THREE.SphereGeometry(500, 160, 96);
-    const mesh = new THREE.Mesh(geometry, material);
-    // Flip on X so the equirectangular image is unmirrored from inside the sphere.
-    // Double-sided rendering is required because the negative scale reverses winding.
-    mesh.scale.set(-1, 1, 1);
-    mesh.rotation.y = Math.PI / 2;
-    scene.add(mesh);
+    const geometry = new THREE.PlaneGeometry(2, 2);
+    scene.add(new THREE.Mesh(geometry, material));
 
 
     let frame = 0;
@@ -204,7 +259,10 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
         500 * Math.sin(pitchRad),
         -500 * Math.cos(pitchRad) * Math.cos(yawRad),
       );
-      renderer.render(scene, camera);
+      material.uniforms.yaw.value = yawRad;
+      material.uniforms.pitch.value = pitchRad;
+      material.uniforms.horizontalFov.value = (f * Math.PI) / 180;
+      renderer.render(scene, screenCamera);
       frame = requestAnimationFrame(render);
     };
     render();
@@ -321,6 +379,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       if (!mount.clientWidth) return;
       camera.aspect = mount.clientWidth / mount.clientHeight;
       camera.updateProjectionMatrix();
+      material.uniforms.viewportAspect.value = camera.aspect;
       renderer.setSize(mount.clientWidth, mount.clientHeight);
       setAspect(mount.clientWidth / Math.max(1, mount.clientHeight));
     };
@@ -341,7 +400,8 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       window.removeEventListener("keydown", onKey);
       if (noticeTimerRef.current !== null) window.clearTimeout(noticeTimerRef.current);
 
-      material.map?.dispose();
+      const displayedTexture = material.uniforms.panoMap.value as THREE.Texture | undefined;
+      displayedTexture?.dispose();
       material.dispose();
       geometry.dispose();
       renderer.dispose();
@@ -363,9 +423,8 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
     // and swapped in atomically.
 
 
-    // Google's image centre sits at centerHeading. Keep the proven sphere coordinate
-    // convention and align the image with a wrapped horizontal texture shift.
-    const offsetX = 0.5 - pano.centerHeading / 360;
+    const material = materialRef.current;
+    if (material) material.uniforms.headingCenter.value = (pano.centerHeading * Math.PI) / 180;
 
     if (!knownRef.current.has(panoId)) {
       // Fresh drop: face the nearest official road edge. centerHeading aligns the
@@ -421,7 +480,6 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       texture.magFilter = THREE.LinearFilter;
       texture.generateMipmaps = true;
       texture.anisotropy = rendererRef.current?.capabilities.getMaxAnisotropy() ?? 1;
-      texture.offset.x = offsetX;
       texture.needsUpdate = true;
       return texture;
     };
@@ -430,15 +488,13 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
     // movement stays instant and sharpening happens afterwards, in the background.
     const readyZoom = BASE_ZOOM;
     const showTexture = (texture: THREE.CanvasTexture | null, zoom: number) => {
-      const material = materialRef.current;
-      if (!texture || cancelled || !material) {
+      const activeMaterial = materialRef.current;
+      if (!texture || cancelled || !activeMaterial) {
         texture?.dispose();
         return;
       }
-      const previous = material.map;
-      material.map = texture;
-      material.color.set(0xffffff);
-      material.needsUpdate = true;
+      const previous = activeMaterial.uniforms.panoMap.value as THREE.Texture | undefined;
+      activeMaterial.uniforms.panoMap.value = texture;
       loadedRef.current = { panoId, zoom };
       if (zoom === readyZoom) {
         setDisplayedPanoId(panoId);
@@ -519,7 +575,8 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
         canvas.height = h;
         const ctx = canvas.getContext("2d");
         if (!ctx) return;
-        const currentImage = materialRef.current?.map?.image;
+        const currentTexture = materialRef.current?.uniforms.panoMap.value as THREE.Texture | undefined;
+        const currentImage = currentTexture?.image;
         if (currentImage instanceof HTMLCanvasElement) {
           ctx.imageSmoothingEnabled = true;
           ctx.imageSmoothingQuality = "high";
@@ -549,13 +606,12 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
         texture.magFilter = THREE.LinearFilter;
         texture.generateMipmaps = true;
         texture.anisotropy = rendererRef.current?.capabilities.getMaxAnisotropy() ?? 1;
-        texture.offset.x = 0.5 - pano.centerHeading / 360;
         texture.needsUpdate = true;
         const previous = material.map;
-        material.map = texture;
-        material.needsUpdate = true;
+        const previousTexture = material.uniforms.panoMap.value as THREE.Texture | undefined;
+        material.uniforms.panoMap.value = texture;
         loadedRef.current = { panoId: pano.panoId, zoom: needed };
-        previous?.dispose();
+        previousTexture?.dispose();
         setSharpening(false);
       })();
     }, 350);

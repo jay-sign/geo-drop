@@ -195,10 +195,10 @@ function Game() {
         <section
           onMouseEnter={() => setMapExpanded(true)}
           onMouseLeave={() => setMapExpanded(false)}
-          className={`absolute bottom-5 right-5 z-[500] flex flex-col overflow-hidden border-2 border-hud-border bg-hud shadow-hud transition-[width,height,border-radius,opacity] duration-300 ease-out ${
+          className={`group absolute bottom-5 right-5 z-[500] flex flex-col overflow-hidden border border-hud-border/80 bg-hud shadow-[0_18px_45px_-12px_rgba(0,0,0,0.75)] ring-1 ring-white/10 transition-[width,height,border-radius,opacity,box-shadow] duration-300 ease-out ${
             mapExpanded
               ? "h-[62vh] w-[min(40rem,80vw)] rounded-2xl opacity-100"
-              : "h-40 w-40 rounded-full opacity-90"
+              : "h-36 w-36 rounded-full opacity-95 hover:shadow-glow"
           }`}
         >
           <div className="relative min-h-0 flex-1">
@@ -207,6 +207,14 @@ function Game() {
                 <WorldMap mode="guess" guess={guess} onPick={setGuess} />
               </Suspense>
             </ClientOnly>
+            <div
+              aria-hidden
+              className={`pointer-events-none absolute inset-0 z-[900] transition-opacity duration-300 ${
+                mapExpanded
+                  ? "opacity-0"
+                  : "opacity-100 [background:radial-gradient(circle_at_center,transparent_52%,rgba(6,10,18,0.55)_100%)]"
+              }`}
+            />
             <button
               onClick={() => setMapExpanded((v) => !v)}
               className={`absolute right-2 top-2 z-[1000] rounded-md border border-hud-border bg-hud/85 p-1.5 text-hud-foreground backdrop-blur transition hover:bg-surface-raised ${
@@ -217,6 +225,7 @@ function Game() {
               {mapExpanded ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
             </button>
           </div>
+
           <div
             className={`shrink-0 overflow-hidden transition-all duration-200 ${
               mapExpanded ? "max-h-20 p-2 opacity-100" : "max-h-0 p-0 opacity-0"

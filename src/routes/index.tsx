@@ -398,6 +398,37 @@ function Home({
             </div>
 
             <div className="p-5">
+              <div className="mb-4 grid grid-cols-2 gap-2">
+                {(
+                  [
+                    { id: "pin" as const, label: "Map pin", hint: "Drop a pin" },
+                    { id: "country" as const, label: "Countries", hint: "Pick 1 of 4" },
+                  ]
+                ).map((m) => (
+                  <button
+                    key={m.id}
+                    onClick={() => setMode(m.id)}
+                    aria-pressed={mode === m.id}
+                    className={`rounded-sm border px-3 py-2.5 text-left transition ${
+                      mode === m.id
+                        ? "border-primary bg-primary/10"
+                        : "border-border hover:border-foreground/25"
+                    }`}
+                  >
+                    <span
+                      className={`block text-sm font-medium ${
+                        mode === m.id ? "text-foreground" : "text-muted-foreground"
+                      }`}
+                    >
+                      {m.label}
+                    </span>
+                    <span className="mt-0.5 block text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+                      {m.hint}
+                    </span>
+                  </button>
+                ))}
+              </div>
+
               <div className="grid grid-cols-3 gap-2">
                 {[3, 5, 10].map((n) => (
                   <button

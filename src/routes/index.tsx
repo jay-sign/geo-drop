@@ -276,6 +276,7 @@ function Home({
   onStart: (rounds: number) => void;
 }) {
   const [drops, setDrops] = useState(5);
+  const [setupOpen, setSetupOpen] = useState(false);
   const clamp = (n: number) => Math.max(1, Math.min(25, n));
 
   return (
@@ -297,31 +298,59 @@ function Home({
       </header>
 
       <div className="relative flex flex-1 items-center">
-        <div className="w-full max-w-3xl">
+        <div className="w-full max-w-2xl">
           <h1 className="text-balance-tight text-[clamp(2.5rem,7vw,4.75rem)] font-semibold leading-[0.98]">
             Guess where in
             <br />
             the world you are.
           </h1>
 
-          <div className="mt-8 grid gap-8 border-t border-border pt-6 sm:grid-cols-[minmax(0,20rem)_1fr] sm:gap-12">
-            <p className="text-balance-tight text-sm leading-relaxed text-muted-foreground">
-              Dropped on a random street on Earth. Look around, walk the road, drop a pin — the
-              closer you land, the more you score.
-            </p>
+          <p className="mt-6 max-w-md text-balance-tight text-sm leading-relaxed text-muted-foreground">
+            Dropped on a random street on Earth. Look around, walk the road, drop a pin — the closer
+            you land, the more you score.
+          </p>
 
-            <div>
-              <p className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground">
+          <button
+            onClick={() => setSetupOpen(true)}
+            className="mt-8 inline-flex items-center gap-3 rounded-sm bg-primary px-8 py-4 text-[11px] font-semibold uppercase tracking-[0.22em] text-primary-foreground transition hover:brightness-105"
+          >
+            Play
+          </button>
+
+          {error ? <p className="mt-4 text-xs text-destructive">{error}</p> : null}
+        </div>
+      </div>
+
+      {setupOpen ? (
+        <div
+          className="fixed inset-0 z-[900] flex items-center justify-center bg-surface-deep/85 p-4 backdrop-blur-md"
+          onClick={() => setSetupOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm overflow-hidden rounded-md border border-border bg-card shadow-hud"
+          >
+            <div className="flex items-center justify-between border-b border-border px-5 py-3.5">
+              <span className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground">
                 How many drops?
-              </p>
+              </span>
+              <button
+                onClick={() => setSetupOpen(false)}
+                className="text-muted-foreground transition hover:text-foreground"
+                aria-label="Close"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
 
-              <div className="mt-3 flex flex-wrap items-center gap-2">
+            <div className="p-5">
+              <div className="grid grid-cols-3 gap-2">
                 {[3, 5, 10].map((n) => (
                   <button
                     key={n}
                     onClick={() => setDrops(n)}
                     aria-pressed={drops === n}
-                    className={`h-10 w-14 rounded-sm border text-sm font-medium tabular-nums transition ${
+                    className={`h-11 rounded-sm border text-sm font-medium tabular-nums transition ${
                       drops === n
                         ? "border-primary bg-primary text-primary-foreground"
                         : "border-border text-muted-foreground hover:border-foreground/25 hover:text-foreground"
@@ -330,49 +359,47 @@ function Home({
                     {n}
                   </button>
                 ))}
+              </div>
 
-                <div className="flex h-10 items-center gap-1 rounded-sm border border-border px-1">
-                  <button
-                    onClick={() => setDrops((d) => clamp(d - 1))}
-                    className="h-8 w-8 rounded-sm text-muted-foreground transition hover:bg-secondary hover:text-foreground"
-                    aria-label="Fewer drops"
-                  >
-                    −
-                  </button>
-                  <input
-                    type="number"
-                    min={1}
-                    max={25}
-                    value={drops}
-                    onChange={(e) => setDrops(clamp(Number(e.target.value) || 1))}
-                    className="w-12 bg-transparent text-center text-sm font-medium tabular-nums text-foreground outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
-                    aria-label="Custom number of drops"
-                  />
-                  <button
-                    onClick={() => setDrops((d) => clamp(d + 1))}
-                    className="h-8 w-8 rounded-sm text-muted-foreground transition hover:bg-secondary hover:text-foreground"
-                    aria-label="More drops"
-                  >
-                    +
-                  </button>
-                </div>
+              <div className="mt-3 flex h-11 items-center justify-between rounded-sm border border-border px-1.5">
+                <button
+                  onClick={() => setDrops((d) => clamp(d - 1))}
+                  className="h-8 w-8 rounded-sm text-muted-foreground transition hover:bg-secondary hover:text-foreground"
+                  aria-label="Fewer drops"
+                >
+                  −
+                </button>
+                <input
+                  type="number"
+                  min={1}
+                  max={25}
+                  value={drops}
+                  onChange={(e) => setDrops(clamp(Number(e.target.value) || 1))}
+                  className="w-full bg-transparent text-center text-sm font-medium tabular-nums text-foreground outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+                  aria-label="Custom number of drops"
+                />
+                <button
+                  onClick={() => setDrops((d) => clamp(d + 1))}
+                  className="h-8 w-8 rounded-sm text-muted-foreground transition hover:bg-secondary hover:text-foreground"
+                  aria-label="More drops"
+                >
+                  +
+                </button>
               </div>
 
               <button
                 onClick={() => onStart(clamp(drops))}
                 className="mt-4 flex w-full items-center justify-between rounded-sm bg-primary px-5 py-3.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-primary-foreground transition hover:brightness-105"
               >
-                Play
+                Start
                 <span className="tabular-nums opacity-70">
                   {(clamp(drops) * 5000).toLocaleString()} pts max
                 </span>
               </button>
-
-              {error ? <p className="mt-4 text-xs text-destructive">{error}</p> : null}
             </div>
           </div>
         </div>
-      </div>
+      ) : null}
     </main>
   );
 }

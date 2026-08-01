@@ -78,7 +78,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
   const stateRef = useRef({ yaw: 0, pitch: 0, fov: 90 });
   const yawTargetRef = useRef<number | null>(null);
   const materialRef = useRef<THREE.MeshBasicMaterial | null>(null);
-  const meshRef = useRef<THREE.Mesh<THREE.SphereGeometry, THREE.MeshBasicMaterial> | null>(null);
+  const panoramaOffsetRef = useRef(0);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const knownRef = useRef<Set<string>>(new Set());
@@ -162,7 +162,6 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
     // Dense sphere: equirectangular content stays straight instead of faceting.
     const geometry = new THREE.SphereGeometry(500, 160, 96);
     const mesh = new THREE.Mesh(geometry, material);
-    meshRef.current = mesh;
     // Flip on X so the equirectangular image is unmirrored from inside the sphere.
     // Double-sided rendering is required because the negative scale reverses winding.
     mesh.scale.set(-1, 1, 1);
@@ -204,7 +203,11 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       camera.fov = (2 * Math.atan(Math.tan((f * Math.PI) / 360) / camera.aspect) * 180) / Math.PI;
       camera.updateProjectionMatrix();
 
-      const yawRad = (y * Math.PI) / 180;
+      // Keep the sphere's UV seam permanently behind the fixed world axis and
+      // translate geographic heading into the panorama's native tile heading at
+      // the camera. Rotating/offsetting the texture would move that seam on screen.
+      const visualYaw = y + panoramaOffsetRef.current;
+      const yawRad = (visualYaw * Math.PI) / 180;
       const pitchRad = (p * Math.PI) / 180;
       camera.lookAt(
         500 * Math.cos(pitchRad) * Math.sin(yawRad),
@@ -291,7 +294,11 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       const raycaster = new THREE.Raycaster();
       raycaster.setFromCamera(pointer, camera);
       const direction = raycaster.ray.direction;
-      const clickedHeading = ((Math.atan2(direction.x, -direction.z) * 180) / Math.PI + 360) % 360;
+      const clickedHeading =
+        ((Math.atan2(direction.x, -direction.z) * 180) / Math.PI -
+          panoramaOffsetRef.current +
+          360) %
+        360;
       // Double-click only moves when the click points directly along a real edge.
       // A broad invisible cone is surprising at intersections, so explicit arrow
       // clicks remain the most forgiving and unambiguous input.
@@ -353,7 +360,6 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       geometry.dispose();
       renderer.dispose();
       cameraRef.current = null;
-      meshRef.current = null;
       el.remove();
     };
   }, []);
@@ -371,12 +377,11 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
     // and swapped in atomically.
 
 
-    // Rotate the sphere itself to align true north. Offsetting a RepeatWrapping
-    // texture moves its wrap discontinuity away from the sphere's UV seam, which
-    // produces the hard vertical "two different screens" cut.
+    // Convert geographic headings to this panorama's native tile orientation at
+    // camera time. The texture and sphere remain fixed, keeping their UV seams
+    // coincident and out of the visible projection.
     const offsetX = 0.5 - pano.centerHeading / 360;
-    const mesh = meshRef.current;
-    if (mesh) mesh.rotation.y = Math.PI / 2 - offsetX * Math.PI * 2;
+    panoramaOffsetRef.current = offsetX * 360;
 
     if (!knownRef.current.has(panoId)) {
       // Fresh drop: face the nearest official road edge. centerHeading aligns the

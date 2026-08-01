@@ -588,13 +588,8 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
     <div className="relative h-full w-full overflow-hidden bg-surface-deep">
       <div ref={mountRef} className="h-full w-full" />
 
-      {transitionFrame ? (
-        <img
-          src={transitionFrame}
-          alt=""
-          className={`pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${displayedPanoId === pano.panoId ? "opacity-0" : "opacity-100"}`}
-        />
-      ) : null}
+
+
 
       {arrows.map(({ link, x, depth }) => (
         <button

@@ -152,3 +152,25 @@ export function pickRandomLocations(count: number): GameLocation[] {
   }
   return pool.slice(0, count);
 }
+
+const ALL_COUNTRIES = Array.from(
+  new Map(LOCATIONS.map((l) => [l.country, l.continent])).entries(),
+).map(([country, continent]) => ({ country, continent }));
+
+function shuffle<T>(arr: T[]): T[] {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i]!, a[j]!] = [a[j]!, a[i]!];
+  }
+  return a;
+}
+
+/** Four country options for the multiple-choice mode: the answer plus 3 plausible decoys. */
+export function buildCountryOptions(correct: string, continent?: string): string[] {
+  const others = ALL_COUNTRIES.filter((c) => c.country !== correct);
+  const near = shuffle(others.filter((c) => c.continent === continent)).map((c) => c.country);
+  const far = shuffle(others.filter((c) => c.continent !== continent)).map((c) => c.country);
+  const decoys = [...near, ...far].slice(0, 3);
+  return shuffle([correct, ...decoys]);
+}

@@ -392,10 +392,10 @@ function Home({
 
               <button
                 onClick={() => onStart(clamp(drops))}
-                className="mt-4 flex w-full items-center justify-between rounded-sm bg-primary px-5 py-3.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-primary-foreground transition hover:brightness-105"
+                className="mt-4 flex h-12 w-full items-center justify-between rounded-md bg-primary px-5 font-display text-[15px] font-semibold tracking-[0.03em] text-primary-foreground transition hover:brightness-105 active:scale-[0.99]"
               >
                 Start
-                <span className="tabular-nums opacity-70">
+                <span className="text-xs font-medium tabular-nums opacity-75">
                   {(clamp(drops) * 5000).toLocaleString()} pts max
                 </span>
               </button>

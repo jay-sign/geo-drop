@@ -19,5 +19,7 @@ export type PanoData = {
   zoomSizes: Array<[number, number]>;
   /** True-north heading (degrees) of the horizontal centre of the tile set. */
   centerHeading: number;
+  /** Internal tile service uses a padded power-of-two 2:1 grid for this panorama. */
+  powerOfTwoPyramid?: boolean;
   links: PanoLink[];
 };

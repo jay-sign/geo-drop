@@ -10,7 +10,7 @@ type Props = {
 
 /** Lowest level used while building a transition behind the retained old frame. */
 const BASE_ZOOM = 1;
-/** Highest level we are willing to assemble (6656x3328). */
+/** Highest complete 2:1 level we assemble (8192x4096). */
 const MAX_ZOOM = 4;
 /** A road must be this close to screen centre before forward movement can select it. */
 const FORWARD_CONE = 24;
@@ -46,6 +46,11 @@ function loadTile(panoId: string, zoom: number, x: number, y: number) {
 
 function levelSize(pano: PanoData, zoom: number): [number, number] {
   const clamped = Math.max(0, Math.min(zoom, pano.zoomSizes.length - 1));
+  const tile = pano.tileSize || 512;
+  if (pano.powerOfTwoPyramid) {
+    const width = tile * 2 ** clamped;
+    return [width, Math.max(1, width / 2)];
+  }
   return pano.zoomSizes[clamped] ?? [1664, 832];
 }
 
@@ -73,6 +78,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
   const stateRef = useRef({ yaw: 0, pitch: 0, fov: 90 });
   const yawTargetRef = useRef<number | null>(null);
   const materialRef = useRef<THREE.MeshBasicMaterial | null>(null);
+  const panoramaOffsetRef = useRef(0);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const knownRef = useRef<Set<string>>(new Set());
@@ -197,7 +203,11 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       camera.fov = (2 * Math.atan(Math.tan((f * Math.PI) / 360) / camera.aspect) * 180) / Math.PI;
       camera.updateProjectionMatrix();
 
-      const yawRad = (y * Math.PI) / 180;
+      // Keep the sphere's UV seam permanently behind the fixed world axis and
+      // translate geographic heading into the panorama's native tile heading at
+      // the camera. Rotating/offsetting the texture would move that seam on screen.
+      const visualYaw = y + panoramaOffsetRef.current;
+      const yawRad = (visualYaw * Math.PI) / 180;
       const pitchRad = (p * Math.PI) / 180;
       camera.lookAt(
         500 * Math.cos(pitchRad) * Math.sin(yawRad),
@@ -284,7 +294,11 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       const raycaster = new THREE.Raycaster();
       raycaster.setFromCamera(pointer, camera);
       const direction = raycaster.ray.direction;
-      const clickedHeading = ((Math.atan2(direction.x, -direction.z) * 180) / Math.PI + 360) % 360;
+      const clickedHeading =
+        ((Math.atan2(direction.x, -direction.z) * 180) / Math.PI -
+          panoramaOffsetRef.current +
+          360) %
+        360;
       // Double-click only moves when the click points directly along a real edge.
       // A broad invisible cone is surprising at intersections, so explicit arrow
       // clicks remain the most forgiving and unambiguous input.
@@ -363,9 +377,11 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
     // and swapped in atomically.
 
 
-    // Google's image centre sits at centerHeading. Keep the proven sphere coordinate
-    // convention and align the image with a wrapped horizontal texture shift.
+    // Convert geographic headings to this panorama's native tile orientation at
+    // camera time. The texture and sphere remain fixed, keeping their UV seams
+    // coincident and out of the visible projection.
     const offsetX = 0.5 - pano.centerHeading / 360;
+    panoramaOffsetRef.current = offsetX * 360;
 
     if (!knownRef.current.has(panoId)) {
       // Fresh drop: face the nearest official road edge. centerHeading aligns the
@@ -404,7 +420,6 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
           const y = Math.floor(i / cols);
           return loadTile(panoId, zoom, x, y).then((img) => {
             if (cancelled || !img) return;
-            // Google pads the last row/column; copy only the real pixels.
             const sw = Math.min(tile, w - x * tile);
             const sh = Math.min(tile, h - y * tile);
             ctx.drawImage(img, 0, 0, sw, sh, x * tile, y * tile, sw, sh);
@@ -415,13 +430,12 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       fallbackCanvas = canvas;
       const texture = new THREE.CanvasTexture(canvas);
       texture.colorSpace = THREE.SRGBColorSpace;
-      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapS = THREE.ClampToEdgeWrapping;
       texture.wrapT = THREE.ClampToEdgeWrapping;
       texture.minFilter = THREE.LinearMipmapLinearFilter;
       texture.magFilter = THREE.LinearFilter;
       texture.generateMipmaps = true;
       texture.anisotropy = rendererRef.current?.capabilities.getMaxAnisotropy() ?? 1;
-      texture.offset.x = offsetX;
       texture.needsUpdate = true;
       return texture;
     };
@@ -543,13 +557,12 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
         if (cancelled || !material || loadedRef.current.panoId !== pano.panoId) return;
         const texture = new THREE.CanvasTexture(canvas);
         texture.colorSpace = THREE.SRGBColorSpace;
-        texture.wrapS = THREE.RepeatWrapping;
+        texture.wrapS = THREE.ClampToEdgeWrapping;
         texture.wrapT = THREE.ClampToEdgeWrapping;
         texture.minFilter = THREE.LinearMipmapLinearFilter;
         texture.magFilter = THREE.LinearFilter;
         texture.generateMipmaps = true;
         texture.anisotropy = rendererRef.current?.capabilities.getMaxAnisotropy() ?? 1;
-        texture.offset.x = 0.5 - pano.centerHeading / 360;
         texture.needsUpdate = true;
         const previous = material.map;
         material.map = texture;

@@ -14,14 +14,15 @@ type Props = {
 function pin(color: string, label: string) {
   return L.divIcon({
     className: "",
-    html: `<div style="transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))">
-      <div style="background:${color};color:#0b1220;font:600 10px/1 ui-sans-serif;padding:4px 6px;border-radius:999px;white-space:nowrap">${label}</div>
-      <div style="width:2px;height:14px;background:${color}"></div>
-      <div style="width:7px;height:7px;border-radius:999px;background:${color};margin-top:-2px"></div>
+    html: `<div style="transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;filter:drop-shadow(0 3px 6px rgba(9,16,28,.45))">
+      <div style="background:${color};color:#0b1220;font:700 10px/1 ui-sans-serif;letter-spacing:.04em;padding:5px 8px;border-radius:999px;white-space:nowrap;border:1.5px solid rgba(255,255,255,.85)">${label}</div>
+      <div style="width:2px;height:16px;background:${color}"></div>
+      <div style="width:9px;height:9px;border-radius:999px;background:${color};border:2px solid rgba(255,255,255,.9);margin-top:-3px"></div>
     </div>`,
     iconSize: [0, 0],
   });
 }
+
 
 export default function WorldMap({ mode, guess, actual, onPick }: Props) {
   const el = useRef<HTMLDivElement>(null);
@@ -55,7 +56,9 @@ export default function WorldMap({ mode, guess, actual, onPick }: Props) {
       doubleClickZoom: mode === "guess",
 
     });
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+    // Split basemap: soft terrain-like base with labels drawn on a top pane so
+    // place names stay crisp and legible over the coloured land/water fills.
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}{r}.png", {
       maxZoom: 18,
       noWrap: false,
       keepBuffer: 4,
@@ -63,6 +66,18 @@ export default function WorldMap({ mode, guess, actual, onPick }: Props) {
       updateWhenZooming: true,
       crossOrigin: true,
     }).addTo(map);
+    map.createPane("labels");
+    const labelPane = map.getPane("labels")!;
+    labelPane.style.zIndex = "450";
+    labelPane.style.pointerEvents = "none";
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png", {
+      pane: "labels",
+      maxZoom: 18,
+      noWrap: false,
+      keepBuffer: 2,
+      crossOrigin: true,
+    }).addTo(map);
+
     map.on("click", (e: L.LeafletMouseEvent) => {
       pickRef.current?.({ lat: e.latlng.lat, lng: ((e.latlng.lng + 540) % 360) - 180 });
     });
@@ -120,9 +135,16 @@ export default function WorldMap({ mode, guess, actual, onPick }: Props) {
   }, [guess, actual, mode]);
 
   return (
-    <div
-      ref={el}
-      className="h-full w-full [&_.leaflet-container]:bg-[#a8d4e6] [&_.leaflet-tile]:saturate-[1.15] [&_.leaflet-tile]:contrast-[1.03]"
-    />
+    <div className="relative h-full w-full">
+      <div
+        ref={el}
+        className="h-full w-full [&_.leaflet-container]:bg-[#9fd0e6] [&_.leaflet-tile]:saturate-[1.08] [&_.leaflet-tile]:contrast-[1.02] [&_.leaflet-tile]:brightness-[1.02]"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 z-[600] shadow-[inset_0_0_0_1px_rgba(255,255,255,.22),inset_0_18px_40px_-24px_rgba(9,16,28,.55)]"
+      />
+    </div>
+
   );
 }

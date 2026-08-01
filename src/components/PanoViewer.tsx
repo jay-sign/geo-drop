@@ -66,8 +66,8 @@ function softenPanoramaSeam(ctx: CanvasRenderingContext2D, width: number, height
       const i = (y * band + x) * 4;
       const weight = (x + 1) / (band + 1);
       for (let channel = 0; channel < 3; channel++) {
-        const a = left.data[i + channel];
-        const b = right.data[i + channel];
+        const a = left.data[i + channel] ?? 0;
+        const b = right.data[i + channel] ?? 0;
         leftOut.data[i + channel] = b * (1 - weight) + a * weight;
         rightOut.data[i + channel] = b * (1 - weight) + a * weight;
       }

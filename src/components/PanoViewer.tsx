@@ -101,9 +101,13 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
     if (movingRef.current) return;
     movingRef.current = true;
     setNavigationPending(true);
-    // Commit to exactly the road the player selected. No other link is inferred
-    // once movement begins, so intersections remain deterministic.
-    yawTargetRef.current = link.heading;
+    // The step itself never turns the camera: the new panorama appears at exactly
+    // the heading the player was looking at, so walking feels continuous. Only a
+    // road picked well off to the side is turned towards, and that turn plays out
+    // on the current panorama before the swap (see the aim gate below).
+    const delta = Math.abs(((link.heading - stateRef.current.yaw + 540) % 360) - 180);
+    yawTargetRef.current = delta > 10 ? link.heading : null;
+
     setNavigationNotice(null);
     void onNavigate(link)
       .then((loaded) => {

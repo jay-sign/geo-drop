@@ -146,7 +146,6 @@ function Game() {
         loading={phase === "loading"}
         error={error}
         onStart={startGame}
-        roundLabel={phase === "loading" ? `Round ${roundIndex + 1} of ${totalRounds}` : null}
       />
     );
   }
@@ -259,12 +258,10 @@ function Home({
   loading,
   error,
   onStart,
-  roundLabel,
 }: {
   loading: boolean;
   error: string | null;
   onStart: (rounds: number) => void;
-  roundLabel: string | null;
 }) {
   return (
     <main className="relative flex min-h-screen items-center justify-center overflow-hidden px-6 py-16">

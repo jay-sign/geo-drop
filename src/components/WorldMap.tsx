@@ -53,7 +53,7 @@ export default function WorldMap({ mode, guess, actual, onPick }: Props) {
       doubleClickZoom: mode === "guess",
 
     });
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}{r}.png", {
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
       maxZoom: 18,
       noWrap: false,
       keepBuffer: 4,
@@ -61,7 +61,6 @@ export default function WorldMap({ mode, guess, actual, onPick }: Props) {
       updateWhenZooming: false,
       crossOrigin: true,
     }).addTo(map);
-    if (mode === "guess") L.control.zoom({ position: "bottomright" }).addTo(map);
     map.on("click", (e: L.LeafletMouseEvent) => {
       pickRef.current?.({ lat: e.latlng.lat, lng: ((e.latlng.lng + 540) % 360) - 180 });
     });
@@ -121,7 +120,7 @@ export default function WorldMap({ mode, guess, actual, onPick }: Props) {
   return (
     <div
       ref={el}
-      className="h-full w-full saturate-[0.85] [&_.leaflet-container]:bg-surface-deep [&_.leaflet-tile]:brightness-[1.08]"
+      className="h-full w-full [&_.leaflet-container]:bg-[#a8d4e6] [&_.leaflet-tile]:saturate-[1.15] [&_.leaflet-tile]:contrast-[1.03]"
     />
   );
 }

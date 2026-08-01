@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ClientOnly } from "@tanstack/react-router";
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
-import { Globe2, Loader2, MapPin, Maximize2, Minimize2, Trophy } from "lucide-react";
+import { Globe2, MapPin, Maximize2, Minimize2, Trophy } from "lucide-react";
+import Loader from "@/components/Loader";
 import { formatDistance, haversineKm, scoreForDistance } from "@/lib/geo";
 import { pickRandomLocations, type GameLocation } from "@/lib/locations";
 import type { PanoData, PanoLink } from "@/lib/streetview-types";
@@ -165,8 +166,8 @@ function Game() {
   return (
     <main className="relative h-screen w-screen overflow-hidden bg-surface-deep">
       {pano ? (
-        <ClientOnly fallback={<LoadingPane label="Preparing panorama" />}>
-          <Suspense fallback={<LoadingPane label="Preparing panorama" />}>
+        <ClientOnly fallback={<LoadingPane />}>
+          <Suspense fallback={<LoadingPane />}>
             <PanoViewer pano={pano} onNavigate={navigate} />
           </Suspense>
         </ClientOnly>
@@ -201,8 +202,8 @@ function Game() {
           }`}
         >
           <div className="relative min-h-0 flex-1">
-            <ClientOnly fallback={<LoadingPane label="Loading map" />}>
-              <Suspense fallback={<LoadingPane label="Loading map" />}>
+            <ClientOnly fallback={<LoadingPane />}>
+              <Suspense fallback={<LoadingPane />}>
                 <WorldMap mode="guess" guess={guess} onPick={setGuess} />
               </Suspense>
             </ClientOnly>
@@ -246,11 +247,10 @@ function Game() {
   );
 }
 
-function LoadingPane({ label }: { label: string }) {
+function LoadingPane() {
   return (
-    <div className="flex h-full w-full items-center justify-center bg-surface-deep text-sm text-muted-foreground">
-      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-      {label}…
+    <div className="flex h-full w-full items-center justify-center bg-surface-deep">
+      <Loader size={18} />
     </div>
   );
 }
@@ -293,11 +293,8 @@ function Home({
         </p>
 
         {loading ? (
-          <div className="mt-14 flex items-center gap-3 border-t border-border pt-6">
-            <Loader2 className="h-4 w-4 animate-spin text-primary" />
-            <p className="text-sm text-muted-foreground">
-              {roundLabel ? `${roundLabel} — finding a street…` : "Finding a street…"}
-            </p>
+          <div className="mt-14 flex items-center justify-center border-t border-border pt-10">
+            <Loader size={22} />
           </div>
         ) : (
           <>
@@ -358,8 +355,8 @@ function RoundResultOverlay({
     <div className="absolute inset-0 z-[900] flex items-center justify-center bg-surface-deep/80 p-4 backdrop-blur-md">
       <div className="w-full max-w-2xl overflow-hidden rounded-xl border border-border bg-card shadow-hud">
         <div className="h-64 w-full sm:h-72">
-          <ClientOnly fallback={<LoadingPane label="Loading map" />}>
-            <Suspense fallback={<LoadingPane label="Loading map" />}>
+          <ClientOnly fallback={<LoadingPane />}>
+            <Suspense fallback={<LoadingPane />}>
               <WorldMap mode="result" guess={result.guess} actual={result.actual} />
             </Suspense>
           </ClientOnly>

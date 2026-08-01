@@ -451,6 +451,14 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       }
     };
 
+    /** Let any turn towards the chosen road finish before the panorama swaps. */
+    const settleAim = async () => {
+      const deadline = performance.now() + 500;
+      while (yawTargetRef.current !== null && performance.now() < deadline && !cancelled) {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+      }
+    };
+
     setSharpening(true);
     void (async () => {
       const width = mountRef.current?.clientWidth ?? 1280;
@@ -464,7 +472,10 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       for (const zoom of stages) {
         const texture = await assemble(zoom);
         if (cancelled) return;
+        if (zoom === readyZoom) await settleAim();
+        if (cancelled) return;
         showTexture(texture, zoom);
+
         if (zoom === readyZoom) {
           setFirstLoad(false);
           // Neighbour previews start downloading the moment this place is visible,

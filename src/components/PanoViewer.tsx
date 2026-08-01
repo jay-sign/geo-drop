@@ -474,6 +474,8 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       fallbackCanvas = canvas;
       const texture = new THREE.CanvasTexture(canvas);
       texture.colorSpace = THREE.SRGBColorSpace;
+      // Shader UVs already use the source panorama's top-to-bottom convention.
+      texture.flipY = false;
       texture.wrapS = THREE.RepeatWrapping;
       texture.wrapT = THREE.ClampToEdgeWrapping;
       texture.minFilter = THREE.LinearMipmapLinearFilter;
@@ -600,6 +602,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
         if (cancelled || !material || loadedRef.current.panoId !== pano.panoId) return;
         const texture = new THREE.CanvasTexture(canvas);
         texture.colorSpace = THREE.SRGBColorSpace;
+        texture.flipY = false;
         texture.wrapS = THREE.RepeatWrapping;
         texture.wrapT = THREE.ClampToEdgeWrapping;
         texture.minFilter = THREE.LinearMipmapLinearFilter;

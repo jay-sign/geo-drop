@@ -321,6 +321,23 @@ function LoadingPane() {
   return <LoadingSurface />;
 }
 
+const MODES: { id: GameMode; label: string; hint: string; blurb: string }[] = [
+  {
+    id: "pin",
+    label: "Map pin",
+    hint: "Precision",
+    blurb: "Drop a pin on the world map. Score scales with how close you land.",
+  },
+  {
+    id: "country",
+    label: "Four countries",
+    hint: "Multiple choice",
+    blurb: "Name the country from four options. All or nothing, 5,000 a drop.",
+  },
+];
+
+const DROP_PRESETS = [3, 5, 10];
+
 function Home({
   error,
   onStart,
@@ -330,7 +347,6 @@ function Home({
 }) {
   const [drops, setDrops] = useState(5);
   const [mode, setMode] = useState<GameMode>("pin");
-  const [setupOpen, setSetupOpen] = useState(false);
   const clamp = (n: number) => Math.max(1, Math.min(25, n));
 
   return (
@@ -351,105 +367,93 @@ function Home({
         <span className="text-[10px] uppercase tracking-[0.32em] text-foreground">Atlas Drop</span>
       </header>
 
-      <div className="relative flex flex-1 items-center">
-        <div className="w-full max-w-2xl">
-          <h1 className="text-balance-tight text-[clamp(2.5rem,7vw,4.75rem)] font-semibold leading-[0.98]">
-            Guess where in
-            <br />
-            the world you are.
-          </h1>
+      <div className="relative flex flex-1 items-center py-10">
+        <div className="grid w-full items-center gap-12 lg:grid-cols-[1.05fr_minmax(20rem,26rem)] lg:gap-20">
+          <div>
+            <h1 className="text-balance-tight text-[clamp(2.4rem,6vw,4.5rem)] font-semibold leading-[0.98]">
+              Guess where in
+              <br />
+              the world you are.
+            </h1>
 
-          <p className="mt-6 max-w-md text-balance-tight text-sm leading-relaxed text-muted-foreground">
-            Dropped on a random street on Earth. Look around, walk the road, drop a pin — the closer
-            you land, the more you score.
-          </p>
+            <p className="mt-6 max-w-md text-balance-tight text-sm leading-relaxed text-muted-foreground">
+              Dropped on a random street on Earth. Look around, walk the road, then answer — the
+              closer you land, the more you score.
+            </p>
+          </div>
 
-          <button
-            onClick={() => setSetupOpen(true)}
-            className="mt-9 inline-flex h-14 items-center justify-center rounded-md bg-primary px-12 font-display text-base font-semibold tracking-[0.04em] text-primary-foreground shadow-hud transition hover:brightness-105 active:scale-[0.99]"
-          >
-            Play
-          </button>
-
-          {error ? <p className="mt-4 text-xs text-destructive">{error}</p> : null}
-        </div>
-      </div>
-
-      {setupOpen ? (
-        <div
-          className="fixed inset-0 z-[900] flex items-center justify-center bg-surface-deep/85 p-4 backdrop-blur-md"
-          onClick={() => setSetupOpen(false)}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm overflow-hidden rounded-md border border-border bg-card shadow-hud"
-          >
-            <div className="flex items-center justify-between border-b border-border px-5 py-3.5">
-              <span className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground">
-                Game setup
+          <div className="w-full">
+            <div className="flex items-baseline justify-between border-b border-border pb-3">
+              <span className="text-[10px] uppercase tracking-[0.26em] text-muted-foreground">
+                Mode
               </span>
-              <button
-                onClick={() => setSetupOpen(false)}
-                className="text-muted-foreground transition hover:text-foreground"
-                aria-label="Close"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
+              <span className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+                {MODES.find((m) => m.id === mode)?.hint}
+              </span>
             </div>
 
-            <div className="p-5">
-              <div className="mb-4 grid grid-cols-2 gap-2">
-                {(
-                  [
-                    { id: "pin" as const, label: "Map pin", hint: "Drop a pin" },
-                    { id: "country" as const, label: "Countries", hint: "Pick 1 of 4" },
-                  ]
-                ).map((m) => (
+            <div className="divide-y divide-border border-b border-border">
+              {MODES.map((m) => {
+                const active = mode === m.id;
+                return (
                   <button
                     key={m.id}
                     onClick={() => setMode(m.id)}
-                    aria-pressed={mode === m.id}
-                    className={`rounded-sm border px-3 py-2.5 text-left transition ${
-                      mode === m.id
-                        ? "border-primary bg-primary/10"
-                        : "border-border hover:border-foreground/25"
-                    }`}
+                    aria-pressed={active}
+                    className="group flex w-full items-start gap-4 py-4 text-left transition-colors"
                   >
                     <span
-                      className={`block text-sm font-medium ${
-                        mode === m.id ? "text-foreground" : "text-muted-foreground"
+                      className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full border transition-colors ${
+                        active
+                          ? "border-primary bg-primary"
+                          : "border-border group-hover:border-foreground/40"
                       }`}
-                    >
-                      {m.label}
-                    </span>
-                    <span className="mt-0.5 block text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-                      {m.hint}
+                    />
+                    <span className="min-w-0">
+                      <span
+                        className={`block font-display text-base font-medium transition-colors ${
+                          active ? "text-foreground" : "text-muted-foreground group-hover:text-foreground"
+                        }`}
+                      >
+                        {m.label}
+                      </span>
+                      <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">
+                        {m.blurb}
+                      </span>
                     </span>
                   </button>
-                ))}
-              </div>
+                );
+              })}
+            </div>
 
-              <div className="grid grid-cols-3 gap-2">
-                {[3, 5, 10].map((n) => (
-                  <button
-                    key={n}
-                    onClick={() => setDrops(n)}
-                    aria-pressed={drops === n}
-                    className={`h-11 rounded-sm border text-sm font-medium tabular-nums transition ${
-                      drops === n
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border text-muted-foreground hover:border-foreground/25 hover:text-foreground"
-                    }`}
-                  >
-                    {n}
-                  </button>
-                ))}
-              </div>
+            <div className="mt-8 flex items-baseline justify-between border-b border-border pb-3">
+              <span className="text-[10px] uppercase tracking-[0.26em] text-muted-foreground">
+                Drops
+              </span>
+              <span className="text-[10px] tabular-nums uppercase tracking-[0.18em] text-muted-foreground">
+                {(clamp(drops) * 5000).toLocaleString()} pts max
+              </span>
+            </div>
 
-              <div className="mt-3 flex h-11 items-center justify-between rounded-sm border border-border px-1.5">
+            <div className="flex items-stretch gap-2 pt-4">
+              {DROP_PRESETS.map((n) => (
+                <button
+                  key={n}
+                  onClick={() => setDrops(n)}
+                  aria-pressed={drops === n}
+                  className={`h-12 flex-1 rounded-md border font-display text-base font-medium tabular-nums transition-colors ${
+                    drops === n
+                      ? "border-foreground/25 bg-secondary text-foreground"
+                      : "border-border text-muted-foreground hover:border-foreground/25 hover:text-foreground"
+                  }`}
+                >
+                  {n}
+                </button>
+              ))}
+              <div className="flex h-12 items-center rounded-md border border-border px-1">
                 <button
                   onClick={() => setDrops((d) => clamp(d - 1))}
-                  className="h-8 w-8 rounded-sm text-muted-foreground transition hover:bg-secondary hover:text-foreground"
+                  className="h-9 w-9 rounded-sm text-lg leading-none text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
                   aria-label="Fewer drops"
                 >
                   −
@@ -460,31 +464,31 @@ function Home({
                   max={25}
                   value={drops}
                   onChange={(e) => setDrops(clamp(Number(e.target.value) || 1))}
-                  className="w-full bg-transparent text-center text-sm font-medium tabular-nums text-foreground outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+                  className="w-11 bg-transparent text-center font-display text-base font-medium tabular-nums text-foreground outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
                   aria-label="Custom number of drops"
                 />
                 <button
                   onClick={() => setDrops((d) => clamp(d + 1))}
-                  className="h-8 w-8 rounded-sm text-muted-foreground transition hover:bg-secondary hover:text-foreground"
+                  className="h-9 w-9 rounded-sm text-lg leading-none text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
                   aria-label="More drops"
                 >
                   +
                 </button>
               </div>
-
-              <button
-                onClick={() => onStart(clamp(drops), mode)}
-                className="mt-4 flex h-12 w-full items-center justify-between rounded-md bg-primary px-5 font-display text-[15px] font-semibold tracking-[0.03em] text-primary-foreground transition hover:brightness-105 active:scale-[0.99]"
-              >
-                Start
-                <span className="text-xs font-medium tabular-nums opacity-75">
-                  {(clamp(drops) * 5000).toLocaleString()} pts max
-                </span>
-              </button>
             </div>
+
+            <button
+              onClick={() => onStart(clamp(drops), mode)}
+              className="mt-6 flex h-16 w-full items-center justify-center gap-3 rounded-md bg-primary font-display text-xl font-semibold tracking-[0.02em] text-primary-foreground shadow-hud transition hover:brightness-105 active:scale-[0.995]"
+            >
+              Play
+              <ArrowRight className="h-5 w-5" />
+            </button>
+
+            {error ? <p className="mt-4 text-xs text-destructive">{error}</p> : null}
           </div>
         </div>
-      ) : null}
+      </div>
     </main>
   );
 }

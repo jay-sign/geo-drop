@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
-import { Loader2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Loader2, MoveUp } from "lucide-react";
 import type { PanoData, PanoLink } from "@/lib/streetview-types";
 
 type Props = {
@@ -55,7 +55,9 @@ function topZoom(pano: PanoData) {
  * the visible slice of the panorama is (fov / 360) of its width.
  */
 function zoomForView(pano: PanoData, viewportWidth: number, fov: number) {
-  const needed = viewportWidth * Math.min(window.devicePixelRatio || 1, 2) * (360 / fov);
+  // A little oversampling prevents the soft, smeared look that appears when the
+  // projected source and display resolutions are an exact match.
+  const needed = viewportWidth * Math.min(window.devicePixelRatio || 1, 2) * (360 / fov) * 1.18;
   const highest = topZoom(pano);
   for (let z = BASE_ZOOM; z <= highest; z++) {
     if (levelSize(pano, z)[0] >= needed) return z;
@@ -82,6 +84,9 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
   const [sharpening, setSharpening] = useState(false);
   const [displayedPanoId, setDisplayedPanoId] = useState("");
   const [navigationPending, setNavigationPending] = useState(false);
+  const [navigationNotice, setNavigationNotice] = useState<string | null>(null);
+  const [transitionFrame, setTransitionFrame] = useState<string | null>(null);
+  const transitionTimerRef = useRef<number | null>(null);
 
   linksRef.current = pano.links;
 
@@ -90,9 +95,10 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
     if (movingRef.current) return;
     movingRef.current = true;
     setNavigationPending(true);
-    // The heading is already absolute. Rotating to it after the click causes a
-    // second, surprising turn when the player was looking slightly across the road.
-    yawTargetRef.current = null;
+    // Commit the camera to the road the player selected. This is the key Street
+    // View behaviour: the selected arrow becomes the centre of the next view.
+    yawTargetRef.current = link.heading;
+    setNavigationNotice(null);
     knownRef.current.add(link.panoId);
     void onNavigate(link).then((loaded) => {
       if (!loaded) {
@@ -110,8 +116,9 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
     const mount = mountRef.current;
     if (!mount) return;
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2.5));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.setSize(mount.clientWidth, mount.clientHeight);
     rendererRef.current = renderer;
     mount.appendChild(renderer.domElement);
@@ -204,7 +211,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       setFov(next);
     };
     /** Nearest road aligned with an intended absolute heading. */
-    const linkToward = (heading: number, cone = 38) => {
+    const linkToward = (heading: number, cone = 42) => {
       let best: PanoLink | null = null;
       let bestDelta = cone;
       for (const link of linksRef.current) {
@@ -219,6 +226,14 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       }
       return best;
     };
+    const explainBlockedMove = () => {
+      setNavigationNotice(
+        linksRef.current.length === 0
+          ? "Street View coverage ends here"
+          : "No Street View path in that direction",
+      );
+      window.setTimeout(() => setNavigationNotice(null), 1800);
+    };
     const onDblClick = (e: MouseEvent) => {
       const rect = renderer.domElement.getBoundingClientRect();
       const normalizedX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
@@ -227,6 +242,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       const offset = Math.atan(normalizedX * Math.tan(hFov / 2)) * (180 / Math.PI);
       const link = linkToward((stateRef.current.yaw + offset + 360) % 360);
       if (link) moveRef.current(link);
+      else explainBlockedMove();
     };
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
@@ -234,6 +250,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") {
         const link = linkToward(stateRef.current.yaw);
         if (link) moveRef.current(link);
+        else explainBlockedMove();
       } else if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") {
         yawTargetRef.current = null;
         stateRef.current.yaw = (stateRef.current.yaw - 12 + 360) % 360;
@@ -293,6 +310,16 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
     const panoId = pano.panoId;
     const tile = pano.tileSize || 512;
 
+    // Freeze the last fully rendered frame over the WebGL surface while the next
+    // panorama is assembled. It crossfades away only after the preview is ready.
+    if (displayedPanoId && displayedPanoId !== panoId) {
+      try {
+        setTransitionFrame(rendererRef.current?.domElement.toDataURL("image/jpeg", 0.88) ?? null);
+      } catch {
+        setTransitionFrame(null);
+      }
+    }
+
     // Google's tiles are not north aligned; the image centre sits at centerHeading.
     // Shift the texture so a camera heading points at the matching image column.
     const offsetX = 0.5 - pano.centerHeading / 360;
@@ -308,6 +335,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
     }
     knownRef.current = new Set([panoId, ...pano.links.map((l) => l.panoId)]);
 
+    let fallbackCanvas: HTMLCanvasElement | null = null;
     const assemble = async (zoom: number) => {
       const [w, h] = levelSize(pano, zoom);
       const canvas = document.createElement("canvas");
@@ -315,8 +343,16 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       canvas.height = h;
       const ctx = canvas.getContext("2d");
       if (!ctx) return null;
-      ctx.fillStyle = "#0f1720";
-      ctx.fillRect(0, 0, w, h);
+      if (fallbackCanvas) {
+        // Missing/late high-resolution tiles retain the complete lower-resolution
+        // panorama instead of exposing black squares.
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(fallbackCanvas, 0, 0, w, h);
+      } else {
+        ctx.fillStyle = "#0f1720";
+        ctx.fillRect(0, 0, w, h);
+      }
       const cols = Math.ceil(w / tile);
       const rows = Math.ceil(h / tile);
       await Promise.all(
@@ -333,6 +369,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
         }),
       );
       if (cancelled) return null;
+      fallbackCanvas = canvas;
 
       const texture = new THREE.CanvasTexture(canvas);
       texture.colorSpace = THREE.SRGBColorSpace;
@@ -362,6 +399,8 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
         setDisplayedPanoId(panoId);
         movingRef.current = false;
         setNavigationPending(false);
+        if (transitionTimerRef.current !== null) window.clearTimeout(transitionTimerRef.current);
+        transitionTimerRef.current = window.setTimeout(() => setTransitionFrame(null), 320);
       }
       previous?.dispose();
     };
@@ -461,35 +500,52 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
   // they lead down, instead of drifting as you turn.
   const hFovRad = 2 * Math.atan(Math.tan((fov * Math.PI) / 360) * aspect);
   const halfPlane = Math.tan(hFovRad / 2);
-  const arrows = !navigationPending && displayedPanoId === pano.panoId ? pano.links
+  const projectedLinks = pano.links.map((link) => {
+    const delta = ((link.heading - yaw + 540) % 360) - 180;
+    return { link, delta };
+  });
+  const arrows = !navigationPending && displayedPanoId === pano.panoId ? projectedLinks
     .map((link) => {
-      const delta = ((link.heading - yaw + 540) % 360) - 180;
       return {
-        link,
-        delta,
-        x: Math.tan((delta * Math.PI) / 180) / halfPlane,
-        depth: Math.max(0, Math.min(1, (link.distanceMeters - 3) / 32)),
+        link: link.link,
+        delta: link.delta,
+        x: Math.tan((link.delta * Math.PI) / 180) / halfPlane,
+        depth: Math.max(0, Math.min(1, (link.link.distanceMeters - 3) / 32)),
       };
     })
-    .filter((a) => Math.abs(a.delta) < 62 && Math.abs(a.x) <= 0.94) : [];
+    .filter((a) => Math.abs(a.delta) < 78 && Math.abs(a.x) <= 0.92) : [];
+  const leftLink = projectedLinks
+    .filter(({ delta }) => delta < -45)
+    .sort((a, b) => Math.abs(a.delta) - Math.abs(b.delta))[0];
+  const rightLink = projectedLinks
+    .filter(({ delta }) => delta > 45)
+    .sort((a, b) => Math.abs(a.delta) - Math.abs(b.delta))[0];
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-surface-deep">
       <div ref={mountRef} className="h-full w-full" />
 
+      {transitionFrame ? (
+        <img
+          src={transitionFrame}
+          alt=""
+          className={`pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${displayedPanoId === pano.panoId ? "opacity-0" : "opacity-100"}`}
+        />
+      ) : null}
+
       {arrows.map(({ link, x, depth }) => (
         <button
           key={link.panoId}
           onClick={() => move(link)}
-          className="group absolute -translate-x-1/2 -translate-y-1/2 border-0 bg-transparent p-2 transition-transform hover:scale-110"
+          className="group absolute z-10 -translate-x-1/2 -translate-y-1/2 border-0 bg-transparent p-2 transition-transform hover:scale-110"
           style={{ left: `${50 + x * 50}%`, top: `${72 - depth * 9}%` }}
 
           title={link.street ?? "Move here"}
           aria-label={link.street ? `Move along ${link.street}` : "Move here"}
         >
-          <svg viewBox="0 0 64 40" className="h-10 w-16 overflow-visible drop-shadow-lg" aria-hidden="true">
-            <path d="M5 31 32 8l27 23-8 7-19-16-19 16z" className="fill-hud-foreground/95" />
-          </svg>
+          <span className="flex h-12 w-20 items-center justify-center rounded-[50%] border border-hud-foreground/70 bg-hud/35 shadow-hud backdrop-blur-[2px] transition group-hover:bg-hud/60">
+            <MoveUp className="h-8 w-8 stroke-[2.5] text-hud-foreground drop-shadow-lg" />
+          </span>
           {link.street ? (
             <span className="pointer-events-none absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap rounded bg-hud/80 px-2 py-0.5 text-[11px] text-hud-foreground opacity-0 backdrop-blur transition-opacity group-hover:opacity-100">
               {link.street}
@@ -497,6 +553,29 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
           ) : null}
         </button>
       ))}
+
+      {!navigationPending && displayedPanoId === pano.panoId && arrows.length === 0 && pano.links.length === 0 ? (
+        <div className="pointer-events-none absolute bottom-10 left-1/2 -translate-x-1/2 rounded-full border border-hud-border bg-hud/75 px-4 py-2 text-xs text-hud-foreground shadow-hud backdrop-blur-md">
+          Street View coverage ends here
+        </div>
+      ) : null}
+
+      {!navigationPending && displayedPanoId === pano.panoId && leftLink && !arrows.some(({ link }) => link.panoId === leftLink.link.panoId) ? (
+        <button onClick={() => { yawTargetRef.current = leftLink.link.heading; }} aria-label="Turn left to available road" className="absolute left-3 top-1/2 z-10 -translate-y-1/2 rounded-full border border-hud-border bg-hud/65 p-2 text-hud-foreground shadow-hud backdrop-blur-md transition hover:bg-hud/90">
+          <ChevronLeft className="h-6 w-6" />
+        </button>
+      ) : null}
+      {!navigationPending && displayedPanoId === pano.panoId && rightLink && !arrows.some(({ link }) => link.panoId === rightLink.link.panoId) ? (
+        <button onClick={() => { yawTargetRef.current = rightLink.link.heading; }} aria-label="Turn right to available road" className="absolute right-3 top-1/2 z-10 -translate-y-1/2 rounded-full border border-hud-border bg-hud/65 p-2 text-hud-foreground shadow-hud backdrop-blur-md transition hover:bg-hud/90">
+          <ChevronRight className="h-6 w-6" />
+        </button>
+      ) : null}
+
+      {navigationNotice ? (
+        <div className="pointer-events-none absolute bottom-10 left-1/2 z-20 -translate-x-1/2 rounded-full border border-hud-border bg-hud/85 px-4 py-2 text-xs text-hud-foreground shadow-hud backdrop-blur-md">
+          {navigationNotice}
+        </div>
+      ) : null}
 
 
 

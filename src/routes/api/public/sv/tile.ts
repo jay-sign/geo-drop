@@ -24,11 +24,12 @@ export const Route = createFileRoute("/api/public/sv/tile")({
         ) {
           return new Response("bad request", { status: 400 });
         }
-        const { body } = await fetchTile(panoId, x, y, zoom);
+        const { body, ok } = await fetchTile(panoId, x, y, zoom);
         return new Response(body, {
+          status: ok ? 200 : 404,
           headers: {
             "content-type": "image/jpeg",
-            "cache-control": "public, max-age=604800, immutable",
+            "cache-control": ok ? "public, max-age=604800, immutable" : "no-store",
           },
         });
       },

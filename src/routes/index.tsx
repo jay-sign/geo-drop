@@ -327,7 +327,7 @@ function Home({
 
 function ScoreBar({ score }: { score: number }) {
   return (
-    <div className="h-2 w-full overflow-hidden rounded-full bg-secondary">
+    <div className="h-1 w-full overflow-hidden rounded-full bg-secondary/70">
       <div
         className="h-full rounded-full bg-primary transition-all duration-700"
         style={{ width: `${(score / 5000) * 100}%` }}
@@ -346,8 +346,8 @@ function RoundResultOverlay({
   onNext: () => void;
 }) {
   return (
-    <div className="absolute inset-0 z-[900] flex items-center justify-center bg-surface-deep/85 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-3xl overflow-hidden rounded-2xl border border-border bg-card shadow-hud">
+    <div className="absolute inset-0 z-[900] flex items-center justify-center bg-surface-deep/85 p-4 backdrop-blur-md">
+      <div className="w-full max-w-3xl overflow-hidden rounded-2xl bg-card ring-1 ring-border">
         <div className="h-72 w-full sm:h-80">
           <ClientOnly fallback={<LoadingPane label="Loading map" />}>
             <Suspense fallback={<LoadingPane label="Loading map" />}>
@@ -358,16 +358,16 @@ function RoundResultOverlay({
         <div className="p-6">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">
+              <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
                 You were in {result.country}
               </p>
-              <p className="mt-1 font-display text-3xl font-bold">
+              <p className="mt-1.5 font-display text-3xl font-medium">
                 {result.score.toLocaleString()}{" "}
-                <span className="text-base font-medium text-muted-foreground">/ 5,000 pts</span>
+                <span className="text-sm font-normal text-muted-foreground">/ 5,000</span>
               </p>
             </div>
-            <p className="text-sm text-muted-foreground">
-              <MapPin className="mr-1 inline h-4 w-4 text-accent" />
+            <p className="text-xs text-muted-foreground">
+              <MapPin className="mr-1 inline h-3.5 w-3.5 text-accent" strokeWidth={1.75} />
               {formatDistance(result.distanceKm)} away
             </p>
           </div>
@@ -376,7 +376,7 @@ function RoundResultOverlay({
           </div>
           <button
             onClick={onNext}
-            className="mt-6 w-full rounded-lg bg-primary py-3 font-display font-bold text-primary-foreground shadow-glow transition hover:brightness-105"
+            className="mt-6 w-full rounded-full bg-primary py-3 font-display text-sm font-medium tracking-wide text-primary-foreground transition hover:brightness-105"
           >
             {isLast ? "See final results" : "Next round"}
           </button>
@@ -401,14 +401,14 @@ function Summary({
 }) {
   return (
     <main className="flex min-h-screen items-center justify-center px-6 py-12">
-      <div className="w-full max-w-xl rounded-2xl border border-border bg-card p-8 shadow-hud">
+      <div className="w-full max-w-lg rounded-2xl bg-card/70 p-8 ring-1 ring-border">
         <div className="text-center">
-          <Trophy className="mx-auto h-9 w-9 text-primary" />
-          <h1 className="mt-3 text-3xl font-bold">Game complete</h1>
-          <p className="mt-2 font-display text-5xl font-extrabold text-primary">
+          <Trophy className="mx-auto h-7 w-7 text-primary" strokeWidth={1.5} />
+          <h1 className="mt-3 text-2xl font-medium tracking-tight">Game complete</h1>
+          <p className="mt-3 font-display text-5xl font-semibold text-primary">
             {totalScore.toLocaleString()}
           </p>
-          <p className="text-sm text-muted-foreground">
+          <p className="mt-1 text-xs text-muted-foreground">
             of {(totalRounds * 5000).toLocaleString()} possible points
           </p>
         </div>
@@ -416,15 +416,13 @@ function Summary({
         <ul className="mt-8 space-y-4">
           {results.map((r, i) => (
             <li key={i}>
-              <div className="mb-1.5 flex items-baseline justify-between text-sm">
+              <div className="mb-1.5 flex items-baseline justify-between text-xs">
                 <span className="font-medium">
                   Round {i + 1} · <span className="text-muted-foreground">{r.country}</span>
                 </span>
                 <span className="text-muted-foreground">
                   {formatDistance(r.distanceKm)} ·{" "}
-                  <span className="font-semibold text-foreground">
-                    {r.score.toLocaleString()}
-                  </span>
+                  <span className="font-medium text-foreground">{r.score.toLocaleString()}</span>
                 </span>
               </div>
               <ScoreBar score={r.score} />
@@ -432,21 +430,23 @@ function Summary({
           ))}
         </ul>
 
-        <div className="mt-8 flex gap-3">
+        <div className="mt-8 flex gap-2">
           <button
             onClick={onReplay}
-            className="flex-1 rounded-lg bg-primary py-3 font-display font-bold text-primary-foreground shadow-glow transition hover:brightness-105"
+            className="flex-1 rounded-full bg-primary py-3 font-display text-sm font-medium tracking-wide text-primary-foreground transition hover:brightness-105"
           >
             Play again
           </button>
           <button
             onClick={onHome}
-            className="flex-1 rounded-lg border border-border bg-secondary py-3 font-display font-bold text-secondary-foreground transition hover:bg-muted"
+            className="flex-1 rounded-full bg-secondary py-3 font-display text-sm font-medium tracking-wide text-secondary-foreground transition hover:bg-muted"
           >
             Home
           </button>
         </div>
       </div>
     </main>
+  );
+}
   );
 }

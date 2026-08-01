@@ -47,6 +47,8 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
   const mountRef = useRef<HTMLDivElement>(null);
   const stateRef = useRef({ yaw: 0, pitch: 0, fov: 75 });
   const materialRef = useRef<THREE.MeshBasicMaterial | null>(null);
+  const knownRef = useRef<Set<string>>(new Set());
+
   const [yaw, setYaw] = useState(0);
   const [fov, setFov] = useState(75);
   const [firstLoad, setFirstLoad] = useState(true);

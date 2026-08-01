@@ -174,6 +174,15 @@ function Game() {
         </ClientOnly>
       ) : null}
 
+      <button
+        onClick={() => setPhase("home")}
+        className="absolute left-5 top-5 z-[600] inline-flex items-center gap-1.5 rounded-full border border-hud-border bg-hud/55 px-3 py-1.5 text-[11px] text-hud-foreground backdrop-blur-xl transition hover:bg-hud/80"
+        aria-label="Exit game"
+      >
+        <X className="h-3.5 w-3.5" />
+        Exit
+      </button>
+
       <header className="pointer-events-none absolute left-1/2 top-5 flex -translate-x-1/2 items-stretch gap-px overflow-hidden rounded-full border border-hud-border bg-hud/55 backdrop-blur-xl">
         <div className="px-4 py-1.5 text-center">
           <div className="text-[9px] uppercase tracking-[0.22em] text-muted-foreground">Round</div>
@@ -190,6 +199,7 @@ function Game() {
           </div>
         </div>
       </header>
+
 
 
       {phase === "playing" ? (

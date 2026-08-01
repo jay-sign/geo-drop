@@ -10,33 +10,53 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiPublicSvPanoRouteImport } from './routes/api/public/sv/pano'
+import { Route as ApiPublicSvTileRouteImport } from './routes/api/public/sv/tile'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicSvPanoRoute = ApiPublicSvPanoRouteImport.update({
+  id: '/api/public/sv/pano',
+  path: '/api/public/sv/pano',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicSvTileRoute = ApiPublicSvTileRouteImport.update({
+  id: '/api/public/sv/tile',
+  path: '/api/public/sv/tile',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/api/public/sv/pano': typeof ApiPublicSvPanoRoute
+  '/api/public/sv/tile': typeof ApiPublicSvTileRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/api/public/sv/pano': typeof ApiPublicSvPanoRoute
+  '/api/public/sv/tile': typeof ApiPublicSvTileRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/api/public/sv/pano': typeof ApiPublicSvPanoRoute
+  '/api/public/sv/tile': typeof ApiPublicSvTileRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/api/public/sv/pano' | '/api/public/sv/tile'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/api/public/sv/pano' | '/api/public/sv/tile'
+  id: '__root__' | '/' | '/api/public/sv/pano' | '/api/public/sv/tile'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ApiPublicSvPanoRoute: typeof ApiPublicSvPanoRoute
+  ApiPublicSvTileRoute: typeof ApiPublicSvTileRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,22 +68,28 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/sv/pano': {
+      id: '/api/public/sv/pano'
+      path: '/api/public/sv/pano'
+      fullPath: '/api/public/sv/pano'
+      preLoaderRoute: typeof ApiPublicSvPanoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/sv/tile': {
+      id: '/api/public/sv/tile'
+      path: '/api/public/sv/tile'
+      fullPath: '/api/public/sv/tile'
+      preLoaderRoute: typeof ApiPublicSvTileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ApiPublicSvPanoRoute: ApiPublicSvPanoRoute,
+  ApiPublicSvTileRoute: ApiPublicSvTileRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

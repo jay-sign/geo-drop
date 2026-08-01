@@ -32,10 +32,14 @@ export const Route = createFileRoute("/")({
 });
 
 type Phase = "home" | "loading" | "playing" | "round-result" | "summary";
+type GameMode = "pin" | "country";
 type RoundResult = {
+  mode: GameMode;
   actual: { lat: number; lng: number };
-  guess: { lat: number; lng: number };
-  distanceKm: number;
+  guess?: { lat: number; lng: number };
+  distanceKm?: number;
+  pickedCountry?: string;
+  correct?: boolean;
   score: number;
   country: string;
 };

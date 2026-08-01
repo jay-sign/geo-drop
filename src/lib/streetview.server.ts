@@ -91,6 +91,12 @@ export async function getPanoMetadata(panoId: string): Promise<PanoData | null> 
   }
   const tileSize = typeof pyramid?.[4]?.[0] === "number" ? pyramid[4][0] : 512;
 
+  // Google's tile sets are not north-aligned: the horizontal centre of the image
+  // sits at this compass heading (the JS API exposes it as tiles.centerHeading).
+  const rawHeading = node?.[5]?.[0]?.[1]?.[2]?.[0];
+  const centerHeading =
+    typeof rawHeading === "number" ? ((rawHeading % 360) + 360) % 360 : 180;
+
   return {
     panoId,
     lat,
@@ -98,6 +104,7 @@ export async function getPanoMetadata(panoId: string): Promise<PanoData | null> 
     ...(typeof country === "string" ? { country } : {}),
     tileSize,
     zoomSizes,
+    centerHeading,
     links: dedupeLinks(node?.[5]?.[0]?.[3]?.[0], panoId),
   };
 }

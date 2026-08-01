@@ -386,7 +386,7 @@ function Home({
           >
             <div className="flex items-center justify-between border-b border-border px-5 py-3.5">
               <span className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground">
-                How many drops?
+                Game setup
               </span>
               <button
                 onClick={() => setSetupOpen(false)}

@@ -413,7 +413,7 @@ function RoundResultOverlay({
           <div className="grid grid-cols-2 divide-x divide-border">
             <div className="p-5 sm:p-6">
               <p className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
-                Score this round
+                Score this drop
               </p>
               <p className="mt-2 font-display text-3xl font-medium tabular-nums leading-none">
                 {result.score.toLocaleString()}
@@ -439,7 +439,7 @@ function RoundResultOverlay({
               onClick={onNext}
               className="rounded-sm bg-primary px-6 py-2.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-primary-foreground transition hover:brightness-105"
             >
-              {isLast ? "Final results" : "Next round"}
+              {isLast ? "Final results" : "Next drop"}
             </button>
           </div>
         </div>
@@ -471,7 +471,7 @@ function Summary({
             <span className="text-[10px] uppercase tracking-[0.28em]">Game complete</span>
           </span>
           <span className="text-[10px] uppercase tracking-[0.22em]">
-            {totalRounds} rounds
+            {totalRounds} drops
           </span>
         </div>
 

@@ -5,7 +5,7 @@ import type { PanoData, PanoLink } from "@/lib/streetview-types";
 
 type Props = {
   pano: PanoData;
-  onNavigate: (link: PanoLink) => void;
+  onNavigate: (link: PanoLink) => Promise<boolean>;
 };
 
 /** Lowest level we ever show — appears almost instantly. */
@@ -80,16 +80,26 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
   const [aspect, setAspect] = useState(16 / 9);
   const [firstLoad, setFirstLoad] = useState(true);
   const [sharpening, setSharpening] = useState(false);
+  const [displayedPanoId, setDisplayedPanoId] = useState("");
+  const [navigationPending, setNavigationPending] = useState(false);
 
   linksRef.current = pano.links;
 
-  /** Step to a neighbour and turn to face the way we travelled, like Street View. */
+  /** Step to a neighbour without changing the player's view direction. */
   const move = (link: PanoLink) => {
     if (movingRef.current) return;
     movingRef.current = true;
-    yawTargetRef.current = ((link.heading % 360) + 360) % 360;
+    setNavigationPending(true);
+    // The heading is already absolute. Rotating to it after the click causes a
+    // second, surprising turn when the player was looking slightly across the road.
+    yawTargetRef.current = null;
     knownRef.current.add(link.panoId);
-    onNavigate(link);
+    void onNavigate(link).then((loaded) => {
+      if (!loaded) {
+        movingRef.current = false;
+        setNavigationPending(false);
+      }
+    });
   };
   moveRef.current = move;
 
@@ -193,28 +203,36 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       stateRef.current.fov = next;
       setFov(next);
     };
-    /** Nearest road within a forward cone — used by double click and the keyboard. */
-    const forwardLink = (cone = 55) => {
+    /** Nearest road aligned with an intended absolute heading. */
+    const linkToward = (heading: number, cone = 38) => {
       let best: PanoLink | null = null;
       let bestDelta = cone;
       for (const link of linksRef.current) {
-        const delta = Math.abs(((link.heading - stateRef.current.yaw + 540) % 360) - 180);
-        if (delta < bestDelta) {
+        const delta = Math.abs(((link.heading - heading + 540) % 360) - 180);
+        if (
+          delta < bestDelta ||
+          (delta === bestDelta && best !== null && link.distanceMeters < best.distanceMeters)
+        ) {
           bestDelta = delta;
           best = link;
         }
       }
       return best;
     };
-    const onDblClick = () => {
-      const link = forwardLink(70);
+    const onDblClick = (e: MouseEvent) => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      const normalizedX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      const vFov = (stateRef.current.fov * Math.PI) / 180;
+      const hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
+      const offset = Math.atan(normalizedX * Math.tan(hFov / 2)) * (180 / Math.PI);
+      const link = linkToward((stateRef.current.yaw + offset + 360) % 360);
       if (link) moveRef.current(link);
     };
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA") return;
       if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") {
-        const link = forwardLink(70);
+        const link = linkToward(stateRef.current.yaw);
         if (link) moveRef.current(link);
       } else if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") {
         yawTargetRef.current = null;
@@ -273,7 +291,6 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
   useEffect(() => {
     let cancelled = false;
     const panoId = pano.panoId;
-    movingRef.current = false;
     const tile = pano.tileSize || 512;
 
     // Google's tiles are not north aligned; the image centre sits at centerHeading.
@@ -341,6 +358,11 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       material.color.set(0xffffff);
       material.needsUpdate = true;
       loadedRef.current = { panoId, zoom };
+      if (zoom === BASE_ZOOM) {
+        setDisplayedPanoId(panoId);
+        movingRef.current = false;
+        setNavigationPending(false);
+      }
       previous?.dispose();
     };
 
@@ -439,7 +461,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
   // they lead down, instead of drifting as you turn.
   const hFovRad = 2 * Math.atan(Math.tan((fov * Math.PI) / 360) * aspect);
   const halfPlane = Math.tan(hFovRad / 2);
-  const arrows = pano.links
+  const arrows = !navigationPending && displayedPanoId === pano.panoId ? pano.links
     .map((link) => {
       const delta = ((link.heading - yaw + 540) % 360) - 180;
       return {
@@ -449,7 +471,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
         depth: Math.max(0, Math.min(1, (link.distanceMeters - 3) / 32)),
       };
     })
-    .filter((a) => Math.abs(a.delta) < 62 && Math.abs(a.x) <= 0.94);
+    .filter((a) => Math.abs(a.delta) < 62 && Math.abs(a.x) <= 0.94) : [];
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-surface-deep">

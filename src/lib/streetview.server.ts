@@ -81,14 +81,17 @@ function navigationLinks(
     // Sub-metre entries are alternate captures at effectively the same position.
     if (distance < 1) continue;
     const street = entry?.[3]?.[2]?.[0]?.[0];
+    const geographicHeading = bearingBetween(currentLat, currentLng, lat, lng);
+    const validatedHeading =
+      typeof officialHeading === "number" &&
+      angleDistance(officialHeading, geographicHeading) <= 35
+        ? ((officialHeading % 360) + 360) % 360
+        : geographicHeading;
     candidates.push({
       panoId,
       lat,
       lng,
-      heading:
-        typeof officialHeading === "number"
-          ? ((officialHeading % 360) + 360) % 360
-          : bearingBetween(currentLat, currentLng, lat, lng),
+      heading: validatedHeading,
       distanceMeters: distance,
       ...(typeof street === "string" ? { street } : {}),
     });
@@ -96,9 +99,17 @@ function navigationLinks(
 
   candidates.sort((a, b) => a.distanceMeters - b.distanceMeters);
   if (officialLinks.length) {
-    return candidates
+    const nearest = candidates[0]?.distanceMeters;
+    if (nearest === undefined) return [];
+    // Official graphs occasionally include teleport-like UGC/trekker links. Keep
+    // Google's arrows, but only within a local step envelope around the nearest edge.
+    const maximumStep = Math.min(250, Math.max(60, nearest * 3));
+    const local = candidates.filter((candidate) => candidate.distanceMeters <= maximumStep);
+    return (local.length ? local : candidates.slice(0, 1))
       .filter((candidate, index) =>
-        candidates.findIndex((other) => other.panoId === candidate.panoId) === index,
+        (local.length ? local : candidates).findIndex(
+          (other) => other.panoId === candidate.panoId,
+        ) === index,
       )
       .sort((a, b) => a.heading - b.heading);
   }
@@ -165,8 +176,10 @@ export async function getPanoMetadata(panoId: string): Promise<PanoData | null> 
   // Google's tile sets are not north-aligned: the horizontal centre of the image
   // sits at this compass heading (the JS API exposes it as tiles.centerHeading).
   const rawHeading = node?.[5]?.[0]?.[1]?.[2]?.[0];
-  const centerHeading =
-    typeof rawHeading === "number" ? ((rawHeading % 360) + 360) % 360 : 180;
+  // Without this value the imagery cannot be aligned to geographic headings;
+  // guessing would put the visible road and navigation arrows in opposite directions.
+  if (typeof rawHeading !== "number" || !Number.isFinite(rawHeading)) return null;
+  const centerHeading = ((rawHeading % 360) + 360) % 360;
 
   return {
     panoId,

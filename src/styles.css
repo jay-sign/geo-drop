@@ -45,8 +45,9 @@
   --color-hud-border: var(--hud-border);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
-  --shadow-hud: 0 20px 45px -20px oklch(0 0 0 / 0.75);
-  --shadow-glow: 0 0 40px -8px var(--primary);
+  --shadow-hud: 0 1px 0 0 oklch(1 0 0 / 0.05) inset, 0 12px 30px -18px oklch(0 0 0 / 0.8);
+  --shadow-soft: 0 8px 24px -16px oklch(0 0 0 / 0.7);
+  --shadow-glow: 0 8px 24px -14px oklch(0 0 0 / 0.6);
 }
 
 :root {

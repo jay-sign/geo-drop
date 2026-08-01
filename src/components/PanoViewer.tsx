@@ -1,25 +1,28 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { Compass, Loader2, RotateCcw } from "lucide-react";
-import type { PanoLink } from "@/lib/streetview-types";
+import type { PanoData, PanoLink } from "@/lib/streetview-types";
 
 type Props = {
-  panoId: string;
-  links: PanoLink[];
+  pano: PanoData;
   onNavigate: (link: PanoLink) => void;
 };
 
-const ZOOM = 3;
-const TILE = 512;
+const BASE_ZOOM = 1;
+const FULL_ZOOM = 3;
 
 const imageCache = new Map<string, HTMLImageElement>();
-const CACHE_LIMIT = 800;
+const CACHE_LIMIT = 400;
 
-function loadTile(panoId: string, x: number, y: number): Promise<HTMLImageElement | null> {
-  const key = `${panoId}:${ZOOM}:${x}:${y}`;
+function tileUrl(panoId: string, zoom: number, x: number, y: number) {
+  return `/api/public/sv/tile?panoId=${encodeURIComponent(panoId)}&x=${x}&y=${y}&zoom=${zoom}`;
+}
+
+function loadTile(panoId: string, zoom: number, x: number, y: number) {
+  const key = `${panoId}:${zoom}:${x}:${y}`;
   const cached = imageCache.get(key);
   if (cached) return Promise.resolve(cached);
-  return new Promise((resolve) => {
+  return new Promise<HTMLImageElement | null>((resolve) => {
     const img = new Image();
     img.crossOrigin = "anonymous";
     img.onload = () => {
@@ -31,18 +34,26 @@ function loadTile(panoId: string, x: number, y: number): Promise<HTMLImageElemen
       resolve(img);
     };
     img.onerror = () => resolve(null);
-    img.src = `/api/public/sv/tile?panoId=${encodeURIComponent(panoId)}&x=${x}&y=${y}&zoom=${ZOOM}`;
+    img.src = tileUrl(panoId, zoom, x, y);
   });
 }
 
-export default function PanoViewer({ panoId, links, onNavigate }: Props) {
+function levelSize(pano: PanoData, zoom: number): [number, number] {
+  const clamped = Math.min(zoom, pano.zoomSizes.length - 1);
+  return pano.zoomSizes[clamped] ?? [3328, 1664];
+}
+
+export default function PanoViewer({ pano, onNavigate }: Props) {
   const mountRef = useRef<HTMLDivElement>(null);
   const stateRef = useRef({ yaw: 0, pitch: 0, fov: 75 });
+  const materialRef = useRef<THREE.MeshBasicMaterial | null>(null);
   const [yaw, setYaw] = useState(0);
   const [fov, setFov] = useState(75);
-  const [loading, setLoading] = useState(true);
+  const [firstLoad, setFirstLoad] = useState(true);
+  const [sharpening, setSharpening] = useState(false);
 
-  // three.js scene lifecycle
+  // Scene lives for the whole session: moving between panoramas only swaps the texture,
+  // so the player never sees a black screen.
   useEffect(() => {
     const mount = mountRef.current;
     if (!mount) return;
@@ -55,24 +66,18 @@ export default function PanoViewer({ panoId, links, onNavigate }: Props) {
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(75, mount.clientWidth / mount.clientHeight, 1, 1100);
 
-    const canvas = document.createElement("canvas");
-    canvas.width = TILE * 2 ** ZOOM;
-    canvas.height = TILE * 2 ** (ZOOM - 1);
-    const ctx = canvas.getContext("2d")!;
-    ctx.fillStyle = "#111827";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    const geometry = new THREE.SphereGeometry(500, 64, 40);
-    const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide }));
+    const material = new THREE.MeshBasicMaterial({
+      color: 0x0f1720,
+      side: THREE.DoubleSide,
+    });
+    materialRef.current = material;
+    const geometry = new THREE.SphereGeometry(500, 96, 64);
+    const mesh = new THREE.Mesh(geometry, material);
     mesh.scale.set(-1, 1, 1);
     mesh.rotation.y = Math.PI / 2;
     scene.add(mesh);
 
-    let disposed = false;
     let frame = 0;
-
     const render = () => {
       const { yaw: y, pitch: p, fov: f } = stateRef.current;
       camera.fov = f;
@@ -89,27 +94,6 @@ export default function PanoViewer({ panoId, links, onNavigate }: Props) {
     };
     render();
 
-    // Load tiles for this panorama
-    setLoading(true);
-    const cols = 2 ** ZOOM;
-    const rows = 2 ** (ZOOM - 1);
-    const jobs: Promise<void>[] = [];
-    for (let x = 0; x < cols; x++) {
-      for (let y = 0; y < rows; y++) {
-        jobs.push(
-          loadTile(panoId, x, y).then((img) => {
-            if (disposed || !img) return;
-            ctx.drawImage(img, x * TILE, y * TILE, TILE, TILE);
-            texture.needsUpdate = true;
-          }),
-        );
-      }
-    }
-    Promise.all(jobs).then(() => {
-      if (!disposed) setLoading(false);
-    });
-
-    // Interaction
     let dragging = false;
     let lastX = 0;
     let lastY = 0;
@@ -161,7 +145,6 @@ export default function PanoViewer({ panoId, links, onNavigate }: Props) {
     ro.observe(mount);
 
     return () => {
-      disposed = true;
       cancelAnimationFrame(frame);
       ro.disconnect();
       el.removeEventListener("pointerdown", onDown);
@@ -169,18 +152,91 @@ export default function PanoViewer({ panoId, links, onNavigate }: Props) {
       el.removeEventListener("pointerup", onUp);
       el.removeEventListener("pointercancel", onUp);
       el.removeEventListener("wheel", onWheel);
+      material.map?.dispose();
+      material.dispose();
       geometry.dispose();
-      texture.dispose();
       renderer.dispose();
       el.remove();
     };
-  }, [panoId]);
+  }, []);
 
-  const arrows = links
-    .map((link) => {
-      let delta = ((link.heading - yaw + 540) % 360) - 180;
-      return { link, delta };
-    })
+  // Texture pipeline: low-res base first (swapped in the instant it's ready), then
+  // full-res tiles painted into the same canvas, then neighbours prefetched.
+  useEffect(() => {
+    let cancelled = false;
+    const panoId = pano.panoId;
+    const tile = pano.tileSize || 512;
+    const [fullW, fullH] = levelSize(pano, FULL_ZOOM);
+    const [baseW, baseH] = levelSize(pano, BASE_ZOOM);
+
+    const canvas = document.createElement("canvas");
+    canvas.width = fullW;
+    canvas.height = fullH;
+    const ctx = canvas.getContext("2d")!;
+    ctx.fillStyle = "#0f1720";
+    ctx.fillRect(0, 0, fullW, fullH);
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.minFilter = THREE.LinearFilter;
+    texture.generateMipmaps = false;
+
+    const paint = async (zoom: number, w: number, h: number) => {
+      const cols = Math.ceil(w / tile);
+      const rows = Math.ceil(h / tile);
+      const sx = fullW / w;
+      const sy = fullH / h;
+      await Promise.all(
+        Array.from({ length: cols * rows }, (_, i) => {
+          const x = i % cols;
+          const y = Math.floor(i / cols);
+          return loadTile(panoId, zoom, x, y).then((img) => {
+            if (cancelled || !img) return;
+            // Edge tiles are padded by Google; only copy the real pixels.
+            const sw = Math.min(tile, w - x * tile);
+            const sh = Math.min(tile, h - y * tile);
+            ctx.drawImage(img, 0, 0, sw, sh, x * tile * sx, y * tile * sy, sw * sx, sh * sy);
+            texture.needsUpdate = true;
+          });
+        }),
+      );
+    };
+
+    setSharpening(true);
+    void (async () => {
+      await paint(BASE_ZOOM, baseW, baseH);
+      if (cancelled) return;
+      const material = materialRef.current;
+      if (material) {
+        const previous = material.map;
+        material.map = texture;
+        material.color.set(0xffffff);
+        material.needsUpdate = true;
+        previous?.dispose();
+      }
+      setFirstLoad(false);
+
+      await paint(FULL_ZOOM, fullW, fullH);
+      if (cancelled) return;
+      setSharpening(false);
+
+      // Warm the browser cache with each neighbour's low-res tiles so stepping
+      // forward shows a complete view immediately.
+      const [nw, nh] = levelSize(pano, BASE_ZOOM);
+      for (const link of pano.links.slice(0, 4)) {
+        for (let x = 0; x < Math.ceil(nw / tile); x++) {
+          for (let y = 0; y < Math.ceil(nh / tile); y++) void loadTile(link.panoId, BASE_ZOOM, x, y);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [pano]);
+
+  const arrows = pano.links
+    .map((link) => ({ link, delta: ((link.heading - yaw + 540) % 360) - 180 }))
     .filter((a) => Math.abs(a.delta) < fov * 0.62);
 
   return (
@@ -216,7 +272,13 @@ export default function PanoViewer({ panoId, links, onNavigate }: Props) {
         <RotateCcw className="h-3.5 w-3.5" /> Drag to look · scroll to zoom · click arrows to move
       </div>
 
-      {loading ? (
+      {sharpening && !firstLoad ? (
+        <div className="pointer-events-none absolute right-4 top-4 flex items-center gap-2 rounded-full border border-hud-border bg-hud/60 px-3 py-1.5 text-[11px] text-hud-foreground backdrop-blur-md">
+          <Loader2 className="h-3.5 w-3.5 animate-spin" /> Sharpening
+        </div>
+      ) : null}
+
+      {firstLoad ? (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-surface-deep/60 backdrop-blur-sm">
           <div className="flex items-center gap-3 text-sm text-hud-foreground">
             <Loader2 className="h-5 w-5 animate-spin" /> Loading panorama…

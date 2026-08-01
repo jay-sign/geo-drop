@@ -243,7 +243,7 @@ function Game() {
             <button
               onClick={submitGuess}
               disabled={!guess}
-              className="w-full rounded-sm bg-primary py-2.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-primary-foreground transition-colors hover:brightness-105 disabled:cursor-not-allowed disabled:bg-transparent disabled:text-muted-foreground/70"
+              className="h-11 w-full rounded-md bg-primary font-display text-sm font-semibold tracking-[0.03em] text-primary-foreground transition-colors hover:brightness-105 disabled:cursor-not-allowed disabled:bg-transparent disabled:font-medium disabled:text-muted-foreground/80"
             >
               {guess ? "Lock in guess" : "Place a pin on the map"}
             </button>

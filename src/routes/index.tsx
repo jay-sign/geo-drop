@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ClientOnly } from "@tanstack/react-router";
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { Globe2, MapPin, Maximize2, Minimize2, Trophy } from "lucide-react";
-import { LoadingSurface, Spinner } from "@/components/Loader";
+import { LoadingSurface } from "@/components/Loader";
 import { formatDistance, haversineKm, scoreForDistance } from "@/lib/geo";
 import { pickRandomLocations, type GameLocation } from "@/lib/locations";
 import type { PanoData, PanoLink } from "@/lib/streetview-types";

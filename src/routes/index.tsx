@@ -168,8 +168,9 @@ function Game() {
   return (
     <main className="relative h-screen w-screen overflow-hidden bg-surface-deep">
       {pano ? (
-        <ClientOnly fallback={<LoadingPane />}>
-          <Suspense fallback={<LoadingPane />}>
+        <ClientOnly fallback={<ViewLoader />}>
+          <Suspense fallback={<ViewLoader />}>
+
             <PanoViewer pano={pano} onNavigate={navigate} />
           </Suspense>
         </ClientOnly>

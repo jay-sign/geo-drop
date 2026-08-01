@@ -103,16 +103,24 @@ export default function WorldMap({ mode, guess, actual, onPick }: Props) {
     const layer = layerRef.current;
     if (!map || !layer) return;
     layer.clearLayers();
-    if (guess) L.marker([guess.lat, guess.lng], { icon: pin("#f5d90a", "Your guess") }).addTo(layer);
-    if (actual) L.marker([actual.lat, actual.lng], { icon: pin("#3ddc97", "Actual") }).addTo(layer);
+    if (guess)
+      L.marker([guess.lat, guess.lng], {
+        icon: pin("#f5d90a", "Your guess", mode === "guess"),
+      }).addTo(layer);
+    if (actual)
+      L.marker([actual.lat, actual.lng], { icon: pin("#3ddc97", "Actual", false) }).addTo(layer);
     if (mode === "result" && guess && actual) {
-      L.polyline(
-        [
-          [guess.lat, guess.lng],
-          [actual.lat, actual.lng],
-        ],
-        { color: "#f5d90a", weight: 2, dashArray: "6 8" },
-      ).addTo(layer);
+      const path: [number, number][] = [
+        [guess.lat, guess.lng],
+        [actual.lat, actual.lng],
+      ];
+      L.polyline(path, { color: "#0b1220", weight: 5, opacity: 0.35 }).addTo(layer);
+      L.polyline(path, {
+        color: "#f5d90a",
+        weight: 2.5,
+        dashArray: "7 9",
+        lineCap: "round",
+      }).addTo(layer);
       map.whenReady(() => {
         map.invalidateSize({ animate: false });
         map.fitBounds(
@@ -126,7 +134,10 @@ export default function WorldMap({ mode, guess, actual, onPick }: Props) {
   return (
     <div
       ref={el}
-      className="h-full w-full [&_.leaflet-container]:bg-[#a8d4e6] [&_.leaflet-tile]:saturate-[1.15] [&_.leaflet-tile]:contrast-[1.03]"
-    />
+      className="h-full w-full [&_.leaflet-container]:bg-[#a3ccdd] [&_.leaflet-tile]:saturate-[1.2] [&_.leaflet-tile]:contrast-[1.05] [&_.leaflet-tile]:brightness-[1.02]"
+    >
+      <style>{`@keyframes wm-pulse{0%{transform:scale(.6);opacity:.5}70%{transform:scale(2.6);opacity:0}100%{opacity:0}}`}</style>
+    </div>
   );
+
 }

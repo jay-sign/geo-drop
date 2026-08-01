@@ -77,14 +77,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Atlas Drop — Street View Geography Game" },
+      { title: "Geo Drop — Guess Where in the World You Are" },
       {
         name: "description",
         content:
-          "Get dropped into a random street somewhere on Earth, look around in 360°, and guess where you are.",
+          "A 360° street-level geography game: explore a random panorama, drop your pin, and score up to 5,000 points per round.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      { property: "og:title", content: "Geo Drop — Guess Where in the World You Are" },
+      { name: "twitter:title", content: "Geo Drop — Guess Where in the World You Are" },
+      { property: "og:description", content: "A 360° street-level geography game: explore a random panorama, drop your pin, and score up to 5,000 points per round." },
+      { name: "twitter:description", content: "A 360° street-level geography game: explore a random panorama, drop your pin, and score up to 5,000 points per round." },
+      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/e9fbbb37-feb2-4ef6-9176-0dde1a77f41c" },
+      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/e9fbbb37-feb2-4ef6-9176-0dde1a77f41c" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },

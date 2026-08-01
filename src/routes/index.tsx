@@ -18,16 +18,16 @@ const WorldMap = lazy(() => import("@/components/WorldMap"));
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Atlas Drop — Guess Where in the World You Are" },
+      { title: "Geo Drop — Guess Where in the World You Are" },
       {
         name: "description",
         content:
           "A 360° street-level geography game: explore a random panorama, drop your pin, and score up to 5,000 points per round.",
       },
-      { property: "og:title", content: "Atlas Drop — Street View Geography Game" },
+      { property: "og:title", content: "Geo Drop — Guess Where in the World You Are" },
       {
         property: "og:description",
-        content: "Explore a random street in 360°, guess the location, and beat your best score.",
+        content: "A 360° street-level geography game: explore a random panorama, drop your pin, and score up to 5,000 points per round.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

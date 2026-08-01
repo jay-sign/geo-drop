@@ -285,15 +285,8 @@ function Home({
           Dropped on a random street on Earth. Look around, walk the road, drop a pin.
         </p>
 
-        {loading ? (
-          <div className="mt-14 flex items-center gap-3 border-t border-border pt-6">
-            <Loader2 className="h-4 w-4 animate-spin text-primary" />
-            <p className="text-sm text-muted-foreground">
-              {roundLabel ? `${roundLabel} — finding a street…` : "Finding a street…"}
-            </p>
-          </div>
-        ) : (
-          <>
+        <>
+
             <div className="mt-14 border-t border-border pt-5">
               <p className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground">
                 Game length

@@ -247,13 +247,8 @@ function Game() {
   );
 }
 
-function LoadingPane({ label }: { label: string }) {
-  return (
-    <div className="flex h-full w-full items-center justify-center bg-surface-deep text-sm text-muted-foreground">
-      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-      {label}…
-    </div>
-  );
+function LoadingPane() {
+  return <LoadingSurface />;
 }
 
 function Home({

@@ -693,11 +693,6 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
         </div>
       ) : null}
 
-      {sharpening && !firstLoad ? (
-        <div className="pointer-events-none absolute right-5 top-6 z-20">
-          <Spinner size={14} />
-        </div>
-      ) : null}
 
       {firstLoad ? (
         <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-surface-deep">

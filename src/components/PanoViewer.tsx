@@ -151,14 +151,15 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
 
     const material = new THREE.MeshBasicMaterial({
       color: 0x0f1720,
-      side: THREE.BackSide,
+      side: THREE.DoubleSide,
     });
     materialRef.current = material;
     // Dense sphere: equirectangular content stays straight instead of faceting.
     const geometry = new THREE.SphereGeometry(500, 160, 96);
     const mesh = new THREE.Mesh(geometry, material);
-    // Render the sphere's inner faces directly. Mirroring its geometry changes
-    // winding and can expose a second, differently filtered face at the UV seam.
+    // Flip on X so the equirectangular image is unmirrored from inside the sphere.
+    // Double-sided rendering is required because the negative scale reverses winding.
+    mesh.scale.set(-1, 1, 1);
     meshRef.current = mesh;
     scene.add(mesh);
 
@@ -368,7 +369,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
     // of offsetting a repeating texture: texture offsets move Google's natural stitch
     // through the UV mesh and mipmap each side independently, producing a visible cut.
     const mesh = meshRef.current;
-    if (mesh) mesh.rotation.y = ((90 - pano.centerHeading) * Math.PI) / 180;
+    if (mesh) mesh.rotation.y = (pano.centerHeading * Math.PI) / 180;
 
     if (!knownRef.current.has(panoId)) {
       // Fresh drop: face the nearest official road edge. centerHeading aligns the

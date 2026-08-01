@@ -5,7 +5,7 @@ import type { PanoData, PanoLink } from "@/lib/streetview-types";
 
 type Props = {
   pano: PanoData;
-  onNavigate: (link: PanoLink) => void;
+  onNavigate: (link: PanoLink) => Promise<boolean>;
 };
 
 /** Lowest level we ever show — appears almost instantly. */
@@ -80,6 +80,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
   const [aspect, setAspect] = useState(16 / 9);
   const [firstLoad, setFirstLoad] = useState(true);
   const [sharpening, setSharpening] = useState(false);
+  const [displayedPanoId, setDisplayedPanoId] = useState("");
 
   linksRef.current = pano.links;
 
@@ -91,7 +92,9 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
     // second, surprising turn when the player was looking slightly across the road.
     yawTargetRef.current = null;
     knownRef.current.add(link.panoId);
-    onNavigate(link);
+    void onNavigate(link).then((loaded) => {
+      if (!loaded) movingRef.current = false;
+    });
   };
   moveRef.current = move;
 
@@ -283,7 +286,6 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
   useEffect(() => {
     let cancelled = false;
     const panoId = pano.panoId;
-    movingRef.current = false;
     const tile = pano.tileSize || 512;
 
     // Google's tiles are not north aligned; the image centre sits at centerHeading.
@@ -351,6 +353,10 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       material.color.set(0xffffff);
       material.needsUpdate = true;
       loadedRef.current = { panoId, zoom };
+      if (zoom === BASE_ZOOM) {
+        setDisplayedPanoId(panoId);
+        movingRef.current = false;
+      }
       previous?.dispose();
     };
 
@@ -449,7 +455,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
   // they lead down, instead of drifting as you turn.
   const hFovRad = 2 * Math.atan(Math.tan((fov * Math.PI) / 360) * aspect);
   const halfPlane = Math.tan(hFovRad / 2);
-  const arrows = pano.links
+  const arrows = displayedPanoId === pano.panoId ? pano.links
     .map((link) => {
       const delta = ((link.heading - yaw + 540) % 360) - 180;
       return {
@@ -459,7 +465,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
         depth: Math.max(0, Math.min(1, (link.distanceMeters - 3) / 32)),
       };
     })
-    .filter((a) => Math.abs(a.delta) < 62 && Math.abs(a.x) <= 0.94);
+    .filter((a) => Math.abs(a.delta) < 62 && Math.abs(a.x) <= 0.94) : [];
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-surface-deep">

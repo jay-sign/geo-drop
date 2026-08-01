@@ -122,7 +122,9 @@ function Game() {
   const navigate = async (link: PanoLink) => {
     const requestId = ++navigationRequestRef.current;
     const data = await fetchPano(`panoId=${encodeURIComponent(link.panoId)}`);
-    if (data && requestId === navigationRequestRef.current) setPano(data);
+    if (!data || requestId !== navigationRequestRef.current) return false;
+    setPano(data);
+    return true;
   };
 
   useEffect(() => {

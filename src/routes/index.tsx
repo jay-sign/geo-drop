@@ -140,15 +140,16 @@ function Game() {
   const totalScore = results.reduce((s, r) => s + r.score, 0);
   const current = results[results.length - 1];
 
-  if (phase === "home" || phase === "loading") {
+  if (phase === "loading") {
     return (
-      <Home
-        loading={phase === "loading"}
-        error={error}
-        onStart={startGame}
-        roundLabel={phase === "loading" ? `Round ${roundIndex + 1} of ${totalRounds}` : null}
-      />
+      <main className="h-screen w-screen bg-surface-deep">
+        <LoadingSurface />
+      </main>
     );
+  }
+
+  if (phase === "home") {
+    return <Home error={error} onStart={startGame} />;
   }
 
   if (phase === "summary") {

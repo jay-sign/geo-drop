@@ -177,8 +177,9 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       // Google's own stitch seam sits at heading 0, so open facing a road that is
       // as far from it as possible.
       const heading = [...pano.links].sort(
-        (a, b) => Math.abs(180 - b.heading) * -1 - Math.abs(180 - a.heading) * -1,
+        (a, b) => Math.abs(180 - a.heading) - Math.abs(180 - b.heading),
       )[0]?.heading;
+
       const start = typeof heading === "number" ? heading : 180;
       stateRef.current.yaw = start;
       setYaw(start);

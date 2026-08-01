@@ -224,7 +224,7 @@ function Game() {
             </ClientOnly>
             <button
               onClick={() => setMapExpanded((v) => !v)}
-              className={`absolute right-2 top-2 z-[1000] rounded-sm border border-hud-border bg-hud/80 p-1.5 text-muted-foreground backdrop-blur transition hover:text-hud-foreground ${
+              className={`absolute right-2 top-2 z-[1000] rounded-sm border border-hud-border bg-hud/85 p-1.5 text-muted-foreground shadow-hud backdrop-blur transition-colors hover:border-foreground/20 hover:text-hud-foreground ${
                 mapExpanded ? "opacity-100" : "pointer-events-none opacity-0"
               }`}
               aria-label={mapExpanded ? "Shrink map" : "Expand map"}
@@ -240,11 +240,12 @@ function Game() {
             <button
               onClick={submitGuess}
               disabled={!guess}
-              className="w-full rounded-sm bg-primary py-2.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-primary-foreground transition hover:brightness-105 disabled:cursor-not-allowed disabled:bg-transparent disabled:text-muted-foreground"
+              className="w-full rounded-sm bg-primary py-2.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-primary-foreground transition-colors hover:brightness-105 disabled:cursor-not-allowed disabled:bg-transparent disabled:text-muted-foreground/70"
             >
               {guess ? "Lock in guess" : "Place a pin on the map"}
             </button>
           </div>
+
         </section>
       ) : null}
 

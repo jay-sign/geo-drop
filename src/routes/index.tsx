@@ -206,7 +206,7 @@ function Game() {
               disabled={!guess}
               className="w-full rounded-lg bg-primary py-2.5 font-display text-sm font-bold text-primary-foreground shadow-glow transition disabled:cursor-not-allowed disabled:bg-secondary disabled:text-muted-foreground disabled:shadow-none"
             >
-              {guess ? "Lock in guess" : "Click the map to place your pin"}
+              Lock in guess
             </button>
           </div>
         </section>

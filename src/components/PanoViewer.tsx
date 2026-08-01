@@ -9,7 +9,7 @@ type Props = {
 };
 
 /** Lowest level we ever show — appears almost instantly. */
-const BASE_ZOOM = 1;
+const BASE_ZOOM = 0;
 /** Highest level we are willing to assemble (6656x3328). */
 const MAX_ZOOM = 4;
 
@@ -71,6 +71,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
   const yawTargetRef = useRef<number | null>(null);
   const materialRef = useRef<THREE.MeshBasicMaterial | null>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
+  const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const knownRef = useRef<Set<string>>(new Set());
   const loadedRef = useRef<{ panoId: string; zoom: number }>({ panoId: "", zoom: -1 });
   const moveRef = useRef<(link: PanoLink) => void>(() => {});
@@ -78,6 +79,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
   const movingRef = useRef(false);
 
   const [yaw, setYaw] = useState(0);
+  const [pitch, setPitch] = useState(0);
   const [fov, setFov] = useState(75);
   const [aspect, setAspect] = useState(16 / 9);
   const [firstLoad, setFirstLoad] = useState(true);
@@ -125,6 +127,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(75, mount.clientWidth / mount.clientHeight, 1, 1100);
+    cameraRef.current = camera;
 
     const material = new THREE.MeshBasicMaterial({
       color: 0x0f1720,
@@ -141,6 +144,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
 
     let frame = 0;
     let reportedYaw = -999;
+    let reportedPitch = -999;
     const render = () => {
       // Smoothly swing to a requested heading (after stepping to a neighbour).
       const target = yawTargetRef.current;
@@ -157,6 +161,10 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       if (Math.abs(((y - reportedYaw + 540) % 360) - 180) > 0.25) {
         reportedYaw = y;
         setYaw(y);
+      }
+      if (Math.abs(p - reportedPitch) > 0.25) {
+        reportedPitch = p;
+        setPitch(p);
       }
       camera.fov = f;
       camera.updateProjectionMatrix();
@@ -236,11 +244,15 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
     };
     const onDblClick = (e: MouseEvent) => {
       const rect = renderer.domElement.getBoundingClientRect();
-      const normalizedX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      const vFov = (stateRef.current.fov * Math.PI) / 180;
-      const hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
-      const offset = Math.atan(normalizedX * Math.tan(hFov / 2)) * (180 / Math.PI);
-      const link = linkToward((stateRef.current.yaw + offset + 360) % 360);
+      const pointer = new THREE.Vector2(
+        ((e.clientX - rect.left) / rect.width) * 2 - 1,
+        -(((e.clientY - rect.top) / rect.height) * 2 - 1),
+      );
+      const raycaster = new THREE.Raycaster();
+      raycaster.setFromCamera(pointer, camera);
+      const direction = raycaster.ray.direction;
+      const clickedHeading = ((Math.atan2(direction.x, -direction.z) * 180) / Math.PI + 360) % 360;
+      const link = linkToward(clickedHeading);
       if (link) moveRef.current(link);
       else explainBlockedMove();
     };
@@ -298,6 +310,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       material.dispose();
       geometry.dispose();
       renderer.dispose();
+      cameraRef.current = null;
       el.remove();
     };
   }, []);
@@ -498,8 +511,11 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
 
   // Place arrows with the real perspective projection so they sit exactly on the road
   // they lead down, instead of drifting as you turn.
-  const hFovRad = 2 * Math.atan(Math.tan((fov * Math.PI) / 360) * aspect);
+  const vFovRad = (fov * Math.PI) / 180;
+  const hFovRad = 2 * Math.atan(Math.tan(vFovRad / 2) * aspect);
   const halfPlane = Math.tan(hFovRad / 2);
+  const pitchRad = (pitch * Math.PI) / 180;
+  const horizonTop = 50 + (Math.tan(pitchRad) / Math.tan(vFovRad / 2)) * 50;
   const projectedLinks = pano.links.map((link) => {
     const delta = ((link.heading - yaw + 540) % 360) - 180;
     return { link, delta };
@@ -509,7 +525,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       return {
         link: link.link,
         delta: link.delta,
-        x: Math.tan((link.delta * Math.PI) / 180) / halfPlane,
+        x: Math.tan((link.delta * Math.PI) / 180) / (Math.cos(pitchRad) * halfPlane),
         depth: Math.max(0, Math.min(1, (link.link.distanceMeters - 3) / 32)),
       };
     })
@@ -538,7 +554,10 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
           key={link.panoId}
           onClick={() => move(link)}
           className="group absolute z-10 -translate-x-1/2 -translate-y-1/2 border-0 bg-transparent p-2 transition-transform hover:scale-110"
-          style={{ left: `${50 + x * 50}%`, top: `${72 - depth * 9}%` }}
+          style={{
+            left: `${50 + x * 50}%`,
+            top: `${Math.max(10, Math.min(90, horizonTop + 15 - depth * 6))}%`,
+          }}
 
           title={link.street ?? "Move here"}
           aria-label={link.street ? `Move along ${link.street}` : "Move here"}

@@ -15,12 +15,12 @@ export const Route = createFileRoute("/api/public/sv/tile")({
           !Number.isInteger(x) ||
           !Number.isInteger(y) ||
           !Number.isInteger(zoom) ||
-          zoom < 1 ||
+          zoom < 0 ||
           zoom > 5 ||
           x < 0 ||
           y < 0 ||
-          x >= 2 ** zoom ||
-          y >= 2 ** (zoom - 1)
+          x > 63 ||
+          y > 31
         ) {
           return new Response("bad request", { status: 400 });
         }

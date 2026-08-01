@@ -10,7 +10,7 @@ type Props = {
 
 /** Lowest level used while building a transition behind the retained old frame. */
 const BASE_ZOOM = 1;
-/** Highest level we are willing to assemble (6656x3328). */
+/** Highest complete 2:1 level we assemble (8192x4096). */
 const MAX_ZOOM = 4;
 /** A road must be this close to screen centre before forward movement can select it. */
 const FORWARD_CONE = 24;
@@ -46,7 +46,14 @@ function loadTile(panoId: string, zoom: number, x: number, y: number) {
 
 function levelSize(pano: PanoData, zoom: number): [number, number] {
   const clamped = Math.max(0, Math.min(zoom, pano.zoomSizes.length - 1));
-  return pano.zoomSizes[clamped] ?? [1664, 832];
+  const tile = pano.tileSize || 512;
+  // GeoPhotoService reports the unpadded capture size (commonly 416 * 2^z),
+  // but streetviewpixels with `fover=2` serves a normalized power-of-two 2:1
+  // equirectangular grid. Cropping that grid to the metadata size discards the
+  // right side of the panorama, then RepeatWrapping joins it to the left side —
+  // the very obvious vertical "two halves" split. Match the actual tile grid.
+  const width = tile * 2 ** clamped;
+  return [width, Math.max(1, width / 2)];
 }
 
 function topZoom(pano: PanoData) {
@@ -404,10 +411,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
           const y = Math.floor(i / cols);
           return loadTile(panoId, zoom, x, y).then((img) => {
             if (cancelled || !img) return;
-            // Google pads the last row/column; copy only the real pixels.
-            const sw = Math.min(tile, w - x * tile);
-            const sh = Math.min(tile, h - y * tile);
-            ctx.drawImage(img, 0, 0, sw, sh, x * tile, y * tile, sw, sh);
+            ctx.drawImage(img, x * tile, y * tile, tile, tile);
           });
         }),
       );
@@ -533,9 +537,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
             const y = Math.floor(i / cols);
             return loadTile(pano.panoId, needed, x, y).then((img) => {
               if (cancelled || !img) return;
-              const sw = Math.min(tile, w - x * tile);
-              const sh = Math.min(tile, h - y * tile);
-              ctx.drawImage(img, 0, 0, sw, sh, x * tile, y * tile, sw, sh);
+              ctx.drawImage(img, x * tile, y * tile, tile, tile);
             });
           }),
         );

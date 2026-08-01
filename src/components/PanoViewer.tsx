@@ -686,15 +686,10 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
 
 
       {sharpening && !firstLoad ? (
-        <div className="pointer-events-none absolute right-4 top-4 flex items-center gap-2 rounded-full border border-hud-border bg-hud/50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-hud-foreground/80 backdrop-blur-md">
-          <span className="relative flex h-1.5 w-1.5">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
-            <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-primary" />
-          </span>
-          HD
+        <div className="pointer-events-none absolute right-4 top-4 flex items-center gap-2 rounded-full border border-hud-border bg-hud/60 px-3 py-1.5 text-[11px] text-hud-foreground backdrop-blur-md">
+          <Loader2 className="h-3.5 w-3.5 animate-spin" /> Sharpening
         </div>
       ) : null}
-
 
       {firstLoad ? (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-surface-deep/60 backdrop-blur-sm">

@@ -312,8 +312,7 @@ function Home({
             <p className="mt-8 text-[11px] leading-relaxed text-muted-foreground/70">
               Scoring · 5,000 × e^(−distance / 1492.7 km) per round
             </p>
-          </>
-        )}
+        </>
       </div>
     </main>
   );

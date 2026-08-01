@@ -90,8 +90,8 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
   const [displayedPanoId, setDisplayedPanoId] = useState("");
   const [navigationPending, setNavigationPending] = useState(false);
   const [navigationNotice, setNavigationNotice] = useState<string | null>(null);
-  const [transitionFrame, setTransitionFrame] = useState<string | null>(null);
   const transitionTimerRef = useRef<number | null>(null);
+
   const noticeTimerRef = useRef<number | null>(null);
 
   linksRef.current = pano.links;

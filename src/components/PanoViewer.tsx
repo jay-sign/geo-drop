@@ -65,7 +65,7 @@ export default function PanoViewer({ panoId, links, onNavigate }: Props) {
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
     const geometry = new THREE.SphereGeometry(500, 64, 40);
-    const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ map: texture }));
+    const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide }));
     mesh.scale.set(-1, 1, 1);
     mesh.rotation.y = Math.PI / 2;
     scene.add(mesh);

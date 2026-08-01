@@ -412,10 +412,7 @@ function Home({
 
       <div className="relative mx-auto grid w-full max-w-6xl flex-1 items-center gap-12 py-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20">
         <div>
-          <span className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
-            Somewhere on Earth
-          </span>
-          <h1 className="mt-4 text-balance-tight font-display text-[clamp(2.5rem,5.4vw,4rem)] font-semibold leading-[0.98]">
+          <h1 className="text-balance-tight font-display text-[clamp(2.5rem,5.4vw,4rem)] font-semibold leading-[0.98]">
             Guess where
             <br />
             in the world

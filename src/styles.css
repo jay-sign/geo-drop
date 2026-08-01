@@ -136,3 +136,13 @@
 .leaflet-control-zoom a:hover {
   background: var(--surface-raised);
 }
+
+/* Slow cartographic sweep used by the map skeleton (no blinking) */
+@keyframes map-sweep {
+  0% { transform: translateX(-120%); }
+  100% { transform: translateX(220%); }
+}
+
+.map-sweep {
+  animation: map-sweep 2.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}

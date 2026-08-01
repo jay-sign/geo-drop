@@ -326,9 +326,10 @@ function Home({
   onStart,
 }: {
   error: string | null;
-  onStart: (rounds: number) => void;
+  onStart: (rounds: number, mode: GameMode) => void;
 }) {
   const [drops, setDrops] = useState(5);
+  const [mode, setMode] = useState<GameMode>("pin");
   const [setupOpen, setSetupOpen] = useState(false);
   const clamp = (n: number) => Math.max(1, Math.min(25, n));
 

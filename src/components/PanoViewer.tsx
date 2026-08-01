@@ -192,8 +192,11 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
         reportedPitch = p;
         setPitch(p);
       }
-      camera.fov = f;
+      // `f` is the horizontal field of view; three.js wants the vertical one, so the
+      // image keeps natural proportions on any window shape instead of stretching.
+      camera.fov = (2 * Math.atan(Math.tan((f * Math.PI) / 360) / camera.aspect) * 180) / Math.PI;
       camera.updateProjectionMatrix();
+
       const yawRad = (y * Math.PI) / 180;
       const pitchRad = (p * Math.PI) / 180;
       camera.lookAt(

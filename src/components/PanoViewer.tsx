@@ -73,7 +73,6 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
   const stateRef = useRef({ yaw: 0, pitch: 0, fov: 90 });
   const yawTargetRef = useRef<number | null>(null);
   const materialRef = useRef<THREE.MeshBasicMaterial | null>(null);
-  const meshRef = useRef<THREE.Mesh | null>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const knownRef = useRef<Set<string>>(new Set());
@@ -160,7 +159,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
     // Flip on X so the equirectangular image is unmirrored from inside the sphere.
     // Double-sided rendering is required because the negative scale reverses winding.
     mesh.scale.set(-1, 1, 1);
-    meshRef.current = mesh;
+    mesh.rotation.y = Math.PI / 2;
     scene.add(mesh);
 
 
@@ -347,7 +346,6 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       geometry.dispose();
       renderer.dispose();
       cameraRef.current = null;
-      meshRef.current = null;
       el.remove();
     };
   }, []);
@@ -365,11 +363,9 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
     // and swapped in atomically.
 
 
-    // Google's image centre sits at centerHeading. Rotate the sphere itself instead
-    // of offsetting a repeating texture: texture offsets move Google's natural stitch
-    // through the UV mesh and mipmap each side independently, producing a visible cut.
-    const mesh = meshRef.current;
-    if (mesh) mesh.rotation.y = (pano.centerHeading * Math.PI) / 180;
+    // Google's image centre sits at centerHeading. Keep the proven sphere coordinate
+    // convention and align the image with a wrapped horizontal texture shift.
+    const offsetX = 0.5 - pano.centerHeading / 360;
 
     if (!knownRef.current.has(panoId)) {
       // Fresh drop: face the nearest official road edge. centerHeading aligns the
@@ -420,7 +416,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
 
       const texture = new THREE.CanvasTexture(canvas);
       texture.colorSpace = THREE.SRGBColorSpace;
-      texture.wrapS = THREE.ClampToEdgeWrapping;
+      texture.wrapS = THREE.RepeatWrapping;
       texture.wrapT = THREE.ClampToEdgeWrapping;
       // A full equirectangular canvas has a hard 0°/360° boundary. Generated mipmaps
       // do not wrap while downsampling, so they create a dark/soft vertical stripe.
@@ -428,6 +424,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       texture.minFilter = THREE.LinearFilter;
       texture.magFilter = THREE.LinearFilter;
       texture.generateMipmaps = false;
+      texture.offset.x = offsetX;
       texture.needsUpdate = true;
       return texture;
     };
@@ -549,11 +546,12 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
         if (cancelled || !material || loadedRef.current.panoId !== pano.panoId) return;
         const texture = new THREE.CanvasTexture(canvas);
         texture.colorSpace = THREE.SRGBColorSpace;
-        texture.wrapS = THREE.ClampToEdgeWrapping;
+        texture.wrapS = THREE.RepeatWrapping;
         texture.wrapT = THREE.ClampToEdgeWrapping;
         texture.minFilter = THREE.LinearFilter;
         texture.magFilter = THREE.LinearFilter;
         texture.generateMipmaps = false;
+        texture.offset.x = 0.5 - pano.centerHeading / 360;
         texture.needsUpdate = true;
         const previous = material.map;
         material.map = texture;

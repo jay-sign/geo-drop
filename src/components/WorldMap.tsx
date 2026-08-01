@@ -103,13 +103,17 @@ export default function WorldMap({ mode, guess, actual, onPick }: Props) {
     if (guess) L.marker([guess.lat, guess.lng], { icon: pin("#f5d90a", "Your guess") }).addTo(layer);
     if (actual) L.marker([actual.lat, actual.lng], { icon: pin("#3ddc97", "Actual") }).addTo(layer);
     if (mode === "result" && guess && actual) {
-      L.polyline(
-        [
-          [guess.lat, guess.lng],
-          [actual.lat, actual.lng],
-        ],
-        { color: "#f5d90a", weight: 2, dashArray: "6 8" },
-      ).addTo(layer);
+      const path: [number, number][] = [
+        [guess.lat, guess.lng],
+        [actual.lat, actual.lng],
+      ];
+      L.polyline(path, { color: "#ffffff", weight: 5, opacity: 0.7 }).addTo(layer);
+      L.polyline(path, {
+        color: "#f5d90a",
+        weight: 2.5,
+        dashArray: "2 9",
+        lineCap: "round",
+      }).addTo(layer);
       map.whenReady(() => {
         map.invalidateSize({ animate: false });
         map.fitBounds(
@@ -121,9 +125,21 @@ export default function WorldMap({ mode, guess, actual, onPick }: Props) {
   }, [guess, actual, mode]);
 
   return (
-    <div
-      ref={el}
-      className="h-full w-full [&_.leaflet-container]:bg-[#a8d4e6] [&_.leaflet-tile]:saturate-[1.15] [&_.leaflet-tile]:contrast-[1.03]"
-    />
+    <div className="relative h-full w-full">
+      <div
+        ref={el}
+        className="h-full w-full [&_.leaflet-container]:bg-[#aadaff] [&_.leaflet-tile]:saturate-[1.08] [&_.leaflet-tile]:brightness-[1.02] [&_.leaflet-tile]:contrast-[1.02]"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 z-[600]"
+        style={{
+          boxShadow: "inset 0 0 0 1px rgba(255,255,255,.35), inset 0 18px 40px -22px rgba(8,18,32,.75)",
+          background:
+            "radial-gradient(120% 120% at 50% 40%, transparent 55%, rgba(8,18,32,.22) 100%)",
+        }}
+      />
+    </div>
   );
 }
+

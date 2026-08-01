@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
-import { ChevronLeft, ChevronRight, MoveUp } from "lucide-react";
+import { ChevronLeft, ChevronRight, Loader2, MoveUp } from "lucide-react";
 import type { PanoData, PanoLink } from "@/lib/streetview-types";
 
 type Props = {
@@ -693,17 +693,16 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       ) : null}
 
       {sharpening && !firstLoad ? (
-        <div className="pointer-events-none absolute left-5 top-6">
-          <span className="block h-3.5 w-3.5 animate-spin rounded-full border-2 border-hud-border border-t-hud-foreground/70" />
+        <div className="pointer-events-none absolute left-5 top-6 flex items-center gap-2 text-[10px] uppercase tracking-[0.2em] text-hud-foreground/60">
+          <Loader2 className="h-3 w-3 animate-spin" /> Sharpening
         </div>
       ) : null}
 
       {firstLoad ? (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-surface-deep/80 backdrop-blur-sm">
-          <span className="relative flex h-10 w-10 items-center justify-center">
-            <span className="absolute inset-0 animate-ping rounded-full border border-primary/25" />
-            <span className="h-7 w-7 animate-spin rounded-full border-2 border-hud-border border-t-primary" />
-          </span>
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-surface-deep/70 backdrop-blur-sm">
+          <div className="flex items-center gap-2.5 text-xs uppercase tracking-[0.2em] text-hud-foreground/80">
+            <Loader2 className="h-4 w-4 animate-spin" /> Loading panorama
+          </div>
         </div>
       ) : null}
 

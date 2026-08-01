@@ -165,8 +165,8 @@ function Game() {
   return (
     <main className="relative h-screen w-screen overflow-hidden bg-surface-deep">
       {pano ? (
-        <ClientOnly fallback={<LoadingPane />}>
-          <Suspense fallback={<LoadingPane />}>
+        <ClientOnly fallback={<LoadingPane label="Preparing panorama" />}>
+          <Suspense fallback={<LoadingPane label="Preparing panorama" />}>
             <PanoViewer pano={pano} onNavigate={navigate} />
           </Suspense>
         </ClientOnly>
@@ -201,8 +201,8 @@ function Game() {
           }`}
         >
           <div className="relative min-h-0 flex-1">
-            <ClientOnly fallback={<LoadingPane />}>
-              <Suspense fallback={<LoadingPane />}>
+            <ClientOnly fallback={<LoadingPane label="Loading map" />}>
+              <Suspense fallback={<LoadingPane label="Loading map" />}>
                 <WorldMap mode="guess" guess={guess} onPick={setGuess} />
               </Suspense>
             </ClientOnly>
@@ -246,20 +246,11 @@ function Game() {
   );
 }
 
-function LoadingPane() {
+function LoadingPane({ label }: { label: string }) {
   return (
-    <div className="relative h-full w-full overflow-hidden bg-surface-deep">
-      <div
-        aria-hidden
-        className="absolute inset-0 animate-pulse"
-        style={{
-          background:
-            "linear-gradient(120deg, var(--surface-deep), var(--surface-raised), var(--surface-deep))",
-        }}
-      />
-      <div className="absolute inset-0 flex items-center justify-center">
-        <span className="h-6 w-6 animate-spin rounded-full border-2 border-hud-border border-t-primary" />
-      </div>
+    <div className="flex h-full w-full items-center justify-center bg-surface-deep text-sm text-muted-foreground">
+      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+      {label}…
     </div>
   );
 }
@@ -367,8 +358,8 @@ function RoundResultOverlay({
     <div className="absolute inset-0 z-[900] flex items-center justify-center bg-surface-deep/80 p-4 backdrop-blur-md">
       <div className="w-full max-w-2xl overflow-hidden rounded-xl border border-border bg-card shadow-hud">
         <div className="h-64 w-full sm:h-72">
-          <ClientOnly fallback={<LoadingPane />}>
-            <Suspense fallback={<LoadingPane />}>
+          <ClientOnly fallback={<LoadingPane label="Loading map" />}>
+            <Suspense fallback={<LoadingPane label="Loading map" />}>
               <WorldMap mode="result" guess={result.guess} actual={result.actual} />
             </Suspense>
           </ClientOnly>

@@ -281,13 +281,9 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
     const offsetX = 0.5 - pano.centerHeading / 360;
 
     if (!knownRef.current.has(panoId)) {
-      // Fresh drop: face along a road, preferring one near the capture direction so we
-      // look away from the back-of-camera stitch line (which sits at centerHeading+180).
-      const best = [...pano.links].sort(
-        (a, b) =>
-          Math.abs(((a.heading - pano.centerHeading + 540) % 360) - 180) -
-          Math.abs(((b.heading - pano.centerHeading + 540) % 360) - 180),
-      )[0];
+      // Fresh drop: face the nearest official road edge. centerHeading aligns the
+      // texture only; using it to choose a route makes the starting direction arbitrary.
+      const best = [...pano.links].sort((a, b) => a.distanceMeters - b.distanceMeters)[0];
       const start = best ? best.heading : pano.centerHeading;
       stateRef.current.yaw = ((start % 360) + 360) % 360;
       stateRef.current.pitch = 0;

@@ -315,7 +315,7 @@ function Home({
 
           <button
             onClick={() => setSetupOpen(true)}
-            className="mt-8 inline-flex items-center gap-3 rounded-sm bg-primary px-8 py-4 text-[11px] font-semibold uppercase tracking-[0.22em] text-primary-foreground transition hover:brightness-105"
+            className="mt-9 inline-flex h-14 items-center justify-center rounded-md bg-primary px-12 font-display text-base font-semibold tracking-[0.04em] text-primary-foreground shadow-hud transition hover:brightness-105 active:scale-[0.99]"
           >
             Play
           </button>

@@ -213,8 +213,8 @@ function Game() {
           }`}
         >
           <div className="relative min-h-0 flex-1">
-            <ClientOnly fallback={<LoadingPane />}>
-              <Suspense fallback={<LoadingPane />}>
+            <ClientOnly fallback={<MapLoadingSurface />}>
+              <Suspense fallback={<MapLoadingSurface />}>
                 <WorldMap mode="guess" guess={guess} onPick={setGuess} />
               </Suspense>
             </ClientOnly>

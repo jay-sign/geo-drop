@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ClientOnly } from "@tanstack/react-router";
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
-import { Globe2, MapPin, Maximize2, Minimize2, Trophy, X } from "lucide-react";
+import { ArrowRight, Globe2, MapPin, Maximize2, Minimize2, Trophy, X } from "lucide-react";
 import { LoadingSurface, MapLoadingSurface } from "@/components/Loader";
 import { formatDistance, haversineKm, scoreForDistance } from "@/lib/geo";
 import { buildCountryOptions, pickRandomLocations, type GameLocation } from "@/lib/locations";

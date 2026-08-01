@@ -222,12 +222,14 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       if (!dragging) return;
       // 1:1 with the projected image: a pixel of drag turns by the angle that pixel covers.
       const rect = renderer.domElement.getBoundingClientRect();
-      const vFov = (stateRef.current.fov * Math.PI) / 180;
-      const perPixel = (vFov / rect.height) * (180 / Math.PI);
-      stateRef.current.yaw = (stateRef.current.yaw - (e.clientX - lastX) * perPixel + 360) % 360;
+      const hFov = (stateRef.current.fov * Math.PI) / 180;
+      const vFov = 2 * Math.atan(Math.tan(hFov / 2) / (rect.width / rect.height));
+      const perPixelX = (hFov / rect.width) * (180 / Math.PI);
+      const perPixelY = (vFov / rect.height) * (180 / Math.PI);
+      stateRef.current.yaw = (stateRef.current.yaw - (e.clientX - lastX) * perPixelX + 360) % 360;
       stateRef.current.pitch = Math.max(
         -85,
-        Math.min(85, stateRef.current.pitch + (e.clientY - lastY) * perPixel),
+        Math.min(85, stateRef.current.pitch + (e.clientY - lastY) * perPixelY),
       );
       lastX = e.clientX;
       lastY = e.clientY;
@@ -240,10 +242,11 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 100 : 1);
-      const next = Math.max(20, Math.min(100, stateRef.current.fov * Math.exp(dy * 0.0015)));
+      const next = Math.max(25, Math.min(100, stateRef.current.fov * Math.exp(dy * 0.0015)));
       stateRef.current.fov = next;
       setFov(next);
     };
+
     /** Nearest road aligned with an intended absolute heading. */
     const linkToward = (heading: number, cone = FORWARD_CONE) => {
       let best: PanoLink | null = null;

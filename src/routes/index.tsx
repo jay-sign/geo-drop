@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ClientOnly } from "@tanstack/react-router";
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
-import { Globe2, MapPin, Maximize2, Minimize2, Trophy, X } from "lucide-react";
+import { ArrowLeft, Globe2, MapPin, Maximize2, Minimize2, Trophy } from "lucide-react";
 import { LoadingSurface, MapLoadingSurface } from "@/components/Loader";
 import { formatDistance, haversineKm, scoreForDistance } from "@/lib/geo";
 import { pickRandomLocations, type GameLocation } from "@/lib/locations";
@@ -177,32 +177,37 @@ function Game() {
       <div className="pointer-events-none absolute left-0 right-0 top-0 z-[600] flex items-start justify-between p-4 sm:p-5">
         <button
           onClick={() => setPhase("home")}
-          className="group pointer-events-auto inline-flex items-center gap-2 rounded-sm border border-hud-border bg-hud/70 py-1.5 pl-2 pr-3 text-[10px] uppercase tracking-[0.18em] text-muted-foreground shadow-hud backdrop-blur-xl transition-colors hover:border-foreground/20 hover:text-hud-foreground"
+          className="pointer-events-auto inline-flex h-9 items-center gap-2 rounded-full border border-hud-border bg-hud/60 pl-2.5 pr-3.5 text-muted-foreground shadow-hud backdrop-blur-xl transition-all hover:bg-hud/80 hover:text-hud-foreground"
           aria-label="Exit game"
         >
-          <span className="flex h-4 w-4 items-center justify-center rounded-[3px] border border-hud-border transition-colors group-hover:border-foreground/25">
-            <X className="h-2.5 w-2.5" />
-          </span>
-          Exit
+          <ArrowLeft className="h-3.5 w-3.5" />
+          <span className="text-[10px] font-medium uppercase tracking-[0.16em]">Exit</span>
         </button>
 
-        <div className="flex items-stretch gap-px overflow-hidden rounded-sm border border-hud-border bg-hud/70 shadow-hud backdrop-blur-xl">
-          <div className="px-3.5 py-1.5">
-            <div className="text-[9px] uppercase tracking-[0.2em] text-muted-foreground">Round</div>
-            <div className="mt-1 font-display text-sm font-medium tabular-nums leading-none text-hud-foreground">
-              {String(roundIndex + 1).padStart(2, "0")}
-              <span className="text-muted-foreground">/{String(totalRounds).padStart(2, "0")}</span>
-            </div>
+        <div className="rounded-lg border border-hud-border bg-hud/60 px-4 pb-2.5 pt-2 shadow-hud backdrop-blur-xl">
+          <div className="flex items-baseline justify-between gap-6">
+            <span className="text-[9px] uppercase tracking-[0.24em] text-muted-foreground">
+              Round {String(roundIndex + 1).padStart(2, "0")}
+              <span className="text-muted-foreground/50">/{String(totalRounds).padStart(2, "0")}</span>
+            </span>
+            <span className="text-[9px] uppercase tracking-[0.24em] text-muted-foreground/70">pts</span>
           </div>
-          <div className="w-px bg-hud-border" />
-          <div className="px-3.5 py-1.5 text-right">
-            <div className="text-[9px] uppercase tracking-[0.2em] text-muted-foreground">Score</div>
-            <div className="mt-1 font-display text-sm font-medium tabular-nums leading-none text-primary">
-              {totalScore.toLocaleString()}
-            </div>
+          <div className="mt-0.5 text-right font-display text-xl font-medium tabular-nums leading-none text-hud-foreground">
+            {totalScore.toLocaleString()}
+          </div>
+          <div className="mt-2 flex gap-1">
+            {Array.from({ length: totalRounds }).map((_, i) => (
+              <span
+                key={i}
+                className={`h-px flex-1 transition-colors ${
+                  i < roundIndex ? "bg-primary" : i === roundIndex ? "bg-primary/60" : "bg-hud-border"
+                }`}
+              />
+            ))}
           </div>
         </div>
       </div>
+
 
 
 

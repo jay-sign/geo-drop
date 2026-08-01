@@ -81,6 +81,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
   const [firstLoad, setFirstLoad] = useState(true);
   const [sharpening, setSharpening] = useState(false);
   const [displayedPanoId, setDisplayedPanoId] = useState("");
+  const [navigationPending, setNavigationPending] = useState(false);
 
   linksRef.current = pano.links;
 
@@ -88,12 +89,16 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
   const move = (link: PanoLink) => {
     if (movingRef.current) return;
     movingRef.current = true;
+    setNavigationPending(true);
     // The heading is already absolute. Rotating to it after the click causes a
     // second, surprising turn when the player was looking slightly across the road.
     yawTargetRef.current = null;
     knownRef.current.add(link.panoId);
     void onNavigate(link).then((loaded) => {
-      if (!loaded) movingRef.current = false;
+      if (!loaded) {
+        movingRef.current = false;
+        setNavigationPending(false);
+      }
     });
   };
   moveRef.current = move;
@@ -356,6 +361,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       if (zoom === BASE_ZOOM) {
         setDisplayedPanoId(panoId);
         movingRef.current = false;
+        setNavigationPending(false);
       }
       previous?.dispose();
     };
@@ -455,7 +461,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
   // they lead down, instead of drifting as you turn.
   const hFovRad = 2 * Math.atan(Math.tan((fov * Math.PI) / 360) * aspect);
   const halfPlane = Math.tan(hFovRad / 2);
-  const arrows = displayedPanoId === pano.panoId ? pano.links
+  const arrows = !navigationPending && displayedPanoId === pano.panoId ? pano.links
     .map((link) => {
       const delta = ((link.heading - yaw + 540) % 360) - 180;
       return {

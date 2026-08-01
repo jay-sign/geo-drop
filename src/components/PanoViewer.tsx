@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { ChevronLeft, ChevronRight, MoveUp } from "lucide-react";
-import { Spinner } from "@/components/Loader";
+import { ViewLoader } from "@/components/Loader";
 import type { PanoData, PanoLink } from "@/lib/streetview-types";
 
 type Props = {
@@ -695,10 +695,11 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
 
 
       {firstLoad ? (
-        <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-surface-deep">
-          <Spinner size={22} />
+        <div className="pointer-events-none absolute inset-0 z-30">
+          <ViewLoader />
         </div>
       ) : null}
+
 
     </div>
   );

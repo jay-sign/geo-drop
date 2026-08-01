@@ -4,7 +4,12 @@ import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react"
 import { ArrowRight, Globe2, MapPin, Maximize2, Minimize2, Trophy, X } from "lucide-react";
 import { LoadingSurface, MapLoadingSurface } from "@/components/Loader";
 import { formatDistance, haversineKm, scoreForDistance } from "@/lib/geo";
-import { buildCountryOptions, pickRandomLocations, type GameLocation } from "@/lib/locations";
+import {
+  buildCountryOptions,
+  countryFlagUrl,
+  pickRandomLocations,
+  type GameLocation,
+} from "@/lib/locations";
 import type { PanoData, PanoLink } from "@/lib/streetview-types";
 
 const PanoViewer = lazy(() => import("@/components/PanoViewer"));
@@ -248,16 +253,28 @@ function Game() {
             Which country is this?
           </div>
           <div className="grid grid-cols-2 gap-2 p-3 sm:grid-cols-4">
-            {options.map((c) => (
-              <button
-                key={c}
-                onClick={() => submitCountry(c)}
-                className="h-12 rounded-md border border-hud-border px-3 text-sm font-medium text-hud-foreground/90 transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground"
-              >
-                {c}
-              </button>
-            ))}
+            {options.map((c) => {
+              const flag = countryFlagUrl(c);
+              return (
+                <button
+                  key={c}
+                  onClick={() => submitCountry(c)}
+                  className="group flex h-12 items-center gap-2.5 rounded-md border border-hud-border px-3 text-left text-sm font-medium text-hud-foreground/90 transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground"
+                >
+                  {flag ? (
+                    <img
+                      src={flag}
+                      alt=""
+                      loading="lazy"
+                      className="h-4 w-6 shrink-0 rounded-[2px] object-cover ring-1 ring-hud-border"
+                    />
+                  ) : null}
+                  <span className="min-w-0 truncate">{c}</span>
+                </button>
+              );
+            })}
           </div>
+
         </section>
       ) : null}
 
@@ -538,6 +555,13 @@ function RoundResultOverlay({
                     : "text-3xl font-medium tabular-nums"
                 }`}
               >
+                {isCountry && countryFlagUrl(result.pickedCountry ?? "") ? (
+                  <img
+                    src={countryFlagUrl(result.pickedCountry ?? "")!}
+                    alt=""
+                    className="h-4 w-6 shrink-0 rounded-[2px] object-cover ring-1 ring-border"
+                  />
+                ) : null}
                 {isCountry
                   ? result.pickedCountry
                   : formatDistance(result.distanceKm ?? 0)}
@@ -546,10 +570,19 @@ function RoundResultOverlay({
           </div>
           <ScoreBar score={result.score} />
           <div className="flex flex-wrap items-center justify-between gap-3 p-5 sm:p-6">
-            <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
-              <MapPin className="h-3.5 w-3.5 text-accent" />
+            <p className="flex items-center gap-2 text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
+              {countryFlagUrl(result.country) ? (
+                <img
+                  src={countryFlagUrl(result.country)!}
+                  alt=""
+                  className="h-3.5 w-5 rounded-[2px] object-cover ring-1 ring-border"
+                />
+              ) : (
+                <MapPin className="h-3.5 w-3.5 text-accent" />
+              )}
               {result.country}
             </p>
+
             <button
               onClick={onNext}
               className="rounded-sm bg-primary px-6 py-2.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-primary-foreground transition hover:brightness-105"

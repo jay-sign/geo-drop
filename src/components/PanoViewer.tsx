@@ -693,16 +693,14 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       ) : null}
 
       {sharpening && !firstLoad ? (
-        <div className="pointer-events-none absolute left-5 top-6 flex items-center gap-2 text-[10px] uppercase tracking-[0.2em] text-hud-foreground/60">
-          <Loader2 className="h-3 w-3 animate-spin" /> Sharpening
+        <div className="pointer-events-none absolute right-5 top-6 z-20">
+          <Spinner size={14} />
         </div>
       ) : null}
 
       {firstLoad ? (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-surface-deep/70 backdrop-blur-sm">
-          <div className="flex items-center gap-2.5 text-xs uppercase tracking-[0.2em] text-hud-foreground/80">
-            <Loader2 className="h-4 w-4 animate-spin" /> Loading panorama
-          </div>
+        <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-surface-deep">
+          <Spinner size={22} />
         </div>
       ) : null}
 

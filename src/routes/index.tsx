@@ -246,11 +246,17 @@ function Game() {
   );
 }
 
-function LoadingPane({ label }: { label: string }) {
+function LoadingPane({ label }: { label?: string }) {
   return (
-    <div className="flex h-full w-full items-center justify-center bg-surface-deep text-sm text-muted-foreground">
-      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-      {label}…
+    <div
+      aria-label={label ?? "Loading"}
+      role="status"
+      className="flex h-full w-full items-center justify-center bg-surface-deep"
+    >
+      <span className="relative block h-7 w-7">
+        <span className="absolute inset-0 rounded-full border-2 border-hud-border" />
+        <span className="absolute inset-0 animate-spin rounded-full border-2 border-transparent border-t-primary" />
+      </span>
     </div>
   );
 }

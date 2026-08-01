@@ -276,6 +276,7 @@ function Home({
   onStart: (rounds: number) => void;
 }) {
   const [drops, setDrops] = useState(5);
+  const [configuring, setConfiguring] = useState(false);
   const clamp = (n: number) => Math.max(1, Math.min(25, n));
 
   return (
@@ -304,13 +305,21 @@ function Home({
             the world you are.
           </h1>
 
-          <div className="mt-8 grid gap-8 border-t border-border pt-6 sm:grid-cols-[minmax(0,20rem)_1fr] sm:gap-12">
-            <p className="text-balance-tight text-sm leading-relaxed text-muted-foreground">
-              Dropped on a random street on Earth. Look around, walk the road, drop a pin — the
-              closer you land, the more you score.
-            </p>
+          <p className="mt-6 max-w-md text-balance-tight text-sm leading-relaxed text-muted-foreground">
+            Dropped on a random street on Earth. Look around, walk the road, drop a pin — the closer
+            you land, the more you score.
+          </p>
 
-            <div>
+          {!configuring ? (
+            <button
+              onClick={() => setConfiguring(true)}
+              className="mt-9 inline-flex items-center gap-3 rounded-sm bg-primary px-9 py-4 text-[11px] font-semibold uppercase tracking-[0.22em] text-primary-foreground transition hover:brightness-105"
+            >
+              Play
+              <span aria-hidden>→</span>
+            </button>
+          ) : (
+            <div className="mt-9 max-w-md border-t border-border pt-6">
               <p className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground">
                 How many drops?
               </p>
@@ -358,19 +367,24 @@ function Home({
                 </div>
               </div>
 
-              <button
-                onClick={() => onStart(clamp(drops))}
-                className="mt-4 flex w-full items-center justify-between rounded-sm bg-primary px-5 py-3.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-primary-foreground transition hover:brightness-105"
-              >
-                Play
-                <span className="tabular-nums opacity-70">
-                  {(clamp(drops) * 5000).toLocaleString()} pts max
-                </span>
-              </button>
-
-              {error ? <p className="mt-4 text-xs text-destructive">{error}</p> : null}
+              <div className="mt-4 flex items-center gap-2">
+                <button
+                  onClick={() => onStart(clamp(drops))}
+                  className="flex-1 rounded-sm bg-primary px-5 py-3.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-primary-foreground transition hover:brightness-105"
+                >
+                  Start
+                </button>
+                <button
+                  onClick={() => setConfiguring(false)}
+                  className="rounded-sm border border-border px-5 py-3.5 text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground transition hover:text-foreground"
+                >
+                  Back
+                </button>
+              </div>
             </div>
-          </div>
+          )}
+
+          {error ? <p className="mt-4 text-xs text-destructive">{error}</p> : null}
         </div>
       </div>
     </main>

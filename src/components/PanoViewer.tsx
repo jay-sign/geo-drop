@@ -158,24 +158,29 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
     let lastY = 0;
     const onDown = (e: PointerEvent) => {
       dragging = true;
+      yawTargetRef.current = null;
       lastX = e.clientX;
       lastY = e.clientY;
+      renderer.domElement.style.cursor = "grabbing";
       renderer.domElement.setPointerCapture(e.pointerId);
     };
     const onMove = (e: PointerEvent) => {
       if (!dragging) return;
-      const scale = stateRef.current.fov / 700;
-      stateRef.current.yaw = (stateRef.current.yaw - (e.clientX - lastX) * scale + 360) % 360;
+      // 1:1 with the projected image: a pixel of drag turns by the angle that pixel covers.
+      const rect = renderer.domElement.getBoundingClientRect();
+      const vFov = (stateRef.current.fov * Math.PI) / 180;
+      const perPixel = ((2 * Math.atan(Math.tan(vFov / 2)) ) / rect.height) * (180 / Math.PI);
+      stateRef.current.yaw = (stateRef.current.yaw - (e.clientX - lastX) * perPixel + 360) % 360;
       stateRef.current.pitch = Math.max(
         -85,
-        Math.min(85, stateRef.current.pitch + (e.clientY - lastY) * scale),
+        Math.min(85, stateRef.current.pitch + (e.clientY - lastY) * perPixel),
       );
       lastX = e.clientX;
       lastY = e.clientY;
-      setYaw(stateRef.current.yaw);
     };
     const onUp = (e: PointerEvent) => {
       dragging = false;
+      renderer.domElement.style.cursor = "grab";
       renderer.domElement.releasePointerCapture?.(e.pointerId);
     };
     const onWheel = (e: WheelEvent) => {
@@ -185,6 +190,38 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       stateRef.current.fov = next;
       setFov(next);
     };
+    /** Nearest road within a forward cone — used by double click and the keyboard. */
+    const forwardLink = (cone = 55) => {
+      let best: PanoLink | null = null;
+      let bestDelta = cone;
+      for (const link of linksRef.current) {
+        const delta = Math.abs(((link.heading - stateRef.current.yaw + 540) % 360) - 180);
+        if (delta < bestDelta) {
+          bestDelta = delta;
+          best = link;
+        }
+      }
+      return best;
+    };
+    const onDblClick = () => {
+      const link = forwardLink(70);
+      if (link) moveRef.current(link);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+      if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") {
+        const link = forwardLink(70);
+        if (link) moveRef.current(link);
+      } else if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") {
+        yawTargetRef.current = null;
+        stateRef.current.yaw = (stateRef.current.yaw - 12 + 360) % 360;
+      } else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") {
+        yawTargetRef.current = null;
+        stateRef.current.yaw = (stateRef.current.yaw + 12) % 360;
+      } else return;
+      e.preventDefault();
+    };
     const el = renderer.domElement;
     el.style.touchAction = "none";
     el.style.cursor = "grab";
@@ -193,15 +230,20 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
     el.addEventListener("pointerup", onUp);
     el.addEventListener("pointercancel", onUp);
     el.addEventListener("wheel", onWheel, { passive: false });
+    el.addEventListener("dblclick", onDblClick);
+    window.addEventListener("keydown", onKey);
 
     const onResize = () => {
       if (!mount.clientWidth) return;
       camera.aspect = mount.clientWidth / mount.clientHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(mount.clientWidth, mount.clientHeight);
+      setAspect(mount.clientWidth / Math.max(1, mount.clientHeight));
     };
+    onResize();
     const ro = new ResizeObserver(onResize);
     ro.observe(mount);
+
 
     return () => {
       cancelAnimationFrame(frame);

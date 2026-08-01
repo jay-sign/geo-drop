@@ -90,8 +90,8 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
   const [displayedPanoId, setDisplayedPanoId] = useState("");
   const [navigationPending, setNavigationPending] = useState(false);
   const [navigationNotice, setNavigationNotice] = useState<string | null>(null);
-  const [transitionFrame, setTransitionFrame] = useState<string | null>(null);
   const transitionTimerRef = useRef<number | null>(null);
+
   const noticeTimerRef = useRef<number | null>(null);
 
   linksRef.current = pano.links;
@@ -101,9 +101,13 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
     if (movingRef.current) return;
     movingRef.current = true;
     setNavigationPending(true);
-    // Commit to exactly the road the player selected. No other link is inferred
-    // once movement begins, so intersections remain deterministic.
-    yawTargetRef.current = link.heading;
+    // The step itself never turns the camera: the new panorama appears at exactly
+    // the heading the player was looking at, so walking feels continuous. Only a
+    // road picked well off to the side is turned towards, and that turn plays out
+    // on the current panorama before the swap (see the aim gate below).
+    const delta = Math.abs(((link.heading - stateRef.current.yaw + 540) % 360) - 180);
+    yawTargetRef.current = delta > 10 ? link.heading : null;
+
     setNavigationNotice(null);
     void onNavigate(link)
       .then((loaded) => {
@@ -346,15 +350,10 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
     const panoId = pano.panoId;
     const tile = pano.tileSize || 512;
 
-    // Freeze the last fully rendered frame over the WebGL surface while the next
-    // panorama is assembled. It crossfades away only after the preview is ready.
-    if (displayedPanoId && displayedPanoId !== panoId) {
-      try {
-        setTransitionFrame(rendererRef.current?.domElement.toDataURL("image/jpeg", 0.88) ?? null);
-      } catch {
-        setTransitionFrame(null);
-      }
-    }
+    // No frozen still frame: the previous panorama keeps rendering live (so any
+    // turn towards the chosen road stays visible) until the new level is complete
+    // and swapped in atomically.
+
 
     // Google's tiles are not north aligned; the image centre sits at centerHeading.
     // Shift the texture so a camera heading points at the matching image column.
@@ -438,9 +437,8 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
         setDisplayedPanoId(panoId);
         movingRef.current = false;
         setNavigationPending(false);
-        if (transitionTimerRef.current !== null) window.clearTimeout(transitionTimerRef.current);
-        transitionTimerRef.current = window.setTimeout(() => setTransitionFrame(null), 150);
       }
+
       previous?.dispose();
     };
 
@@ -450,6 +448,14 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
         for (let x = 0; x < Math.ceil(nw / tile); x++) {
           for (let y = 0; y < Math.ceil(nh / tile); y++) void loadTile(link.panoId, warmZoom, x, y);
         }
+      }
+    };
+
+    /** Let any turn towards the chosen road finish before the panorama swaps. */
+    const settleAim = async () => {
+      const deadline = performance.now() + 500;
+      while (yawTargetRef.current !== null && performance.now() < deadline && !cancelled) {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
       }
     };
 
@@ -466,7 +472,10 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       for (const zoom of stages) {
         const texture = await assemble(zoom);
         if (cancelled) return;
+        if (zoom === readyZoom) await settleAim();
+        if (cancelled) return;
         showTexture(texture, zoom);
+
         if (zoom === readyZoom) {
           setFirstLoad(false);
           // Neighbour previews start downloading the moment this place is visible,
@@ -579,13 +588,8 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
     <div className="relative h-full w-full overflow-hidden bg-surface-deep">
       <div ref={mountRef} className="h-full w-full" />
 
-      {transitionFrame ? (
-        <img
-          src={transitionFrame}
-          alt=""
-          className={`pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${displayedPanoId === pano.panoId ? "opacity-0" : "opacity-100"}`}
-        />
-      ) : null}
+
+
 
       {arrows.map(({ link, x, depth }) => (
         <button

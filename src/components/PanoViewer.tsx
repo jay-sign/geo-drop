@@ -66,15 +66,30 @@ function zoomForView(pano: PanoData, viewportWidth: number, fov: number) {
 export default function PanoViewer({ pano, onNavigate }: Props) {
   const mountRef = useRef<HTMLDivElement>(null);
   const stateRef = useRef({ yaw: 0, pitch: 0, fov: 75 });
+  const yawTargetRef = useRef<number | null>(null);
   const materialRef = useRef<THREE.MeshBasicMaterial | null>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const knownRef = useRef<Set<string>>(new Set());
   const loadedRef = useRef<{ panoId: string; zoom: number }>({ panoId: "", zoom: -1 });
+  const moveRef = useRef<(link: PanoLink) => void>(() => {});
+  const linksRef = useRef<PanoLink[]>([]);
 
   const [yaw, setYaw] = useState(0);
   const [fov, setFov] = useState(75);
+  const [aspect, setAspect] = useState(16 / 9);
   const [firstLoad, setFirstLoad] = useState(true);
   const [sharpening, setSharpening] = useState(false);
+
+  linksRef.current = pano.links;
+
+  /** Step to a neighbour and turn to face the way we travelled, like Street View. */
+  const move = (link: PanoLink) => {
+    yawTargetRef.current = ((link.heading % 360) + 360) % 360;
+    knownRef.current.add(link.panoId);
+    onNavigate(link);
+  };
+  moveRef.current = move;
+
 
   // Scene lives for the whole session: moving between panoramas only swaps the texture,
   // so the player never sees a black screen.
@@ -105,8 +120,24 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
     scene.add(mesh);
 
     let frame = 0;
+    let reportedYaw = -999;
     const render = () => {
+      // Smoothly swing to a requested heading (after stepping to a neighbour).
+      const target = yawTargetRef.current;
+      if (target !== null) {
+        const diff = ((target - stateRef.current.yaw + 540) % 360) - 180;
+        if (Math.abs(diff) < 0.4) {
+          stateRef.current.yaw = target;
+          yawTargetRef.current = null;
+        } else {
+          stateRef.current.yaw = (stateRef.current.yaw + diff * 0.18 + 360) % 360;
+        }
+      }
       const { yaw: y, pitch: p, fov: f } = stateRef.current;
+      if (Math.abs(((y - reportedYaw + 540) % 360) - 180) > 0.25) {
+        reportedYaw = y;
+        setYaw(y);
+      }
       camera.fov = f;
       camera.updateProjectionMatrix();
       const yawRad = (y * Math.PI) / 180;
@@ -121,29 +152,35 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
     };
     render();
 
+
     let dragging = false;
     let lastX = 0;
     let lastY = 0;
     const onDown = (e: PointerEvent) => {
       dragging = true;
+      yawTargetRef.current = null;
       lastX = e.clientX;
       lastY = e.clientY;
+      renderer.domElement.style.cursor = "grabbing";
       renderer.domElement.setPointerCapture(e.pointerId);
     };
     const onMove = (e: PointerEvent) => {
       if (!dragging) return;
-      const scale = stateRef.current.fov / 700;
-      stateRef.current.yaw = (stateRef.current.yaw - (e.clientX - lastX) * scale + 360) % 360;
+      // 1:1 with the projected image: a pixel of drag turns by the angle that pixel covers.
+      const rect = renderer.domElement.getBoundingClientRect();
+      const vFov = (stateRef.current.fov * Math.PI) / 180;
+      const perPixel = ((2 * Math.atan(Math.tan(vFov / 2)) ) / rect.height) * (180 / Math.PI);
+      stateRef.current.yaw = (stateRef.current.yaw - (e.clientX - lastX) * perPixel + 360) % 360;
       stateRef.current.pitch = Math.max(
         -85,
-        Math.min(85, stateRef.current.pitch + (e.clientY - lastY) * scale),
+        Math.min(85, stateRef.current.pitch + (e.clientY - lastY) * perPixel),
       );
       lastX = e.clientX;
       lastY = e.clientY;
-      setYaw(stateRef.current.yaw);
     };
     const onUp = (e: PointerEvent) => {
       dragging = false;
+      renderer.domElement.style.cursor = "grab";
       renderer.domElement.releasePointerCapture?.(e.pointerId);
     };
     const onWheel = (e: WheelEvent) => {
@@ -153,6 +190,38 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       stateRef.current.fov = next;
       setFov(next);
     };
+    /** Nearest road within a forward cone — used by double click and the keyboard. */
+    const forwardLink = (cone = 55) => {
+      let best: PanoLink | null = null;
+      let bestDelta = cone;
+      for (const link of linksRef.current) {
+        const delta = Math.abs(((link.heading - stateRef.current.yaw + 540) % 360) - 180);
+        if (delta < bestDelta) {
+          bestDelta = delta;
+          best = link;
+        }
+      }
+      return best;
+    };
+    const onDblClick = () => {
+      const link = forwardLink(70);
+      if (link) moveRef.current(link);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+      if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") {
+        const link = forwardLink(70);
+        if (link) moveRef.current(link);
+      } else if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") {
+        yawTargetRef.current = null;
+        stateRef.current.yaw = (stateRef.current.yaw - 12 + 360) % 360;
+      } else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") {
+        yawTargetRef.current = null;
+        stateRef.current.yaw = (stateRef.current.yaw + 12) % 360;
+      } else return;
+      e.preventDefault();
+    };
     const el = renderer.domElement;
     el.style.touchAction = "none";
     el.style.cursor = "grab";
@@ -161,15 +230,20 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
     el.addEventListener("pointerup", onUp);
     el.addEventListener("pointercancel", onUp);
     el.addEventListener("wheel", onWheel, { passive: false });
+    el.addEventListener("dblclick", onDblClick);
+    window.addEventListener("keydown", onKey);
 
     const onResize = () => {
       if (!mount.clientWidth) return;
       camera.aspect = mount.clientWidth / mount.clientHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(mount.clientWidth, mount.clientHeight);
+      setAspect(mount.clientWidth / Math.max(1, mount.clientHeight));
     };
+    onResize();
     const ro = new ResizeObserver(onResize);
     ro.observe(mount);
+
 
     return () => {
       cancelAnimationFrame(frame);
@@ -179,6 +253,9 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       el.removeEventListener("pointerup", onUp);
       el.removeEventListener("pointercancel", onUp);
       el.removeEventListener("wheel", onWheel);
+      el.removeEventListener("dblclick", onDblClick);
+      window.removeEventListener("keydown", onKey);
+
       material.map?.dispose();
       material.dispose();
       geometry.dispose();
@@ -358,20 +435,28 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
     };
   }, [fov, pano]);
 
+  // Place arrows with the real perspective projection so they sit exactly on the road
+  // they lead down, instead of drifting as you turn.
+  const hFovRad = 2 * Math.atan(Math.tan((fov * Math.PI) / 360) * aspect);
+  const halfPlane = Math.tan(hFovRad / 2);
   const arrows = pano.links
-    .map((link) => ({ link, delta: ((link.heading - yaw + 540) % 360) - 180 }))
-    .filter((a) => Math.abs(a.delta) < fov * 0.62);
+    .map((link) => {
+      const delta = ((link.heading - yaw + 540) % 360) - 180;
+      return { link, delta, x: Math.tan((delta * Math.PI) / 180) / halfPlane };
+    })
+    .filter((a) => Math.abs(a.delta) < 62 && Math.abs(a.x) <= 0.94);
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-surface-deep">
       <div ref={mountRef} className="h-full w-full" />
 
-      {arrows.map(({ link, delta }) => (
+      {arrows.map(({ link, x }) => (
         <button
           key={link.panoId}
-          onClick={() => onNavigate(link)}
+          onClick={() => move(link)}
           className="group absolute bottom-[18%] -translate-x-1/2 rounded-full border border-hud-border bg-hud/70 p-3 backdrop-blur-md transition-all hover:scale-110 hover:bg-hud"
-          style={{ left: `calc(50% + ${(delta / (fov * 0.62)) * 44}%)` }}
+          style={{ left: `${50 + x * 50}%` }}
+
           title={link.street ?? "Move here"}
           aria-label={link.street ? `Move along ${link.street}` : "Move here"}
         >

@@ -176,22 +176,33 @@ function Game() {
         </ClientOnly>
       ) : null}
 
-      <header className="pointer-events-none absolute left-1/2 top-5 flex -translate-x-1/2 items-stretch gap-px overflow-hidden rounded-full border border-hud-border bg-hud/55 backdrop-blur-xl">
-        <div className="px-4 py-1.5 text-center">
-          <div className="text-[9px] uppercase tracking-[0.22em] text-muted-foreground">Round</div>
-          <div className="font-display text-sm font-medium tabular-nums text-hud-foreground">
-            {roundIndex + 1}
-            <span className="text-muted-foreground">/{totalRounds}</span>
+      <header className="absolute left-1/2 top-5 z-[600] flex -translate-x-1/2 items-center gap-2">
+        <button
+          onClick={exitToHome}
+          className="flex items-center gap-1.5 rounded-full border border-hud-border bg-hud/55 px-3 py-2 text-[11px] text-hud-foreground backdrop-blur-xl transition hover:bg-surface-raised"
+          aria-label="Exit to home"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Exit
+        </button>
+        <div className="pointer-events-none flex items-stretch gap-px overflow-hidden rounded-full border border-hud-border bg-hud/55 backdrop-blur-xl">
+          <div className="px-4 py-1.5 text-center">
+            <div className="text-[9px] uppercase tracking-[0.22em] text-muted-foreground">Round</div>
+            <div className="font-display text-sm font-medium tabular-nums text-hud-foreground">
+              {roundIndex + 1}
+              <span className="text-muted-foreground">/{totalRounds}</span>
+            </div>
           </div>
-        </div>
-        <div className="w-px bg-hud-border" />
-        <div className="px-4 py-1.5 text-center">
-          <div className="text-[9px] uppercase tracking-[0.22em] text-muted-foreground">Score</div>
-          <div className="font-display text-sm font-medium tabular-nums text-primary">
-            {totalScore.toLocaleString()}
+          <div className="w-px bg-hud-border" />
+          <div className="px-4 py-1.5 text-center">
+            <div className="text-[9px] uppercase tracking-[0.22em] text-muted-foreground">Score</div>
+            <div className="font-display text-sm font-medium tabular-nums text-primary">
+              {totalScore.toLocaleString()}
+            </div>
           </div>
         </div>
       </header>
+
 
 
       {phase === "playing" ? (

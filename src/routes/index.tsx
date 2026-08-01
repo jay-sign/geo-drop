@@ -253,15 +253,11 @@ function LoadingPane() {
 }
 
 function Home({
-  loading,
   error,
   onStart,
-  roundLabel,
 }: {
-  loading: boolean;
   error: string | null;
   onStart: (rounds: number) => void;
-  roundLabel: string | null;
 }) {
   return (
     <main className="relative flex min-h-screen items-center justify-center overflow-hidden px-6 py-16">

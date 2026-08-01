@@ -39,13 +39,15 @@ export default function WorldMap({ mode, guess, actual, onPick }: Props) {
       worldCopyJump: true,
       zoomControl: false,
       attributionControl: false,
-      // Continuous zoom: no snapping, one wheel notch ≈ one level, short debounce
-      // so trackpad flicks glide instead of needing repeated scrolls.
-      zoomSnap: 0,
-      zoomDelta: 0.6,
-      wheelPxPerZoomLevel: 55,
-      wheelDebounceTime: 20,
+      // Leaflet's wheel curve produces extremely small changes when zoomSnap is
+      // zero (a mouse-wheel notch can become ~0.01 levels). A half-level floor
+      // keeps a single gesture useful while retaining finer trackpad control.
+      zoomSnap: 0.5,
+      zoomDelta: 0.5,
+      wheelPxPerZoomLevel: 45,
+      wheelDebounceTime: 30,
       zoomAnimation: true,
+      zoomAnimationThreshold: 8,
       fadeAnimation: false,
       inertia: true,
       inertiaDeceleration: 2600,
@@ -58,7 +60,7 @@ export default function WorldMap({ mode, guess, actual, onPick }: Props) {
       noWrap: false,
       keepBuffer: 4,
       updateWhenIdle: false,
-      updateWhenZooming: false,
+      updateWhenZooming: true,
       crossOrigin: true,
     }).addTo(map);
     map.on("click", (e: L.LeafletMouseEvent) => {

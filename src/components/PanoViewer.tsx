@@ -120,8 +120,24 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
     scene.add(mesh);
 
     let frame = 0;
+    let reportedYaw = -999;
     const render = () => {
+      // Smoothly swing to a requested heading (after stepping to a neighbour).
+      const target = yawTargetRef.current;
+      if (target !== null) {
+        const diff = ((target - stateRef.current.yaw + 540) % 360) - 180;
+        if (Math.abs(diff) < 0.4) {
+          stateRef.current.yaw = target;
+          yawTargetRef.current = null;
+        } else {
+          stateRef.current.yaw = (stateRef.current.yaw + diff * 0.18 + 360) % 360;
+        }
+      }
       const { yaw: y, pitch: p, fov: f } = stateRef.current;
+      if (Math.abs(((y - reportedYaw + 540) % 360) - 180) > 0.25) {
+        reportedYaw = y;
+        setYaw(y);
+      }
       camera.fov = f;
       camera.updateProjectionMatrix();
       const yawRad = (y * Math.PI) / 180;
@@ -135,6 +151,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       frame = requestAnimationFrame(render);
     };
     render();
+
 
     let dragging = false;
     let lastX = 0;

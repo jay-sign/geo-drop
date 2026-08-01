@@ -193,7 +193,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
         void main() {
           float halfWidth = tan(horizontalFov * 0.5);
           float halfHeight = halfWidth / viewportAspect;
-          vec2 plane = (screenUv * 2.0 - 1.0) * vec2(halfWidth, -halfHeight);
+          vec2 plane = (screenUv * 2.0 - 1.0) * vec2(halfWidth, halfHeight);
 
           float sy = sin(yaw);
           float cy = cos(yaw);
@@ -206,9 +206,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
 
           float heading = atan(ray.x, -ray.z);
           float u = fract(0.5 + (heading - headingCenter) / TAU);
-          // CanvasTexture performs the WebGL row flip during upload, so its zenith
-          // is addressed toward increasing texture V in this shader.
-          float v = 0.5 + asin(clamp(ray.y, -1.0, 1.0)) / PI;
+          float v = 0.5 - asin(clamp(ray.y, -1.0, 1.0)) / PI;
           gl_FragColor = texture2D(panoMap, vec2(u, v));
         }
       `,

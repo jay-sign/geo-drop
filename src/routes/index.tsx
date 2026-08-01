@@ -64,8 +64,6 @@ function Game() {
   const [guess, setGuess] = useState<LatLng | null>(null);
   const [results, setResults] = useState<RoundResult[]>([]);
   const [mapExpanded, setMapExpanded] = useState(false);
-  const [confirmExit, setConfirmExit] = useState(false);
-
   const [error, setError] = useState<string | null>(null);
   const queueRef = useRef<GameLocation[]>([]);
   const navigationRequestRef = useRef(0);
@@ -177,52 +175,34 @@ function Game() {
       ) : null}
 
       <div className="pointer-events-none absolute left-0 right-0 top-0 z-[600] flex items-start justify-between p-4 sm:p-5">
-        <div className="pointer-events-auto relative">
-          <button
-            onClick={() => setConfirmExit((v) => !v)}
-            className="flex h-8 w-8 items-center justify-center rounded-full border border-hud-border bg-hud/60 text-muted-foreground backdrop-blur-xl transition-colors hover:border-foreground/25 hover:text-hud-foreground"
-            aria-label="Exit game"
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
-          {confirmExit ? (
-            <div className="absolute left-0 top-10 w-56 rounded-md border border-hud-border bg-hud/90 p-3 shadow-hud backdrop-blur-xl">
-              <p className="text-[11px] leading-relaxed text-muted-foreground">
-                Leave this game? Your progress in this round is lost.
-              </p>
-              <div className="mt-3 flex gap-1.5">
-                <button
-                  onClick={() => setPhase("home")}
-                  className="flex-1 rounded-sm bg-primary py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-primary-foreground transition hover:brightness-105"
-                >
-                  Leave
-                </button>
-                <button
-                  onClick={() => setConfirmExit(false)}
-                  className="flex-1 rounded-sm border border-hud-border py-1.5 text-[10px] uppercase tracking-[0.16em] text-muted-foreground transition hover:text-hud-foreground"
-                >
-                  Stay
-                </button>
-              </div>
-            </div>
-          ) : null}
-        </div>
-
-        <div className="flex items-baseline gap-4 rounded-full border border-hud-border bg-hud/60 px-4 py-1.5 backdrop-blur-xl">
-          <div className="flex items-baseline gap-1.5">
-            <span className="text-[9px] uppercase tracking-[0.2em] text-muted-foreground">R</span>
-            <span className="font-display text-xs font-medium tabular-nums text-hud-foreground">
-              {roundIndex + 1}
-              <span className="text-muted-foreground">/{totalRounds}</span>
-            </span>
-          </div>
-          <span className="h-3 w-px self-center bg-hud-border" />
-          <span className="font-display text-xs font-medium tabular-nums text-primary">
-            {totalScore.toLocaleString()}
+        <button
+          onClick={() => setPhase("home")}
+          className="group pointer-events-auto inline-flex items-center gap-2 rounded-sm border border-hud-border bg-hud/70 py-1.5 pl-2 pr-3 text-[10px] uppercase tracking-[0.18em] text-muted-foreground shadow-hud backdrop-blur-xl transition-colors hover:border-foreground/20 hover:text-hud-foreground"
+          aria-label="Exit game"
+        >
+          <span className="flex h-4 w-4 items-center justify-center rounded-[3px] border border-hud-border transition-colors group-hover:border-foreground/25">
+            <X className="h-2.5 w-2.5" />
           </span>
+          Exit
+        </button>
+
+        <div className="flex items-stretch gap-px overflow-hidden rounded-sm border border-hud-border bg-hud/70 shadow-hud backdrop-blur-xl">
+          <div className="px-3.5 py-1.5">
+            <div className="text-[9px] uppercase tracking-[0.2em] text-muted-foreground">Round</div>
+            <div className="mt-1 font-display text-sm font-medium tabular-nums leading-none text-hud-foreground">
+              {String(roundIndex + 1).padStart(2, "0")}
+              <span className="text-muted-foreground">/{String(totalRounds).padStart(2, "0")}</span>
+            </div>
+          </div>
+          <div className="w-px bg-hud-border" />
+          <div className="px-3.5 py-1.5 text-right">
+            <div className="text-[9px] uppercase tracking-[0.2em] text-muted-foreground">Score</div>
+            <div className="mt-1 font-display text-sm font-medium tabular-nums leading-none text-primary">
+              {totalScore.toLocaleString()}
+            </div>
+          </div>
         </div>
       </div>
-
 
 
 

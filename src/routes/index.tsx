@@ -584,8 +584,12 @@ function Summary({
                   · {r.country}
                 </span>
                 <span className="tabular-nums text-muted-foreground">
-                  {formatDistance(r.distanceKm)} ·{" "}
-                  <span className="text-foreground">{r.score.toLocaleString()}</span>
+                  {r.mode === "country"
+                    ? r.correct
+                      ? "Correct"
+                      : `Picked ${r.pickedCountry}`
+                    : formatDistance(r.distanceKm ?? 0)}{" "}
+                  · <span className="text-foreground">{r.score.toLocaleString()}</span>
                 </span>
               </div>
               <ScoreBar score={r.score} />

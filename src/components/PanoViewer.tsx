@@ -93,7 +93,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
   const [fov, setFov] = useState(90);
   const [aspect, setAspect] = useState(16 / 9);
   const [firstLoad, setFirstLoad] = useState(true);
-  const [sharpening, setSharpening] = useState(false);
+
   const [displayedPanoId, setDisplayedPanoId] = useState("");
   const [navigationPending, setNavigationPending] = useState(false);
   const [navigationNotice, setNavigationNotice] = useState<string | null>(null);
@@ -481,7 +481,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       }
     };
 
-    setSharpening(true);
+    // noop
     void (async () => {
       const width = mountRef.current?.clientWidth ?? 1280;
       const target = zoomForView(pano, width, stateRef.current.fov);
@@ -505,7 +505,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
           warmNeighbours(BASE_ZOOM);
         }
       }
-      setSharpening(false);
+      // noop
       warmNeighbours(Math.min(2, topZoom(pano)));
     })();
 
@@ -528,7 +528,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       const tile = pano.tileSize || 512;
       const [w, h] = levelSize(pano, needed);
       void (async () => {
-        setSharpening(true);
+        // noop
         const canvas = document.createElement("canvas");
         canvas.width = w;
         canvas.height = h;
@@ -570,7 +570,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
         material.needsUpdate = true;
         loadedRef.current = { panoId: pano.panoId, zoom: needed };
         previous?.dispose();
-        setSharpening(false);
+        // noop
       })();
     }, 350);
 

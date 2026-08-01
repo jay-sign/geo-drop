@@ -165,8 +165,8 @@ function Game() {
   return (
     <main className="relative h-screen w-screen overflow-hidden bg-surface-deep">
       {pano ? (
-        <ClientOnly fallback={<LoadingPane label="Preparing panorama" />}>
-          <Suspense fallback={<LoadingPane label="Preparing panorama" />}>
+        <ClientOnly fallback={<LoadingPane />}>
+          <Suspense fallback={<LoadingPane />}>
             <PanoViewer pano={pano} onNavigate={navigate} />
           </Suspense>
         </ClientOnly>
@@ -201,8 +201,8 @@ function Game() {
           }`}
         >
           <div className="relative min-h-0 flex-1">
-            <ClientOnly fallback={<LoadingPane label="Loading map" />}>
-              <Suspense fallback={<LoadingPane label="Loading map" />}>
+            <ClientOnly fallback={<LoadingPane />}>
+              <Suspense fallback={<LoadingPane />}>
                 <WorldMap mode="guess" guess={guess} onPick={setGuess} />
               </Suspense>
             </ClientOnly>
@@ -367,8 +367,8 @@ function RoundResultOverlay({
     <div className="absolute inset-0 z-[900] flex items-center justify-center bg-surface-deep/80 p-4 backdrop-blur-md">
       <div className="w-full max-w-2xl overflow-hidden rounded-xl border border-border bg-card shadow-hud">
         <div className="h-64 w-full sm:h-72">
-          <ClientOnly fallback={<LoadingPane label="Loading map" />}>
-            <Suspense fallback={<LoadingPane label="Loading map" />}>
+          <ClientOnly fallback={<LoadingPane />}>
+            <Suspense fallback={<LoadingPane />}>
               <WorldMap mode="result" guess={result.guess} actual={result.actual} />
             </Suspense>
           </ClientOnly>

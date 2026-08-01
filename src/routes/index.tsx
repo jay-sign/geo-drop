@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ClientOnly } from "@tanstack/react-router";
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
-import { Globe2, MapPin, Maximize2, Minimize2, Trophy } from "lucide-react";
-import { LoadingSurface } from "@/components/Loader";
+import { Globe2, MapPin, Maximize2, Minimize2, Trophy, X } from "lucide-react";
+import { LoadingSurface, MapLoadingSurface } from "@/components/Loader";
 import { formatDistance, haversineKm, scoreForDistance } from "@/lib/geo";
 import { pickRandomLocations, type GameLocation } from "@/lib/locations";
 import type { PanoData, PanoLink } from "@/lib/streetview-types";
@@ -174,6 +174,15 @@ function Game() {
         </ClientOnly>
       ) : null}
 
+      <button
+        onClick={() => setPhase("home")}
+        className="absolute left-5 top-5 z-[600] inline-flex items-center gap-1.5 rounded-full border border-hud-border bg-hud/55 px-3 py-1.5 text-[11px] text-hud-foreground backdrop-blur-xl transition hover:bg-hud/80"
+        aria-label="Exit game"
+      >
+        <X className="h-3.5 w-3.5" />
+        Exit
+      </button>
+
       <header className="pointer-events-none absolute left-1/2 top-5 flex -translate-x-1/2 items-stretch gap-px overflow-hidden rounded-full border border-hud-border bg-hud/55 backdrop-blur-xl">
         <div className="px-4 py-1.5 text-center">
           <div className="text-[9px] uppercase tracking-[0.22em] text-muted-foreground">Round</div>
@@ -192,6 +201,7 @@ function Game() {
       </header>
 
 
+
       {phase === "playing" ? (
         <section
           onMouseEnter={() => setMapExpanded(true)}
@@ -203,8 +213,8 @@ function Game() {
           }`}
         >
           <div className="relative min-h-0 flex-1">
-            <ClientOnly fallback={<LoadingPane />}>
-              <Suspense fallback={<LoadingPane />}>
+            <ClientOnly fallback={<MapLoadingSurface />}>
+              <Suspense fallback={<MapLoadingSurface />}>
                 <WorldMap mode="guess" guess={guess} onPick={setGuess} />
               </Suspense>
             </ClientOnly>
@@ -343,8 +353,8 @@ function RoundResultOverlay({
     <div className="absolute inset-0 z-[900] flex items-center justify-center bg-surface-deep/80 p-4 backdrop-blur-md">
       <div className="w-full max-w-2xl overflow-hidden rounded-xl border border-border bg-card shadow-hud">
         <div className="h-64 w-full sm:h-72">
-          <ClientOnly fallback={<LoadingPane />}>
-            <Suspense fallback={<LoadingPane />}>
+          <ClientOnly fallback={<MapLoadingSurface />}>
+            <Suspense fallback={<MapLoadingSurface />}>
               <WorldMap mode="result" guess={result.guess} actual={result.actual} />
             </Suspense>
           </ClientOnly>

@@ -437,9 +437,8 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
         setDisplayedPanoId(panoId);
         movingRef.current = false;
         setNavigationPending(false);
-        if (transitionTimerRef.current !== null) window.clearTimeout(transitionTimerRef.current);
-        transitionTimerRef.current = window.setTimeout(() => setTransitionFrame(null), 150);
       }
+
       previous?.dispose();
     };
 

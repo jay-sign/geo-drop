@@ -386,9 +386,8 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
         </button>
       ))}
 
-      <div className="pointer-events-none absolute bottom-4 left-4 flex items-center gap-2 rounded-full border border-hud-border bg-hud/70 px-3 py-1.5 text-[11px] text-hud-foreground backdrop-blur-md">
-        <RotateCcw className="h-3.5 w-3.5" /> Drag to look · scroll to zoom · click arrows to move
-      </div>
+
+
 
       {sharpening && !firstLoad ? (
         <div className="pointer-events-none absolute right-4 top-4 flex items-center gap-2 rounded-full border border-hud-border bg-hud/60 px-3 py-1.5 text-[11px] text-hud-foreground backdrop-blur-md">

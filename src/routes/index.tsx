@@ -232,13 +232,15 @@ function Game() {
         pickedCountry: picked,
         correct,
         separationKm,
-        score: scoreCountryPick(separationKm, correct),
+        // Country mode is scored as a simple tally: 1 per correct answer.
+        score: correct ? 1 : 0,
         country: origin,
       },
     ]);
     setPhase("round-result");
     prefetchNext();
   };
+
 
   const nextRound = () => {
     if (roundIndex + 1 >= totalRounds) {

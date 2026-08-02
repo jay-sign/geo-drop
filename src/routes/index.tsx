@@ -396,7 +396,7 @@ function Home({
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            "radial-gradient(90rem 60rem at 50% 12%, color-mix(in oklab, var(--background) 55%, transparent), color-mix(in oklab, var(--background) 92%, transparent) 72%)",
+            "radial-gradient(70rem 48rem at 50% 45%, color-mix(in oklab, var(--background) 60%, transparent), color-mix(in oklab, var(--background) 18%, transparent) 78%)",
         }}
       />
       <div aria-hidden className="paper-grain pointer-events-none absolute inset-0 opacity-40" />

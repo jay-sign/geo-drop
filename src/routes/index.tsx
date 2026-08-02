@@ -124,6 +124,8 @@ function Game() {
     setGuess(null);
     setError(null);
     setMapExpanded(false);
+    setMapPinned(false);
+    clearHoverTimer();
     const drop = await (pendingRef.current ?? nextDrop(seenRef.current));
     pendingRef.current = null;
     if (!drop) {

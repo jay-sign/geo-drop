@@ -1,67 +1,86 @@
 import type { Config } from "tailwindcss";
 import tailwindcssAnimate from "tailwindcss-animate";
 
+/**
+ * The design tokens are raw oklch() values on CSS variables (not the
+ * "<alpha-value>" channel-triplet form Tailwind v3 expects), so the opacity
+ * modifier (bg-hud/80) would silently drop the alpha. Wrapping each token in a
+ * functional color keeps `/NN` working via color-mix().
+ */
+const token =
+  (name: string) =>
+  ({ opacityValue }: { opacityValue?: string }) =>
+    opacityValue === undefined || opacityValue === "1"
+      ? `var(${name})`
+      : `color-mix(in oklab, var(${name}) calc(${opacityValue} * 100%), transparent)`;
+
 export default {
   darkMode: ["class"],
   content: ["./index.html", "./src/**/*.{ts,tsx,js,jsx}"],
   theme: {
     extend: {
       colors: {
-        border: "var(--border)",
-        input: "var(--input)",
-        ring: "var(--ring)",
-        background: "var(--background)",
-        foreground: "var(--foreground)",
+        border: token("--border"),
+        input: token("--input"),
+        ring: token("--ring"),
+        background: token("--background"),
+        foreground: token("--foreground"),
         primary: {
-          DEFAULT: "var(--primary)",
-          foreground: "var(--primary-foreground)",
+          DEFAULT: token("--primary"),
+          foreground: token("--primary-foreground"),
         },
         secondary: {
-          DEFAULT: "var(--secondary)",
-          foreground: "var(--secondary-foreground)",
+          DEFAULT: token("--secondary"),
+          foreground: token("--secondary-foreground"),
         },
         destructive: {
-          DEFAULT: "var(--destructive)",
-          foreground: "var(--destructive-foreground)",
+          DEFAULT: token("--destructive"),
+          foreground: token("--destructive-foreground"),
         },
         muted: {
-          DEFAULT: "var(--muted)",
-          foreground: "var(--muted-foreground)",
+          DEFAULT: token("--muted"),
+          foreground: token("--muted-foreground"),
         },
         accent: {
-          DEFAULT: "var(--accent)",
-          foreground: "var(--accent-foreground)",
+          DEFAULT: token("--accent"),
+          foreground: token("--accent-foreground"),
         },
         popover: {
-          DEFAULT: "var(--popover)",
-          foreground: "var(--popover-foreground)",
+          DEFAULT: token("--popover"),
+          foreground: token("--popover-foreground"),
         },
         card: {
-          DEFAULT: "var(--card)",
-          foreground: "var(--card-foreground)",
+          DEFAULT: token("--card"),
+          foreground: token("--card-foreground"),
         },
         success: {
-          DEFAULT: "var(--success)",
-          foreground: "var(--success-foreground)",
+          DEFAULT: token("--success"),
+          foreground: token("--success-foreground"),
         },
         hud: {
-          DEFAULT: "var(--hud)",
-          foreground: "var(--hud-foreground)",
-          border: "var(--hud-border)",
+          DEFAULT: token("--hud"),
+          foreground: token("--hud-foreground"),
+          border: token("--hud-border"),
         },
-        "surface-deep": "var(--surface-deep)",
-        "surface-raised": "var(--surface-raised)",
+        "surface-deep": token("--surface-deep"),
+        "surface-raised": token("--surface-raised"),
         sidebar: {
-          DEFAULT: "var(--sidebar-background, var(--card))",
-          foreground: "var(--sidebar-foreground, var(--card-foreground))",
-          primary: "var(--sidebar-primary, var(--primary))",
-          "primary-foreground": "var(--sidebar-primary-foreground, var(--primary-foreground))",
-          accent: "var(--sidebar-accent, var(--accent))",
-          "accent-foreground": "var(--sidebar-accent-foreground, var(--accent-foreground))",
-          border: "var(--sidebar-border, var(--border))",
-          ring: "var(--sidebar-ring, var(--ring))",
+          DEFAULT: token("--sidebar-background"),
+          foreground: token("--sidebar-foreground"),
+          primary: token("--sidebar-primary"),
+          "primary-foreground": token("--sidebar-primary-foreground"),
+          accent: token("--sidebar-accent"),
+          "accent-foreground": token("--sidebar-accent-foreground"),
+          border: token("--sidebar-border"),
+          ring: token("--sidebar-ring"),
         },
       },
+      // v4 defaults these to the current token set; keep parity in v3 so
+      // `ring-1` / `border` don't fall back to Tailwind blue / gray-200.
+      ringColor: { DEFAULT: "var(--ring)" },
+      ringOffsetColor: { DEFAULT: "var(--background)" },
+      borderColor: { DEFAULT: "var(--border)" },
+      outlineColor: { DEFAULT: "var(--ring)" },
       borderRadius: {
         xs: "calc(var(--radius) - 6px)",
         sm: "calc(var(--radius) - 4px)",

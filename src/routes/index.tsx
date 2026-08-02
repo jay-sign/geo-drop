@@ -280,10 +280,12 @@ function Game() {
 
       {phase === "playing" && mode === "pin" ? (
         <section
-          onMouseEnter={() => setMapExpanded(true)}
-          onMouseLeave={() => setMapExpanded(false)}
-          className={`absolute bottom-5 right-5 z-[500] flex flex-col overflow-hidden border border-hud-border bg-hud shadow-hud transition-[width,height,border-radius] duration-300 ease-out ${
-            mapExpanded ? "h-[62vh] w-[min(38rem,80vw)] rounded-md" : "h-32 w-32 rounded-full"
+          onPointerEnter={(e) => e.pointerType === "mouse" && setMapExpanded(true)}
+          onPointerLeave={(e) => e.pointerType === "mouse" && setMapExpanded(false)}
+          className={`absolute bottom-3 right-3 z-[500] flex flex-col overflow-hidden border border-hud-border bg-hud shadow-hud transition-[width,height,border-radius] duration-300 ease-out sm:bottom-5 sm:right-5 ${
+            mapExpanded
+              ? "h-[58dvh] w-[calc(100vw-1.5rem)] rounded-md sm:h-[62vh] sm:w-[min(38rem,80vw)]"
+              : "h-28 w-28 rounded-full sm:h-32 sm:w-32"
           }`}
         >
           <div className="relative min-h-0 flex-1">
@@ -292,15 +294,23 @@ function Game() {
                 <WorldMap mode="guess" guess={guess} onPick={setGuess} />
               </Suspense>
             </ClientOnly>
-            <button
-              onClick={() => setMapExpanded((v) => !v)}
-              className={`absolute right-2 top-2 z-[1000] rounded-sm border border-hud-border bg-hud/85 p-1.5 text-muted-foreground shadow-hud backdrop-blur transition-colors hover:border-foreground/20 hover:text-hud-foreground ${
-                mapExpanded ? "opacity-100" : "pointer-events-none opacity-0"
-              }`}
-              aria-label={mapExpanded ? "Shrink map" : "Expand map"}
-            >
-              {mapExpanded ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
-            </button>
+            {!mapExpanded ? (
+              <button
+                onClick={() => setMapExpanded(true)}
+                className="absolute inset-0 z-[1000] flex items-end justify-center pb-3 text-[9px] uppercase tracking-[0.18em] text-hud-foreground/90 [text-shadow:0_1px_2px_rgba(0,0,0,.6)]"
+                aria-label="Open map"
+              >
+                Tap to open
+              </button>
+            ) : (
+              <button
+                onClick={() => setMapExpanded(false)}
+                className="absolute right-2 top-2 z-[1000] rounded-sm border border-hud-border bg-hud/85 p-2 text-muted-foreground shadow-hud backdrop-blur transition-colors hover:border-foreground/20 hover:text-hud-foreground"
+                aria-label="Shrink map"
+              >
+                <Minimize2 className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
           <div
             className={`shrink-0 overflow-hidden border-hud-border transition-all duration-200 ${
@@ -315,7 +325,6 @@ function Game() {
               {guess ? "Lock in guess" : "Place a pin on the map"}
             </button>
           </div>
-
         </section>
       ) : null}
 

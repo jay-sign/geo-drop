@@ -91,6 +91,24 @@ function Game() {
   const [guess, setGuess] = useState<LatLng | null>(null);
   const [results, setResults] = useState<RoundResult[]>([]);
   const [mapExpanded, setMapExpanded] = useState(false);
+  // Hover open/close needs hysteresis: a bare pointerenter/leave pair makes the
+  // map flicker when the cursor rides its edge, since shrinking moves the edge
+  // away from the cursor which re-triggers the opposite event.
+  const [mapPinned, setMapPinned] = useState(false);
+  const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearHoverTimer = () => {
+    if (hoverTimer.current) clearTimeout(hoverTimer.current);
+    hoverTimer.current = null;
+  };
+  const hoverOpen = () => {
+    clearHoverTimer();
+    hoverTimer.current = setTimeout(() => setMapExpanded(true), 90);
+  };
+  const hoverClose = () => {
+    clearHoverTimer();
+    hoverTimer.current = setTimeout(() => setMapExpanded(false), 450);
+  };
+  useEffect(() => clearHoverTimer, []);
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<GameMode>("pin");
   const [options, setOptions] = useState<Country[]>([]);

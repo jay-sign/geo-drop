@@ -3,13 +3,21 @@ import { ClientOnly } from "@tanstack/react-router";
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, Check, Flag, Globe2, MapPin, Minimize2, Trophy, X } from "lucide-react";
 import { LoadingSurface, MapLoadingSurface } from "@/components/Loader";
-import { formatDistance, haversineKm, scoreForDistance } from "@/lib/geo";
+import {
+  BAND_LABEL,
+  formatDistance,
+  scoreCountryPick,
+  scoreGuess,
+  type GuessScore,
+} from "@/lib/geo";
 import {
   buildCountryOptions,
-  countryFlagUrl,
-  pickRandomLocations,
-  type GameLocation,
-} from "@/lib/locations";
+  countrySeparationKm,
+  flagUrl,
+  nearestCountry,
+  type Country,
+} from "@/lib/countries";
+import { nextDrop } from "@/lib/drops";
 import type { PanoData, PanoLink } from "@/lib/streetview-types";
 
 const PanoViewer = lazy(() => import("@/components/PanoViewer"));

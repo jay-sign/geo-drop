@@ -6,7 +6,6 @@ import { LoadingSurface, MapLoadingSurface } from "@/components/Loader";
 import {
   BAND_LABEL,
   formatDistance,
-  scoreCountryPick,
   scoreGuess,
   type GuessScore,
 } from "@/lib/geo";
@@ -500,7 +499,7 @@ const MODES: {
     id: "country",
     label: "Four countries",
     hint: "Multiple choice",
-    blurb: "Name the country from four flags. All or nothing, 5,000 a drop.",
+    blurb: "Name the country from four flags. Scored simply: how many you get right.",
     Icon: Flag,
   },
 ];

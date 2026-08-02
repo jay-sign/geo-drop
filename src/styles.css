@@ -1,54 +1,12 @@
-@import "tailwindcss" source(none);
-@source "../src";
-@import "tw-animate-css";
-
-@custom-variant dark (&:is(.dark *));
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
 /*
  * Design system — "Atlas" explorer theme.
  * Deep ink-navy surfaces, warm signal-amber accent, mint for accuracy.
  * All colors are oklch tokens; never hardcode colors in components.
  */
-
-@theme inline {
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
-  --radius-3xl: calc(var(--radius) + 12px);
-  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --color-surface-deep: var(--surface-deep);
-  --color-surface-raised: var(--surface-raised);
-  --color-hud: var(--hud);
-  --color-hud-foreground: var(--hud-foreground);
-  --color-hud-border: var(--hud-border);
-  --color-success: var(--success);
-  --color-success-foreground: var(--success-foreground);
-  --shadow-hud: 0 1px 0 0 oklch(1 0 0 / 0.05) inset, 0 12px 30px -18px oklch(0 0 0 / 0.8);
-  --shadow-soft: 0 8px 24px -16px oklch(0 0 0 / 0.7);
-  --shadow-glow: 0 8px 24px -14px oklch(0 0 0 / 0.6);
-}
 
 :root {
   --radius: 0.75rem;
@@ -87,44 +45,53 @@
 
 @layer base {
   * {
-    border-color: var(--color-border);
+    border-color: var(--border);
   }
 
   body {
-    background-color: var(--color-background);
-    color: var(--color-foreground);
-    font-family: var(--font-sans);
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: theme("fontFamily.sans");
   }
 
   h1,
   h2,
   h3 {
-    font-family: var(--font-display);
+    font-family: theme("fontFamily.display");
     letter-spacing: -0.02em;
   }
 }
 
-@utility text-balance-tight {
-  text-wrap: balance;
-}
+@layer utilities {
+  .text-balance-tight {
+    text-wrap: balance;
+  }
 
-/* Faint cartographic graticule — structure without decoration. */
-@utility graticule {
-  background-image:
-    linear-gradient(to right, color-mix(in oklab, var(--foreground) 5%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in oklab, var(--foreground) 5%, transparent) 1px, transparent 1px);
-  background-size: 72px 72px;
-}
+  /* Faint cartographic graticule — structure without decoration. */
+  .graticule {
+    background-image:
+      linear-gradient(
+        to right,
+        color-mix(in oklab, var(--foreground) 5%, transparent) 1px,
+        transparent 1px
+      ),
+      linear-gradient(
+        to bottom,
+        color-mix(in oklab, var(--foreground) 5%, transparent) 1px,
+        transparent 1px
+      );
+    background-size: 72px 72px;
+  }
 
-@utility hairline-top {
-  border-top: 1px solid color-mix(in oklab, var(--foreground) 12%, transparent);
+  .hairline-top {
+    border-top: 1px solid color-mix(in oklab, var(--foreground) 12%, transparent);
+  }
 }
-
 
 /* Leaflet surfaces themed to the design system */
 .leaflet-container {
   background: var(--surface-deep);
-  font-family: var(--font-sans);
+  font-family: theme("fontFamily.sans");
 }
 
 .leaflet-control-zoom a {
@@ -139,8 +106,12 @@
 
 /* Slow cartographic sweep used by the map skeleton (no blinking) */
 @keyframes map-sweep {
-  0% { transform: translateX(-120%); }
-  100% { transform: translateX(220%); }
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
 }
 
 .map-sweep {

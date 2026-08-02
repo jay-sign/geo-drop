@@ -288,22 +288,22 @@ function Game() {
           </div>
           <div className="grid grid-cols-2 gap-2 p-3 sm:grid-cols-4">
             {options.map((c) => {
-              const flag = countryFlagUrl(c);
+              const flag = flagUrl(c.code);
               return (
                 <button
-                  key={c}
+                  key={c.code}
                   onClick={() => submitCountry(c)}
                   className="group flex h-12 items-center gap-2.5 rounded-md border border-hud-border px-3 text-left text-sm font-medium text-hud-foreground/90 transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground"
                 >
                   {flag ? (
                     <img
                       src={flag}
-                      alt=""
+                      alt={c.name}
                       loading="lazy"
                       className="h-4 w-6 shrink-0 rounded-[2px] object-cover ring-1 ring-hud-border"
                     />
                   ) : null}
-                  <span className="min-w-0 truncate">{c}</span>
+                  <span className="min-w-0 truncate">{c.name}</span>
                 </button>
               );
             })}

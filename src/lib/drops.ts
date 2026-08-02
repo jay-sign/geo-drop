@@ -12,9 +12,9 @@ const RECENT_KEY = "geodrop:recent";
 const RECENT_LIMIT = 100;
 const RECENT_MIN_KM = 100;
 /** How many candidates are probed at once; higher = faster drops, more requests. */
-const BATCH = 5;
-/** Snap radius in metres (the proxy caps at 5 km). */
-const SNAP_RADIUS = 5000;
+const BATCH = 8;
+/** Snap radius in metres — wide enough that rural samples still find a road. */
+const SNAP_RADIUS = 50000;
 
 function readRecent(): [number, number][] {
   if (typeof window === "undefined") return [];

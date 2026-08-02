@@ -405,8 +405,8 @@ function Game() {
                 onClick={() => {
                   clearHoverTimer();
                   setMapExpanded(true);
-                  setMapPinned(true);
                 }}
+
                 className="absolute inset-0 z-[1000] flex items-end justify-center pb-3 text-[9px] uppercase tracking-[0.18em] text-hud-foreground/90 [text-shadow:0_1px_2px_rgba(0,0,0,.6)]"
                 aria-label="Open map"
               >

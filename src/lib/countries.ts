@@ -321,3 +321,72 @@ export function countryByName(name: string | undefined | null): Country | null {
   if (!name) return null;
   return BY_NAME.get(name.trim().toLowerCase()) ?? null;
 }
+
+function centroidDistanceKm(a: Country, b: { lat: number; lng: number }): number {
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const dLat = toRad(b.lat - a.lat);
+  const dLng = toRad(b.lng - a.lng);
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+/** Best-effort country for a coordinate when no ISO code is available. */
+export function nearestCountry(point: { lat: number; lng: number }): Country | null {
+  let best: Country | null = null;
+  let bestKm = Infinity;
+  for (const c of CHOICE_COUNTRIES) {
+    const km = centroidDistanceKm(c, point);
+    if (km < bestKm) {
+      bestKm = km;
+      best = c;
+    }
+  }
+  return best;
+}
+
+/** Resolve the country of a panorama: trust Google's ISO code, else fall back to geometry. */
+export function resolveCountry(
+  code: string | undefined | null,
+  point: { lat: number; lng: number },
+): Country | null {
+  return countryByCode(code) ?? nearestCountry(point);
+}
+
+function shuffle<T>(arr: T[]): T[] {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i]!, a[j]!] = [a[j]!, a[i]!];
+  }
+  return a;
+}
+
+/**
+ * Four plausible options: the answer plus its nearest neighbours, preferring the
+ * same continent so the choice is a real one rather than a giveaway.
+ */
+export function buildCountryOptions(answer: Country): Country[] {
+  const others = CHOICE_COUNTRIES.filter((c) => c.code !== answer.code);
+  const ranked = others
+    .map((c) => ({
+      c,
+      km: centroidDistanceKm(c, answer) + (c.continent === answer.continent ? 0 : 9000),
+    }))
+    .sort((a, b) => a.km - b.km)
+    .map((r) => r.c);
+  // Sample from a nearby pool so repeated drops in one country vary their decoys.
+  const decoys = shuffle(ranked.slice(0, 8)).slice(0, 3);
+  return shuffle([answer, ...decoys]);
+}
+
+/** Great-circle distance between two country centroids, in km. */
+export function countrySeparationKm(a: Country, b: Country): number {
+  return centroidDistanceKm(a, b);
+}
+
+/** Flag image URL (SVG) for an ISO alpha-2 code. */
+export function flagUrl(code: string | undefined | null): string | null {
+  return code ? `https://flagcdn.com/${code.toLowerCase()}.svg` : null;
+}

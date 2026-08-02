@@ -817,7 +817,7 @@ function RoundResultOverlay({
           <div className="mx-4 h-36 overflow-hidden rounded-lg border border-border sm:h-40">
             <ClientOnly fallback={<MapLoadingSurface />}>
               <Suspense fallback={<MapLoadingSurface />}>
-                <WorldMap mode="result" guess={null} actual={result.actual} />
+                <WorldMap mode="result" guess={null} actual={result.actual} actualLabel={answerName} />
               </Suspense>
             </ClientOnly>
           </div>

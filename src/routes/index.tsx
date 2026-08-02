@@ -359,15 +359,23 @@ function Game() {
             </ClientOnly>
             {!mapExpanded ? (
               <button
-                onClick={() => setMapExpanded(true)}
+                onClick={() => {
+                  clearHoverTimer();
+                  setMapExpanded(true);
+                  setMapPinned(true);
+                }}
                 className="absolute inset-0 z-[1000] flex items-end justify-center pb-3 text-[9px] uppercase tracking-[0.18em] text-hud-foreground/90 [text-shadow:0_1px_2px_rgba(0,0,0,.6)]"
                 aria-label="Open map"
               >
-                Tap to open
+                Open map
               </button>
             ) : (
               <button
-                onClick={() => setMapExpanded(false)}
+                onClick={() => {
+                  clearHoverTimer();
+                  setMapPinned(false);
+                  setMapExpanded(false);
+                }}
                 className="absolute right-2 top-2 z-[1000] rounded-sm border border-hud-border bg-hud/85 p-2 text-muted-foreground shadow-hud backdrop-blur transition-colors hover:border-foreground/20 hover:text-hud-foreground"
                 aria-label="Shrink map"
               >

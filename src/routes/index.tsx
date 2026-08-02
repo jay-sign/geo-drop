@@ -723,10 +723,16 @@ function RoundResultOverlay({
   result,
   isLast,
   onNext,
+  correctCount,
+  answered,
+  totalRounds,
 }: {
   result: RoundResult;
   isLast: boolean;
   onNext: () => void;
+  correctCount: number;
+  answered: number;
+  totalRounds: number;
 }) {
   const isCountry = result.mode === "country";
   const animatedScore = useCountUp(result.score);
@@ -746,21 +752,117 @@ function RoundResultOverlay({
   }, [onNext]);
 
   const detail = result.detail;
-  const explain = isCountry
-    ? result.correct
-      ? "Correct country"
-      : result.score > 0
-        ? `Near miss — ${formatDistance(result.separationKm ?? 0)} from the answer`
-        : "No credit — the pick was nowhere near"
-    : detail
-      ? detail.components.floor > detail.components.distance
-        ? detail.components.floorReason === "country"
-          ? `Distance earned ${detail.components.distance.toLocaleString()} — lifted to the right-country floor`
-          : `Distance earned ${detail.components.distance.toLocaleString()} — lifted to the right-continent floor`
-        : result.pickedCountry && result.country && result.pickedCountry.code === result.country.code
-          ? `Right country, ${formatDistance(result.distanceKm ?? 0)} off`
-          : `Distance only — you pinned ${result.pickedCountry?.name ?? "elsewhere"}`
-      : null;
+  const explain = detail
+    ? detail.components.floor > detail.components.distance
+      ? detail.components.floorReason === "country"
+        ? `Distance earned ${detail.components.distance.toLocaleString()} — lifted to the right-country floor`
+        : `Distance earned ${detail.components.distance.toLocaleString()} — lifted to the right-continent floor`
+      : result.pickedCountry && result.country && result.pickedCountry.code === result.country.code
+        ? `Right country, ${formatDistance(result.distanceKm ?? 0)} off`
+        : `Distance only — you pinned ${result.pickedCountry?.name ?? "elsewhere"}`
+    : null;
+
+  const nextLabel = isLast ? "Final results" : "Next drop";
+
+  if (isCountry) {
+    const correct = !!result.correct;
+    return (
+      <div className="absolute inset-0 z-[900] flex items-center justify-center overflow-y-auto bg-surface-deep/85 p-3 backdrop-blur-md sm:p-4">
+        <div className="my-auto w-full max-w-md overflow-hidden rounded-xl border border-border bg-card shadow-hud">
+          {/* Answer hero */}
+          <div className="relative px-6 pb-6 pt-7 text-center">
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] uppercase tracking-[0.2em] ${
+                correct
+                  ? "border-primary/40 text-primary"
+                  : "border-destructive/40 text-destructive"
+              }`}
+            >
+              {correct ? <Check className="h-3 w-3" /> : <X className="h-3 w-3" />}
+              {correct ? "Correct" : "Not this time"}
+            </span>
+
+            {actualFlag ? (
+              <img
+                src={actualFlag}
+                alt={answerName}
+                className="mx-auto mt-6 h-[4.5rem] w-[6.75rem] rounded-md object-cover shadow-hud ring-1 ring-border"
+              />
+            ) : (
+              <Globe2 className="mx-auto mt-6 h-16 w-16 text-muted-foreground" />
+            )}
+
+            <p className="mt-5 font-display text-2xl font-medium leading-tight">{answerName}</p>
+            {!correct && result.pickedCountry ? (
+              <p className="mt-2 inline-flex items-center gap-2 text-[12px] text-muted-foreground">
+                You picked
+                {pickedFlag ? (
+                  <img
+                    src={pickedFlag}
+                    alt=""
+                    className="h-3 w-[1.125rem] rounded-[2px] object-cover ring-1 ring-border"
+                  />
+                ) : null}
+                <span className="text-foreground/80">{result.pickedCountry.name}</span>
+                {result.separationKm ? (
+                  <span>· {formatDistance(result.separationKm)} away</span>
+                ) : null}
+              </p>
+            ) : null}
+          </div>
+
+          {/* Context map */}
+          <div className="mx-4 h-36 overflow-hidden rounded-lg border border-border sm:h-40">
+            <ClientOnly fallback={<MapLoadingSurface />}>
+              <Suspense fallback={<MapLoadingSurface />}>
+                <WorldMap mode="result" guess={null} actual={result.actual} />
+              </Suspense>
+            </ClientOnly>
+          </div>
+
+          {/* Tally footer */}
+          <div className="mt-4 flex items-center justify-between gap-4 border-t border-border px-5 py-4 sm:px-6">
+            <div className="min-w-0">
+              <p className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+                Correct so far
+              </p>
+              <p className="mt-1.5 font-display text-3xl font-medium tabular-nums leading-none">
+                {correctCount}
+                <span className="ml-1 text-sm font-normal text-muted-foreground">
+                  / {answered}
+                </span>
+              </p>
+            </div>
+            <div className="flex items-center gap-1.5">
+              {Array.from({ length: Math.min(totalRounds, 12) }).map((_, i) => (
+                <span
+                  key={i}
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    i < answered
+                      ? i === answered - 1
+                        ? correct
+                          ? "bg-primary"
+                          : "bg-destructive"
+                        : "bg-foreground/40"
+                      : "bg-foreground/10"
+                  }`}
+                />
+              ))}
+            </div>
+          </div>
+          <div className="px-5 pb-5 sm:px-6">
+            <button
+              onClick={onNext}
+              className="group flex w-full items-center justify-center gap-2 rounded-md bg-primary py-3.5 font-display text-sm font-semibold text-primary-foreground transition hover:brightness-105"
+            >
+              {nextLabel}
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="absolute inset-0 z-[900] flex items-center justify-center overflow-y-auto bg-surface-deep/85 p-3 backdrop-blur-md sm:p-4">
@@ -768,87 +870,45 @@ function RoundResultOverlay({
         {/* Verdict header */}
         <div className="flex items-center justify-between border-b border-border px-5 py-3.5 sm:px-6">
           <span className="flex items-center gap-2.5">
-            {isCountry ? (
-              result.correct ? (
-                <Check className="h-4 w-4 text-primary" />
-              ) : (
-                <X className="h-4 w-4 text-destructive" />
-              )
-            ) : (
-              <MapPin className="h-4 w-4 text-accent" />
-            )}
+            <MapPin className="h-4 w-4 text-accent" />
             <span className="font-display text-base font-medium leading-none">
-              {isCountry
-                ? result.correct
-                  ? "Correct"
-                  : "Not quite"
-                : detail
-                  ? BAND_LABEL[detail.band]
-                  : "Result"}
+              {detail ? BAND_LABEL[detail.band] : "Result"}
             </span>
           </span>
           <span className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
-            {isCountry ? "Country pick" : "Pin drop"}
+            Pin drop
           </span>
         </div>
 
-        {isCountry ? (
-          /* ---------- COUNTRY MODE ---------- */
-          <div className="px-5 py-6 sm:px-6">
-            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-              <CountryCard
-                label="You picked"
-                name={result.pickedCountry?.name ?? "—"}
-                flag={pickedFlag}
-                tone={result.correct ? "good" : "bad"}
+        <div className="relative h-52 w-full sm:h-80">
+          <ClientOnly fallback={<MapLoadingSurface />}>
+            <Suspense fallback={<MapLoadingSurface />}>
+              <WorldMap mode="result" guess={result.guess ?? null} actual={result.actual} />
+            </Suspense>
+          </ClientOnly>
+          <div className="pointer-events-none absolute bottom-3 left-3 flex items-center gap-2 rounded-sm border border-border bg-card/90 px-3 py-1.5 backdrop-blur-sm">
+            {actualFlag ? (
+              <img
+                src={actualFlag}
+                alt={answerName}
+                className="h-3.5 w-5 rounded-[2px] object-cover ring-1 ring-border"
               />
-              <span className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
-                vs
-              </span>
-              <CountryCard label="Answer" name={answerName} flag={actualFlag} tone="neutral" />
-            </div>
-            <div className="mt-6 h-40 overflow-hidden rounded-md border border-border sm:h-48">
-              <ClientOnly fallback={<MapLoadingSurface />}>
-                <Suspense fallback={<MapLoadingSurface />}>
-                  <WorldMap mode="result" guess={null} actual={result.actual} />
-                </Suspense>
-              </ClientOnly>
-            </div>
+            ) : (
+              <MapPin className="h-3.5 w-3.5 text-accent" />
+            )}
+            <span className="text-[11px] uppercase tracking-[0.16em] text-foreground">
+              {answerName}
+            </span>
           </div>
-        ) : (
-          /* ---------- PIN MODE ---------- */
-          <>
-            <div className="relative h-52 w-full sm:h-80">
-              <ClientOnly fallback={<MapLoadingSurface />}>
-                <Suspense fallback={<MapLoadingSurface />}>
-                  <WorldMap mode="result" guess={result.guess ?? null} actual={result.actual} />
-                </Suspense>
-              </ClientOnly>
-              <div className="pointer-events-none absolute bottom-3 left-3 flex items-center gap-2 rounded-sm border border-border bg-card/90 px-3 py-1.5 backdrop-blur-sm">
-                {actualFlag ? (
-                  <img
-                    src={actualFlag}
-                    alt={answerName}
-                    className="h-3.5 w-5 rounded-[2px] object-cover ring-1 ring-border"
-                  />
-                ) : (
-                  <MapPin className="h-3.5 w-3.5 text-accent" />
-                )}
-                <span className="text-[11px] uppercase tracking-[0.16em] text-foreground">
-                  {answerName}
-                </span>
-              </div>
-            </div>
-            <div className="border-t border-border px-5 py-4 sm:px-6">
-              <p className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
-                Distance off
-              </p>
-              <p className="mt-1.5 font-display text-3xl font-medium tabular-nums leading-none">
-                {formatDistance(result.distanceKm ?? 0)}
-              </p>
-            </div>
-          </>
-        )}
+        </div>
+        <div className="border-t border-border px-5 py-4 sm:px-6">
+          <p className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+            Distance off
+          </p>
+          <p className="mt-1.5 font-display text-3xl font-medium tabular-nums leading-none">
+            {formatDistance(result.distanceKm ?? 0)}
+          </p>
+        </div>
 
         {/* Score footer */}
         <div className="border-t border-border">
@@ -869,7 +929,7 @@ function RoundResultOverlay({
               onClick={onNext}
               className="group flex shrink-0 items-center gap-2 rounded-md bg-primary px-6 py-3 font-display text-sm font-semibold text-primary-foreground transition hover:brightness-105"
             >
-              {isLast ? "Final results" : "Next drop"}
+              {nextLabel}
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
             </button>
           </div>
@@ -880,39 +940,6 @@ function RoundResultOverlay({
   );
 }
 
-function CountryCard({
-  label,
-  name,
-  flag,
-  tone,
-}: {
-  label: string;
-  name: string;
-  flag: string | null | undefined;
-  tone: "good" | "bad" | "neutral";
-}) {
-  const ring =
-    tone === "good"
-      ? "border-primary/50"
-      : tone === "bad"
-        ? "border-destructive/50"
-        : "border-border";
-  return (
-    <div className={`rounded-md border ${ring} bg-surface-deep/30 p-4 text-center`}>
-      <p className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">{label}</p>
-      {flag ? (
-        <img
-          src={flag}
-          alt=""
-          className="mx-auto mt-3 h-8 w-12 rounded-[2px] object-cover ring-1 ring-border"
-        />
-      ) : (
-        <Globe2 className="mx-auto mt-3 h-8 w-8 text-muted-foreground" />
-      )}
-      <p className="mt-3 font-display text-sm font-medium leading-tight">{name}</p>
-    </div>
-  );
-}
 
 
 function Summary({

@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ClientOnly } from "@tanstack/react-router";
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
-import { ArrowRight, Check, Flag, Globe2, MapPin, Maximize2, Minimize2, Trophy, X } from "lucide-react";
+import { ArrowRight, Check, Flag, Globe2, MapPin, Minimize2, Trophy, X } from "lucide-react";
 import { LoadingSurface, MapLoadingSurface } from "@/components/Loader";
 import { formatDistance, haversineKm, scoreForDistance } from "@/lib/geo";
 import {
@@ -537,7 +537,7 @@ function Home({
           >
             <span>Play</span>
             <span className="flex items-center gap-3 text-[10px] font-medium uppercase tracking-[0.2em] opacity-80 sm:text-[11px]">
-              <span className="hidden xs:inline sm:inline">
+              <span className="hidden sm:inline">
                 {active.label} · {activeMode.label}
               </span>
               <ArrowRight className="h-5 w-5 opacity-100" />

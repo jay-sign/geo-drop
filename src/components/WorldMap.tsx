@@ -8,12 +8,12 @@ type Props = {
   mode: "guess" | "result";
   guess?: LatLng | null;
   actual?: LatLng | null;
-  actualLabel?: string;
+  actualLabel?: string | undefined;
   onPick?: (p: LatLng) => void;
 };
 
 /** Small dot marker; the actual location gets a halo + optional name chip. */
-function pin(opts: { color: string; label?: string; halo?: boolean }) {
+function pin(opts: { color: string; label?: string | undefined; halo?: boolean }) {
   const { color, label, halo } = opts;
   return L.divIcon({
     className: "",
@@ -38,7 +38,7 @@ function pin(opts: { color: string; label?: string; halo?: boolean }) {
 }
 
 
-export default function WorldMap({ mode, guess, actual, onPick }: Props) {
+export default function WorldMap({ mode, guess, actual, actualLabel, onPick }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layerRef = useRef<L.LayerGroup | null>(null);

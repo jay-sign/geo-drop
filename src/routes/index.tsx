@@ -248,7 +248,7 @@ function Game() {
 
 
       {phase === "playing" && mode === "country" ? (
-        <section className="absolute bottom-5 left-1/2 z-[500] w-[min(44rem,92vw)] -translate-x-1/2 overflow-hidden rounded-md border border-hud-border bg-hud/80 shadow-hud backdrop-blur-xl">
+        <section className="absolute bottom-3 left-1/2 z-[500] w-[calc(100vw-1.5rem)] max-w-[44rem] sm:bottom-5 -translate-x-1/2 overflow-hidden rounded-md border border-hud-border bg-hud/80 shadow-hud backdrop-blur-xl">
           <div className="border-b border-hud-border px-4 py-2.5 text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
             Which country is this?
           </div>
@@ -663,9 +663,9 @@ function Summary({
   onReplay: () => void;
 }) {
   return (
-    <main className="relative flex min-h-screen items-center justify-center overflow-hidden px-6 py-12">
+    <main className="fixed inset-0 flex items-center justify-center overflow-y-auto overflow-x-hidden px-5 py-8 sm:px-6 sm:py-12">
       <div aria-hidden className="graticule pointer-events-none absolute inset-0 opacity-50" />
-      <div className="relative w-full max-w-xl">
+      <div className="relative my-auto w-full max-w-xl">
         <div className="flex items-center justify-between text-muted-foreground">
           <span className="flex items-center gap-2.5">
             <Trophy className="h-3.5 w-3.5 text-primary" />

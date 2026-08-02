@@ -36,7 +36,16 @@
   --hud-border: oklch(1 0 0 / 9%);
   --success: oklch(0.78 0.15 165);
   --success-foreground: oklch(0.2 0.04 262);
+  --sidebar-background: oklch(0.24 0.033 259);
+  --sidebar-foreground: oklch(0.96 0.008 250);
+  --sidebar-primary: oklch(0.83 0.16 85);
+  --sidebar-primary-foreground: oklch(0.21 0.04 262);
+  --sidebar-accent: oklch(0.78 0.15 165);
+  --sidebar-accent-foreground: oklch(0.2 0.04 262);
+  --sidebar-border: oklch(0.34 0.03 258);
+  --sidebar-ring: oklch(0.83 0.16 85);
 }
+
 
 .dark {
   --background: oklch(0.19 0.032 260);

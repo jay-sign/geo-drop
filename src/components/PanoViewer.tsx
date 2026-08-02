@@ -658,7 +658,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       {!navigationPending && displayedPanoId === pano.panoId && selectedRoute ? (
         <button
           onClick={() => move(selectedRoute.link)}
-          className="absolute bottom-6 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2.5 rounded-full border border-hud-border bg-hud/70 py-2 pl-3 pr-4 text-hud-foreground backdrop-blur-xl transition hover:border-primary/50 hover:bg-hud/90"
+          className="absolute bottom-[calc(1.5rem+var(--pano-bottom-inset,0px))] left-1/2 z-20 flex -translate-x-1/2 items-center gap-2.5 rounded-full border border-hud-border bg-hud/70 py-2 pl-3 pr-4 text-hud-foreground backdrop-blur-xl transition hover:border-primary/50 hover:bg-hud/90"
           aria-label={selectedRoute.link.street ? `Move forward along ${selectedRoute.link.street}` : "Move forward"}
         >
           <MoveUp className="h-4 w-4 shrink-0 text-primary" />
@@ -671,7 +671,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       ) : null}
 
       {!navigationPending && displayedPanoId === pano.panoId && arrows.length === 0 && pano.links.length === 0 ? (
-        <div className="pointer-events-none absolute bottom-8 left-1/2 -translate-x-1/2 rounded-full border border-hud-border bg-hud/70 px-3.5 py-1.5 text-[11px] text-muted-foreground backdrop-blur-xl">
+        <div className="pointer-events-none absolute bottom-[calc(2rem+var(--pano-bottom-inset,0px))] left-1/2 -translate-x-1/2 rounded-full border border-hud-border bg-hud/70 px-3.5 py-1.5 text-[11px] text-muted-foreground backdrop-blur-xl">
           Street View coverage ends here
         </div>
       ) : null}
@@ -688,7 +688,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       ) : null}
 
       {navigationNotice ? (
-        <div className="pointer-events-none absolute bottom-20 left-1/2 z-20 -translate-x-1/2 rounded-full border border-hud-border bg-hud/80 px-3.5 py-1.5 text-[11px] text-hud-foreground backdrop-blur-xl">
+        <div className="pointer-events-none absolute bottom-[calc(5rem+var(--pano-bottom-inset,0px))] left-1/2 z-20 -translate-x-1/2 rounded-full border border-hud-border bg-hud/80 px-3.5 py-1.5 text-[11px] text-hud-foreground backdrop-blur-xl">
           {navigationNotice}
         </div>
       ) : null}

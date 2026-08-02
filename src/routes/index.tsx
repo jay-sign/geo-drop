@@ -96,6 +96,7 @@ function Game() {
   // away from the cursor which re-triggers the opposite event.
   const [mapPinned, setMapPinned] = useState(false);
   const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const mapSectionRef = useRef<HTMLElement | null>(null);
   const clearHoverTimer = () => {
     if (hoverTimer.current) clearTimeout(hoverTimer.current);
     hoverTimer.current = null;
@@ -109,6 +110,32 @@ function Game() {
     hoverTimer.current = setTimeout(() => setMapExpanded(false), 450);
   };
   useEffect(() => clearHoverTimer, []);
+
+  // Safety net: pointerleave can be missed (the map resizes out from under the
+  // cursor, the window loses focus, a Leaflet layer swallows the event), which
+  // leaves the map stuck open. Verify against the real cursor position.
+  useEffect(() => {
+    if (!mapExpanded || mapPinned) return;
+    const check = (e: PointerEvent | MouseEvent) => {
+      const el = mapSectionRef.current;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      const inside =
+        e.clientX >= r.left - 8 &&
+        e.clientX <= r.right + 8 &&
+        e.clientY >= r.top - 8 &&
+        e.clientY <= r.bottom + 8;
+      if (!inside) hoverClose();
+    };
+    const onBlur = () => setMapExpanded(false);
+    window.addEventListener("pointermove", check);
+    window.addEventListener("blur", onBlur);
+    return () => {
+      window.removeEventListener("pointermove", check);
+      window.removeEventListener("blur", onBlur);
+    };
+  }, [mapExpanded, mapPinned]);
+
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<GameMode>("pin");
   const [options, setOptions] = useState<Country[]>([]);

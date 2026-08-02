@@ -126,10 +126,15 @@ function Game() {
     setMapExpanded(false);
     setMapPinned(false);
     clearHoverTimer();
-    const drop = await (pendingRef.current ?? nextDrop(seenRef.current));
+    // Sampling can come up empty on a bad batch; retry before ever showing the
+    // player an error, so one Play click always starts a game.
+    let drop = await (pendingRef.current ?? nextDrop(seenRef.current));
     pendingRef.current = null;
+    for (let attempt = 0; !drop && attempt < 2; attempt++) {
+      drop = await nextDrop(seenRef.current);
+    }
     if (!drop) {
-      setError("Couldn't reach Street View just now. Try starting a new game.");
+      setError("Couldn't reach Street View just now. Check your connection and try again.");
       setPhase("home");
       return;
     }
@@ -145,6 +150,12 @@ function Game() {
     if (!pendingRef.current) pendingRef.current = nextDrop(seenRef.current);
   };
 
+  // Warm a drop while the player is still choosing settings, so Play is instant.
+  useEffect(() => {
+    if (phase === "home" && !pendingRef.current) prefetchNext();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase]);
+
   const startGame = (rounds: number, nextMode: GameMode) => {
     setTotalRounds(rounds);
     setMode(nextMode);
@@ -152,7 +163,6 @@ function Game() {
     setRoundIndex(0);
     setResults([]);
     seenRef.current = new Set();
-    pendingRef.current = null;
     void loadNextRound();
   };
 

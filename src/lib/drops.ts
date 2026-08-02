@@ -12,9 +12,11 @@ const RECENT_KEY = "geodrop:recent";
 const RECENT_LIMIT = 100;
 const RECENT_MIN_KM = 100;
 /** How many candidates are probed at once; higher = faster drops, more requests. */
-const BATCH = 8;
+const BATCH = 10;
 /** Snap radius in metres — wide enough that rural samples still find a road. */
 const SNAP_RADIUS = 50000;
+/** A single probe must not stall the whole batch. */
+const PROBE_TIMEOUT_MS = 9000;
 
 function readRecent(): [number, number][] {
   if (typeof window === "undefined") return [];
@@ -44,14 +46,20 @@ function roughKm(a: [number, number], b: [number, number]): number {
 }
 
 async function probe(lat: number, lng: number): Promise<PanoData | null> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), PROBE_TIMEOUT_MS);
   try {
-    const res = await fetch(`/api/public/sv/pano?lat=${lat}&lng=${lng}&radius=${SNAP_RADIUS}`);
+    const res = await fetch(`/api/public/sv/pano?lat=${lat}&lng=${lng}&radius=${SNAP_RADIUS}`, {
+      signal: ctrl.signal,
+    });
     if (!res.ok) return null;
     const data = (await res.json()) as PanoData & { error?: string };
     if (!data || data.error || !data.panoId) return null;
     return data;
   } catch {
     return null;
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -65,10 +73,15 @@ function usable(pano: PanoData, recent: [number, number][], seen: Set<string>): 
 /**
  * Produce the next drop by sampling random land points and snapping each to the
  * nearest real Street View panorama. Nothing is hand-picked.
+ *
+ * Sampling is probabilistic, so a single unlucky batch must never surface as a
+ * failure to the player: rounds keep going and the constraints relax as we go.
  */
 export async function nextDrop(seen: Set<string> = new Set()): Promise<Drop | null> {
   const recent = readRecent();
-  for (let round = 0; round < 6; round++) {
+  let fallback: { pano: PanoData; region: string } | null = null;
+
+  for (let round = 0; round < 12; round++) {
     const candidates = Array.from({ length: BATCH }, () => sampleCandidate());
     const results = await Promise.all(
       candidates.map(async (c) => ({ region: c.region, pano: await probe(c.lat, c.lng) })),
@@ -84,18 +97,22 @@ export async function nextDrop(seen: Set<string> = new Set()): Promise<Drop | nu
         };
       }
     }
-    // Last resort on a stubborn run: accept any panorama, ignoring the recency rule.
-    if (round >= 4) {
+    // Keep the best near-miss around so a stubborn run still yields a drop.
+    if (!fallback) {
       const any = results.find((r) => r.pano && r.pano.links.length > 0);
-      if (any?.pano) {
-        rememberRecent(any.pano.lat, any.pano.lng);
-        return {
-          pano: any.pano,
-          country: resolveCountry(any.pano.country, any.pano),
-          region: any.region,
-        };
-      }
+      if (any?.pano) fallback = { pano: any.pano, region: any.region };
     }
+    if (round >= 3 && fallback) break;
+  }
+
+  if (fallback) {
+    seen.add(fallback.pano.panoId);
+    rememberRecent(fallback.pano.lat, fallback.pano.lng);
+    return {
+      pano: fallback.pano,
+      country: resolveCountry(fallback.pano.country, fallback.pano),
+      region: fallback.region,
+    };
   }
   return null;
 }

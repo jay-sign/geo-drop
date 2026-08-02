@@ -31,7 +31,8 @@ export default async (env: ConfigEnv): Promise<UserConfig> => {
   config.plugins = plugins.flat(Infinity as number).filter((plugin) => {
     const name = (plugin as { name?: string } | null | undefined)?.name;
     return !(typeof name === "string" && name.startsWith("@tailwindcss/vite"));
-  }) as UserConfig["plugins"];
+  }) as NonNullable<UserConfig["plugins"]>;
+
 
   return config;
 };

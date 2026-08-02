@@ -333,12 +333,20 @@ function Game() {
           <div className="w-px bg-hud-border" />
           <div className="px-3 py-1.5 text-right sm:px-4 sm:py-2">
             <div className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground sm:text-[10px]">
-              Score
+              {mode === "country" ? "Correct" : "Score"}
             </div>
             <div className="mt-1 font-display text-base font-medium tabular-nums leading-none text-primary sm:mt-1.5 sm:text-lg">
-              {totalScore.toLocaleString()}
+              {mode === "country" ? (
+                <>
+                  {totalScore}
+                  <span className="text-sm text-muted-foreground">/{results.length}</span>
+                </>
+              ) : (
+                totalScore.toLocaleString()
+              )}
             </div>
           </div>
+
         </div>
       </div>
 

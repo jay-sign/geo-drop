@@ -569,7 +569,10 @@ function Home({
             {[
               { k: "Drops", v: String(drops) },
               { k: "Mode", v: activeMode.label },
-              { k: "Max score", v: (drops * 5000).toLocaleString() },
+              mode === "country"
+                ? { k: "Scoring", v: `0–${drops} correct` }
+                : { k: "Max score", v: (drops * 5000).toLocaleString() },
+
             ].map((s) => (
               <div key={s.k}>
                 <p className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">

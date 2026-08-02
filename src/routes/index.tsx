@@ -51,10 +51,12 @@ type RoundResult = {
   actual: { lat: number; lng: number };
   guess?: { lat: number; lng: number };
   distanceKm?: number;
-  pickedCountry?: string;
+  pickedCountry?: Country | null;
   correct?: boolean;
+  separationKm?: number;
   score: number;
-  country: string;
+  country: Country | null;
+  detail?: GuessScore;
 };
 type LatLng = { lat: number; lng: number };
 
@@ -67,6 +69,14 @@ async function fetchPano(params: string): Promise<PanoData | null> {
     return (await res.json()) as PanoData;
   });
   panoRequests.set(key, request);
+  // Never let a transient failure poison a panorama for the rest of the session.
+  void request.then((value) => {
+    if (!value) panoRequests.delete(key);
+  });
+  if (panoRequests.size > 300) {
+    const oldest = panoRequests.keys().next().value;
+    if (oldest !== undefined) panoRequests.delete(oldest);
+  }
   return request;
 }
 
@@ -77,39 +87,43 @@ function Game() {
   const [totalRounds, setTotalRounds] = useState(5);
   const [roundIndex, setRoundIndex] = useState(0);
   const [pano, setPano] = useState<PanoData | null>(null);
-  const [origin, setOrigin] = useState<GameLocation | null>(null);
+  const [origin, setOrigin] = useState<Country | null>(null);
   const [guess, setGuess] = useState<LatLng | null>(null);
   const [results, setResults] = useState<RoundResult[]>([]);
   const [mapExpanded, setMapExpanded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<GameMode>("pin");
-  const [options, setOptions] = useState<string[]>([]);
-  const queueRef = useRef<GameLocation[]>([]);
+  const [options, setOptions] = useState<Country[]>([]);
   const modeRef = useRef<GameMode>("pin");
   const navigationRequestRef = useRef(0);
+  const seenRef = useRef<Set<string>>(new Set());
+  // The next drop is sampled while the player is reading their result, so the
+  // hand-off between drops has no visible wait.
+  const pendingRef = useRef<ReturnType<typeof nextDrop> | null>(null);
 
   const loadNextRound = useCallback(async () => {
     setPhase("loading");
     setGuess(null);
     setError(null);
     setMapExpanded(false);
-    for (let attempt = 0; attempt < 8; attempt++) {
-      const loc = queueRef.current.shift();
-      if (!loc) break;
-      const data = await fetchPano(`lat=${loc.lat}&lng=${loc.lng}&radius=500`);
-      if (data) {
-        setOrigin(loc);
-        setPano(data);
-        if (modeRef.current === "country") {
-          setOptions(buildCountryOptions(loc.country, loc.continent));
-        }
-        setPhase("playing");
-        return;
-      }
+    const drop = await (pendingRef.current ?? nextDrop(seenRef.current));
+    pendingRef.current = null;
+    if (!drop) {
+      setError("Couldn't reach Street View just now. Try starting a new game.");
+      setPhase("home");
+      return;
     }
-    setError("Couldn't find a Street View location. Try starting a new game.");
-    setPhase("home");
+    setOrigin(drop.country);
+    setPano(drop.pano);
+    if (modeRef.current === "country" && drop.country) {
+      setOptions(buildCountryOptions(drop.country));
+    }
+    setPhase("playing");
   }, []);
+
+  const prefetchNext = () => {
+    if (!pendingRef.current) pendingRef.current = nextDrop(seenRef.current);
+  };
 
   const startGame = (rounds: number, nextMode: GameMode) => {
     setTotalRounds(rounds);
@@ -117,32 +131,42 @@ function Game() {
     modeRef.current = nextMode;
     setRoundIndex(0);
     setResults([]);
-    queueRef.current = pickRandomLocations(rounds + 10);
+    seenRef.current = new Set();
+    pendingRef.current = null;
     void loadNextRound();
   };
 
   const submitGuess = () => {
     if (!guess || !pano) return;
     const actual = { lat: pano.lat, lng: pano.lng };
-    const distanceKm = haversineKm(guess, actual);
+    const guessCountry = nearestCountry(guess);
+    const detail = scoreGuess({
+      guess,
+      actual,
+      guessCountry,
+      actualCountry: origin,
+    });
     setResults((r) => [
       ...r,
       {
         mode: "pin",
         actual,
         guess,
-        distanceKm,
-        score: scoreForDistance(distanceKm),
-        country: origin?.country ?? pano.country ?? "Unknown",
+        distanceKm: detail.distanceKm,
+        score: detail.score,
+        country: origin,
+        pickedCountry: guessCountry,
+        detail,
       },
     ]);
     setPhase("round-result");
+    prefetchNext();
   };
 
-  const submitCountry = (picked: string) => {
+  const submitCountry = (picked: Country) => {
     if (!pano) return;
-    const country = origin?.country ?? pano.country ?? "Unknown";
-    const correct = picked === country;
+    const correct = !!origin && picked.code === origin.code;
+    const separationKm = origin ? countrySeparationKm(picked, origin) : 0;
     setResults((r) => [
       ...r,
       {
@@ -150,11 +174,13 @@ function Game() {
         actual: { lat: pano.lat, lng: pano.lng },
         pickedCountry: picked,
         correct,
-        score: correct ? 5000 : 0,
-        country,
+        separationKm,
+        score: scoreCountryPick(separationKm, correct),
+        country: origin,
       },
     ]);
     setPhase("round-result");
+    prefetchNext();
   };
 
   const nextRound = () => {

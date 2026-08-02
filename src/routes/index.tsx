@@ -577,9 +577,9 @@ function RoundResultOverlay({
 }) {
   const isCountry = result.mode === "country";
   return (
-    <div className="absolute inset-0 z-[900] flex items-center justify-center bg-surface-deep/85 p-4 backdrop-blur-md">
-      <div className="w-full max-w-2xl overflow-hidden rounded-md border border-border bg-card shadow-hud">
-        <div className="h-64 w-full sm:h-80">
+    <div className="absolute inset-0 z-[900] flex items-center justify-center overflow-y-auto bg-surface-deep/85 p-3 backdrop-blur-md sm:p-4">
+      <div className="my-auto w-full max-w-2xl overflow-hidden rounded-md border border-border bg-card shadow-hud">
+        <div className="h-48 w-full sm:h-80">
           <ClientOnly fallback={<MapLoadingSurface />}>
             <Suspense fallback={<MapLoadingSurface />}>
               <WorldMap mode="result" guess={result.guess ?? null} actual={result.actual} />

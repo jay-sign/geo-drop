@@ -407,7 +407,7 @@ function Home({
 
       <header className="relative flex items-center gap-2.5 text-muted-foreground">
         <Globe2 className="h-3.5 w-3.5 text-primary" />
-        <span className="text-[10px] uppercase tracking-[0.32em] text-foreground">Atlas Drop</span>
+        <span className="text-[10px] uppercase tracking-[0.32em] text-foreground">Geo Drop</span>
       </header>
 
       <div className="relative mx-auto grid w-full max-w-6xl flex-1 items-center gap-12 py-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20">

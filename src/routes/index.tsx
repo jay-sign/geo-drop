@@ -402,7 +402,7 @@ function Home({
   const activeMode = MODES.find((m) => m.id === mode)!;
 
   return (
-    <main className="fixed inset-0 flex flex-col overflow-hidden px-5 py-4 sm:px-10 sm:py-8">
+    <main className="fixed inset-0 flex flex-col overflow-hidden px-4 py-4 sm:px-8 sm:py-6 lg:px-10 lg:py-8">
       <div aria-hidden className="graticule pointer-events-none absolute inset-0 opacity-50" />
       <div
         aria-hidden

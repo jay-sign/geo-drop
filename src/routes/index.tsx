@@ -866,54 +866,78 @@ function RoundResultOverlay({
     );
   }
 
+  const coords = `${Math.abs(result.actual.lat).toFixed(3)}° ${result.actual.lat >= 0 ? "N" : "S"}, ${Math.abs(result.actual.lng).toFixed(3)}° ${result.actual.lng >= 0 ? "E" : "W"}`;
+
   return (
     <div className="absolute inset-0 z-[900] flex items-center justify-center overflow-y-auto bg-surface-deep/85 p-3 backdrop-blur-md sm:p-4">
-      <div className="my-auto w-full max-w-2xl overflow-hidden rounded-lg border border-border bg-card shadow-hud">
-        {/* Verdict header */}
-        <div className="flex items-center justify-between border-b border-border px-5 py-3.5 sm:px-6">
-          <span className="flex items-center gap-2.5">
-            <MapPin className="h-4 w-4 text-accent" />
-            <span className="font-display text-base font-medium leading-none">
-              {detail ? BAND_LABEL[detail.band] : "Result"}
-            </span>
-          </span>
-          <span className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
-            Pin drop
+      <div className="my-auto w-full max-w-2xl overflow-hidden rounded-xl border border-border bg-card shadow-hud">
+        {/* Where you actually were */}
+        <div className="flex items-center gap-3 px-5 pb-4 pt-5 sm:px-6">
+          {actualFlag ? (
+            <img
+              src={actualFlag}
+              alt={answerName}
+              className="h-8 w-12 shrink-0 rounded-[3px] object-cover ring-1 ring-border"
+            />
+          ) : (
+            <Globe2 className="h-7 w-7 shrink-0 text-muted-foreground" />
+          )}
+          <div className="min-w-0">
+            <p className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+              You were in
+            </p>
+            <p className="truncate font-display text-xl font-medium leading-tight sm:text-2xl">
+              {answerName}
+            </p>
+          </div>
+          <span className="ml-auto hidden shrink-0 text-[11px] tabular-nums text-muted-foreground sm:block">
+            {coords}
           </span>
         </div>
 
-        <div className="relative h-52 w-full sm:h-80">
+        <div className="relative h-56 w-full border-y border-border sm:h-80">
           <ClientOnly fallback={<MapLoadingSurface />}>
             <Suspense fallback={<MapLoadingSurface />}>
-              <WorldMap mode="result" guess={result.guess ?? null} actual={result.actual} />
+              <WorldMap
+                mode="result"
+                guess={result.guess ?? null}
+                actual={result.actual}
+                actualLabel={answerName}
+              />
             </Suspense>
           </ClientOnly>
-          <div className="pointer-events-none absolute bottom-3 left-3 flex items-center gap-2 rounded-sm border border-border bg-card/90 px-3 py-1.5 backdrop-blur-sm">
-            {actualFlag ? (
-              <img
-                src={actualFlag}
-                alt={answerName}
-                className="h-3.5 w-5 rounded-[2px] object-cover ring-1 ring-border"
-              />
-            ) : (
-              <MapPin className="h-3.5 w-3.5 text-accent" />
-            )}
-            <span className="text-[11px] uppercase tracking-[0.16em] text-foreground">
-              {answerName}
+          <div className="pointer-events-none absolute bottom-3 left-3 flex items-center gap-3 rounded-md border border-border bg-card/90 px-3 py-2 backdrop-blur-sm">
+            <span className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+              <span className="h-2 w-2 rounded-full bg-[#e8b23a]" /> Your pin
+            </span>
+            <span className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+              <span className="h-2 w-2 rounded-full bg-[#2fbf71]" /> Actual
             </span>
           </div>
         </div>
-        <div className="border-t border-border px-5 py-4 sm:px-6">
-          <p className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
-            Distance off
-          </p>
-          <p className="mt-1.5 font-display text-3xl font-medium tabular-nums leading-none">
-            {formatDistance(result.distanceKm ?? 0)}
-          </p>
+
+        {/* Readouts */}
+        <div className="grid grid-cols-2 divide-x divide-border border-b border-border">
+          <div className="px-5 py-4 sm:px-6">
+            <p className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+              Distance off
+            </p>
+            <p className="mt-1.5 font-display text-2xl font-medium tabular-nums leading-none sm:text-3xl">
+              {formatDistance(result.distanceKm ?? 0)}
+            </p>
+          </div>
+          <div className="px-5 py-4 sm:px-6">
+            <p className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+              Verdict
+            </p>
+            <p className="mt-1.5 font-display text-2xl font-medium leading-none sm:text-3xl">
+              {detail ? BAND_LABEL[detail.band] : "Result"}
+            </p>
+          </div>
         </div>
 
         {/* Score footer */}
-        <div className="border-t border-border">
+        <div>
           <div className="flex items-end justify-between gap-4 px-5 pb-3 pt-4 sm:px-6">
             <div className="min-w-0">
               <p className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
@@ -941,6 +965,7 @@ function RoundResultOverlay({
     </div>
   );
 }
+
 
 
 

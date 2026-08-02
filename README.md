@@ -1,425 +1,476 @@
 # Geo Drop
 
-## Run locally
+A geography guessing game. You get dropped into a real Google Street View
+panorama somewhere on Earth, look around in full 360°, walk down the road, and
+then say where you think you are — either by dropping a pin on a world map, or
+by picking the right country out of four options.
+
+The interesting part: **there is no Google Maps SDK and no API key anywhere in
+this project.** The panorama viewer is built from scratch with Three.js, fed by
+raw JPEG tiles that our own server fetches from Google's internal Street View
+endpoints. Everything else — sampling random locations, scoring, the map — is
+ours too.
+
+---
+
+## Table of contents
+
+1. [Run it locally](#run-it-locally)
+2. [Tech stack](#tech-stack)
+3. [How the game works (product view)](#how-the-game-works-product-view)
+4. [Architecture at a glance](#architecture-at-a-glance)
+5. [The Street View proxy](#the-street-view-proxy--the-heart-of-the-project)
+6. [The panorama viewer](#the-panorama-viewer)
+7. [Picking random locations](#picking-random-locations)
+8. [Scoring](#scoring)
+9. [The world map](#the-world-map)
+10. [Design system & styling](#design-system--styling)
+11. [File map](#file-map)
+12. [Gotchas & things that will bite you](#gotchas--things-that-will-bite-you)
+13. [Common tasks](#common-tasks)
+
+---
+
+## Run it locally
 
 ```sh
 git clone <your-repo-url>
-cd <repo-name>
-npm i
-npm run dev      # http://localhost:8080
+cd geo-drop
+npm install
+npm run dev          # http://localhost:8080
 ```
 
-- Node 20+ (Node 22 recommended). npm, pnpm, yarn or bun all work.
-- No API keys and no `.env` file needed — Street View data is proxied by the app's own
-  server routes (`/api/public/sv/pano`, `/api/public/sv/tile`), so the dev/preview server
-  must be running (a purely static build won't work).
-- Styling is classic **Tailwind CSS v3** (`tailwind.config.ts` + `postcss.config.js`) —
-  pure JS, no native binaries, so CSS compiles the same on every machine.
-- Production check: `npm run build` then `npm run preview`.
+Requirements and notes:
 
+- **Node 20+** (Node 22 recommended). npm / pnpm / yarn / bun all work — the repo
+  ships a `bun.lock`, but nothing depends on bun.
+- **No `.env`, no API keys, no accounts.** Street View data is proxied through
+  this app's own server routes. That also means a *purely static* build will not
+  work — the server has to be running.
+- **You need outbound internet from the dev server.** All panorama data comes
+  from `maps.googleapis.com` and `streetviewpixels-pa.googleapis.com` at request
+  time; map tiles come from CartoDB.
 
+Scripts:
 
-# Build a GeoGuessr Clone — Full Technical Prompt
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Vite dev server on port 8080, HMR on |
+| `npm run build` | Production build (SSR + client bundles) |
+| `npm run preview` | Serve the production build locally — always test here before shipping |
+| `npm run lint` | ESLint (flat config, TS + react-hooks + prettier) |
+| `npm run format` | Prettier over the repo |
 
-## App Concept
+Quick smoke test that the proxy is alive:
 
-Build a geography guessing game. The player is dropped into a random Google Street View panorama somewhere in the world. They can look around in full 360°, move along roads, and then place a pin on a world map to guess their location. The game scores them based on distance accuracy. A full game consists of multiple rounds (3, 5, or 10).
+```sh
+curl 'http://localhost:8080/api/public/sv/pano?lat=48.8584&lng=2.2945&radius=100'
+```
 
-### Core Features
-
-- Home screen with round selection
-
-- Full 360° interactive Street View panorama viewer (custom-built, NOT using Google Maps JS SDK)
-
-- Clickable navigation to walk down streets
-
-- A minimap to place guesses
-
-- Per-round result screen showing score, distance, and a map comparing guess vs. actual location
-
-- End-of-game summary with total score and per-round breakdown
-
-- Scoring formula: `score = round(5000 * exp(-distanceKm / 1492.7))` — max 5,000 per round
-
-### Tech Stack
-
-- **No Google Maps API key required** — everything goes through a backend proxy
+You should get JSON with a `panoId`, `zoomSizes`, `centerHeading` and a `links`
+array. If you get `no_coverage`, the coordinate genuinely has no Street View; if
+you get a 502, Google rejected the request (see [Gotchas](#gotchas--things-that-will-bite-you)).
 
 ---
 
-## Why a Backend Proxy is Required
+## Tech stack
 
-Google Street View's internal APIs check the HTTP `Referer` header. Browsers cannot forge this header from client-side JavaScript. The backend proxy makes server-to-server requests to bypass this.
+| Layer | Choice | Why |
+| --- | --- | --- |
+| Framework | **TanStack Start v1** (React 19, file-based routing, SSR) | Gives us server routes in the same app as the UI, which is exactly what the proxy needs |
+| Build | **Vite 7** | — |
+| Runtime target | **Cloudflare Workers / edge** | So: web-standard `fetch`, no `child_process`, no native modules |
+| Panorama | **Three.js** (`0.185`) | Custom equirectangular sphere viewer; deliberately *not* the Google Maps JS SDK |
+| Map | **Leaflet** + CartoDB Voyager raster tiles | Light, no key, easy to style |
+| Styling | **Tailwind CSS v3 (classic)** + CSS variables + shadcn/ui | Pure-JS toolchain, compiles identically on every machine |
+| Validation | zod (available, used lightly) | — |
+| State | Plain React state in one route component | The whole game is a single-screen state machine; a store would be overkill |
 
-All requests to Google endpoints MUST include these headers:
+There is **no database, no auth, no backend service**. The only persistence is
+`localStorage` (a list of recently visited coordinates so drops don't repeat).
 
+---
+
+## How the game works (product view)
+
+Everything lives on one route, `/`, and moves through a five-state machine:
+
+```text
+home ──▶ loading ──▶ playing ──▶ round-result ──┬──▶ loading (next drop)
+                                                 └──▶ summary ──▶ home
 ```
 
+**Home** — choose a mode and how many drops (3 / 5 / 10 / custom).
+
+Two modes:
+
+- **Pin mode** — drop a pin on the world map. Scored 0–5,000 per drop by distance.
+- **Country mode** — pick the right country from four options. Scored as a plain
+  tally: `N correct out of M`, no points. (Deliberate: mixing a "3/5" mental model
+  with a "14,320 points" one was confusing.)
+
+**Playing** — the panorama fills the screen. HUD shows the drop counter and the
+score/tally as two separate elements. On desktop the map is a small round
+GTA-style minimap in the bottom-right that expands on hover; on mobile it's a
+"tap to open" full sheet with an explicit lock-in button.
+
+**Round result** — an overlay. Pin mode shows a hero map with your pin, the true
+location, a dashed line between them, the distance, and a verdict band. Country
+mode shows a cozy card: correct/incorrect chip, the answer's flag, and a row of
+progress dots for the run.
+
+**Summary** — total score (or `N of M correct`) plus a per-drop breakdown.
+
+---
+
+## Architecture at a glance
+
+```text
+Browser                                  Our server (edge)              Google
+────────────────────────────────────     ─────────────────────────      ─────────────────
+routes/index.tsx    game state machine
+  │
+  ├─ lib/drops.ts   sample a location
+  │     └─ GET /api/public/sv/pano ────▶  streetview.server.ts ────▶ GeoPhotoService
+  │                                        findPanoByCoords            .SingleImageSearch
+  │                                        getPanoMetadata             .GetMetadata
+  │
+  ├─ components/PanoViewer.tsx
+  │     └─ GET /api/public/sv/tile ────▶  fetchTile (LRU cache) ──▶ streetviewpixels-pa
+  │
+  └─ components/WorldMap.tsx ──────────────────────────────────────▶ CartoDB tiles
+```
+
+Server code is only reachable through the two API routes. Both live under
+`src/routes/api/public/` — that prefix bypasses site auth on published
+deployments, which is what we want since they're read-only, unauthenticated
+proxies. They import `streetview.server.ts` **dynamically inside the handler**
+so the server-only module never leaks into the client bundle.
+
+---
+
+## The Street View proxy — the heart of the project
+
+`src/lib/streetview.server.ts`
+
+### Why a proxy at all
+
+Google's internal Street View endpoints gate on the HTTP `Referer` header.
+Browsers refuse to let JavaScript forge `Referer`, so the browser can never call
+these endpoints directly. A server-to-server request can. Every outbound request
+sends:
+
+```
 Referer: https://www.geoguessr.com/
-
-User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36
-
+User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) ... Chrome/122.0 Safari/537.36
 ```
+
+### The three Google calls
+
+**1. `GeoPhotoService.SingleImageSearch` — "is there coverage near here?"**
+
+Takes a lat/lng and a radius, returns the nearest panorama id plus its *exact*
+coordinates. Responses are JSONP (`_cb([...])`), so we slice between the first
+`(` and last `)` and `JSON.parse` the middle — that's `parseJsonp`.
+
+**2. `GeoPhotoService.GetMetadata` — everything about one panorama**
+
+Deeply nested positional arrays with no field names, so the parsing is a wall of
+index access. What we pull out:
+
+| Field | Meaning |
+| --- | --- |
+| `lat` / `lng` | true position |
+| `country` | Google's country string (fed to `resolveCountry`) |
+| `tileSize` | usually 512 |
+| `zoomSizes[]` | image `[width, height]` per zoom level — the tile pyramid |
+| `centerHeading` | **critical**: the compass bearing of the horizontal centre of the tile set. Tile sets are *not* north-aligned. Without this the imagery and the navigation arrows point in different directions, so we return `null` rather than guess |
+| `powerOfTwoPyramid` | see below |
+| `links[]` | where you can walk to |
+
+**`powerOfTwoPyramid`** — the tile endpoint has two layouts in the wild. Newer
+captures serve a full padded `2^z × 2^(z-1)` grid; older ones stop at the
+unpadded metadata width (`416 × 2^z`). Metadata doesn't tell you which, so we
+*probe*: request the last column at zoom 3 and see whether an image comes back.
+Get this wrong and you either crop the panorama or request tiles that 404 (the
+"dark patch" / "repeated section" bugs from earlier iterations).
+
+**`links` — the navigation graph.** This one is subtle. `GetMetadata` returns a
+large *search* graph, not the small arrow set Street View actually shows, and its
+orientation tuple describes the destination camera rather than a movement
+direction. So `navigationLinks()`:
+
+- prefers Google's official arrow indices (`node[5][0][6]`) when present,
+- but always computes the **heading geographically** with `bearingBetween()` from
+  current coords to target coords — coordinates are authoritative for where
+  movement goes,
+- drops sub-metre entries (alternate captures of the same spot),
+- clamps to a local step envelope (`min(250m, max(60m, nearest × 3))`) so
+  trekker/UGC links don't teleport you across a city,
+- when there are no official links, falls back to nearest-per-direction with a
+  22° angular separation, capped at 8 links.
+
+**3. `streetviewpixels-pa.googleapis.com/v1/tile` — the actual JPEGs**
+
+`fetchTile(panoId, x, y, zoom)` fetches and caches tiles in an in-memory LRU on
+the server. The route validates every parameter (`panoId` regex, integer bounds,
+`zoom ≤ 5`, `x ≤ 63`, `y ≤ 31`) before touching Google — it's a public
+unauthenticated endpoint, so it must not be usable as an open proxy.
+
+### The two API routes
+
+`GET /api/public/sv/pano`
+- `?panoId=<id>` → metadata for that panorama, **or**
+- `?lat=&lng=&radius=` → snap to nearest panorama, then metadata
+- `404 no_coverage` / `404 no_metadata` / `502` on Google errors
+- cached 1 day
+
+`GET /api/public/sv/tile?panoId=&x=&y=&zoom=` → JPEG bytes, cached 1 week immutable.
 
 ---
 
-## Google Internal APIs — Complete Verified Reference
+## The panorama viewer
 
-All response formats below have been verified against live API responses.
+`src/components/PanoViewer.tsx` (~700 lines — the densest file in the repo)
 
-### JSONP Response Format
+A hand-rolled equirectangular viewer. Mental model: one Three.js sphere with a
+canvas texture, and a lot of machinery around keeping that texture sharp and
+never showing a black frame.
 
-All `GeoPhotoService` endpoints return JSONP. The raw response looks like:
+**Persistent scene.** The `Scene`, `Camera`, `Renderer` and mesh are created once
+and retained across panorama changes. Rebuilding them caused a black flash on
+every move.
 
-```
+**Progressive, atomic loading.** Tiles for a level are drawn into an *off-screen*
+canvas; only when the whole level is assembled is it swapped in. Never a
+half-painted upgrade. Load order is base zoom (`BASE_ZOOM = 1`) first, then the
+level that matches the screen.
 
-/**/_cb && _cb( <JSON_PAYLOAD> )
+**Adaptive zoom** (`zoomForView`) mirrors what Google itself does: the visible
+slice of the panorama is `fov / 360` of its width, so the required source width is
+`viewportWidth × dpr × (360 / fov) × 1.18`. The 1.18 is intentional oversampling —
+an exact 1:1 match looks smeared. We assemble up to `MAX_ZOOM = 4` (8192×4096).
 
-```
+**North alignment.** The texture is offset horizontally by `centerHeading` so
+that yaw 0 in our world equals true north. The mesh is flipped on X and rotated
+by `π/2` to get the handedness right. There's also a `panoramaOffsetRef` that
+pushes the UV seam behind the viewer so you never see the stitch. `softenWrapSeam`
+feathers the vertical join.
 
-**Parsing:**
+**Movement.** Ground chevrons are projected onto the horizon with a
+`THREE.Raycaster` so they sit on the road rather than floating. Click a chevron,
+double-click the ground, or press `W`/`↑` to move; `A`/`D`/`←`/`→` nudge the view.
+`linkToward(heading, cone)` picks the link nearest a heading within a cone
+(`FORWARD_CONE = 24°`, tighter for clicks). If nothing is in the cone we explain
+rather than silently doing nothing.
 
-```javascript
+**Transitions.** Moving swaps immediately at base quality with a ~180 ms crossfade,
+then upgrades. The current view direction is preserved across the move. If the
+requested turn is more than ~10° there's an "aim gate": the camera finishes
+rotating on the *current* panorama before the swap, so you never get spun around.
 
-function parseJsonp(text) {
-
-  const open = text.indexOf('(');
-
-  const close = text.lastIndexOf(')');
-
-  return JSON.parse(text.substring(open + 1, close).trim());
-
-}
-
-```
-
-Do NOT use regex. The `/**/` prefix and `_cb && _cb(` wrapper vary slightly — always use `indexOf`/`lastIndexOf` on parentheses.
-
----
-
-### API 1: Find Nearest Panorama (SingleImageSearch)
-
-Given a lat/lng coordinate, find the nearest Street View panorama.
-
-**URL:**
-
-```
-
-https://maps.googleapis.com/maps/api/js/GeoPhotoService.SingleImageSearch?pb=!1m5!1sapiv3!5sUS!11m2!1m1!1b0!2m4!1m2!3d{LAT}!4d{LNG}!2d50!3m20!1m1!3b1!2m2!1sen!2sUS!9m1!1e2!11m12!1m3!1e2!2b1!3e2!1m3!1e3!2b1!3e2!1m3!1e10!2b1!3e2!4m6!1e1!1e2!1e3!1e4!1e8!1e6&callback=_cb
-
-```
-
-Replace `{LAT}` and `{LNG}` with coordinates. The `!2d50` is the search radius in meters.
-
-#### Success Response (parsed JSON)
-
-Top-level is an array. `data[1]` contains the panorama info.
-
-```
-
-data[1][1][1]          → Panorama ID (string), e.g. "IbUm5uP_Ccl4YeLaUgvrgg"
-
-data[1][5][0][1][0][2] → Exact latitude (number), e.g. 48.85844810216955
-
-data[1][5][0][1][0][3] → Exact longitude (number), e.g. 2.29447561511235
-
-```
-
-Additional data available in the same response:
-
-```
-
-data[1][2]   → Tile/image dimensions info (see Tile Dimensions section below)
-
-data[1][4]   → Copyright info, e.g. [[["© 2026 Google"]]]
-
-data[1][6]   → Capture metadata, e.g. [3,4,1,null,null,[null,null,"launch",[6]],null,[2026,4]]
-
-                Last element [2026,4] = capture date (year, month)
-
-```
-
-#### No Coverage Response
-
-When no Street View exists near the coordinates:
-
-```json
-
-[[5,"generic","Search returned no images."]]
-
-```
-
-The array has only 1 element. `data[1]` is `undefined` (not null).
-
-**Detection:** Check `data.length < 2 || data[1] === undefined` OR check `data[0][0] === 5`.
+Tiles are also cached client-side (`imageCache`, 400 entries) and neighbours are
+prefetched.
 
 ---
 
-### API 2: Get Panorama Metadata & Navigation Links (GetMetadata)
-
-Given a panorama ID, get its coordinates and connected road links.
-
-**URL:**
-
-```
-
-https://maps.googleapis.com/maps/api/js/GeoPhotoService.GetMetadata?pb=!1m4!1sapiv3!11m2!1m1!1b0!2m2!1sen!2sUS!3m3!1m2!1e2!2s{PANO_ID}!4m61!1e1!1e2!1e3!1e4!1e5!1e6!1e8!1e12!1e17!2m1!1e1!4m1!1i48!5m1!1e1!5m1!1e2!6m1!1e1!6m1!1e2!9m36!1m3!1e2!2b1!3e2!1m3!1e2!2b0!3e3!1m3!1e3!2b1!3e2!1m3!1e3!2b0!3e3!1m3!1e8!2b0!3e3!1m3!1e1!2b0!3e3!1m3!1e4!2b0!3e3!1m3!1e10!2b1!3e2!1m3!1e10!2b0!3e3!11m2!3m1!4b1&callback=_cb
-
-```
-
-#### Parsed Response Structure
-
-Top-level: `data[0]` = status, `data[1]` = array with one element `data[1][0]` which is an array of length ~20.
-
-**Coordinates:**
-
-```
-
-data[1][0][5][0][1][0][2] → Latitude (number)
-
-data[1][0][5][0][1][0][3] → Longitude (number)
-
-```
-
-**Country code (ISO):**
-
-```
-
-data[1][0][5][0][1][4] → Country code string, e.g. "US"
-
-```
-
-**Navigation links:**
-
-```
-
-data[1][0][5][0][3][0] → Array of connected panorama entries
-
-```
-
-#### Link Entry Format
-
-Each entry in the links array:
-
-```
-
-entry[0][1]       → Linked panorama ID (string)
-
-entry[2][0][2]    → Linked pano latitude (number)
-
-entry[2][0][3]    → Linked pano longitude (number)
-
-entry[2][2][0]    → Heading toward this link in degrees (number, 0-360 compass bearing)
-
-entry[3]          → Street info object OR null/undefined
-
-```
-
-**Street name** (when `entry[3]` is not null):
-
-```
-
-entry[3][2][0][0] → Street name string, e.g. "W 34th St."
-
-entry[3][2][0][1] → Language code, e.g. "en"
-
-```
-
-Many entries have `entry[3]` as null/undefined (no street name). The self-reference entry (entry 0) typically has no `entry[3]`.
-
-**Verified example link entry (NYC):**
-
-```json
-
-[
-
-  [2, "gbXxc0l-GFJXjzcD0K2a9w"],
-
-  null,
-
-  [
-
-    [null, null, 40.74883, -73.98544],
-
-    [16.80, null, -15.84],
-
-    [119.04, 89.68, 0.11]
-
-  ],
-
-  [null, null, [["W 34th St.", "en"]]]
-
-]
-
-```
-
-#### Critical Link Gotchas
-
-1. **Entry 0 is the current panorama itself** — always skip entries where `entry[0][1] === currentPanoId`
-
-2. **Many near-duplicate headings** — a single location can return 10-30+ entries. Many share headings within a few degrees. You MUST deduplicate: keep only one link per ~30° heading sector to get clean navigation (typically 2-6 clean links per location)
-
-3. **Some entries have only 3 elements** (no `entry[3]`) — always check length or use optional chaining
-
-#### Other Metadata Fields
-
-```
-
-data[1][0][2]    → Tile dimension info (see below)
-
-data[1][0][5][0][6] → Road bearings, e.g. [[2,[null,null,null,119.05]],[1,[null,null,null,299.01]]]
-
-                      Each sub-entry is a road direction in degrees
-
-data[1][0][5][0][8] → Historical imagery dates array (NOT navigation links!)
-
-                      e.g. [[36,[2024,9],null,null,null,2],[37,[2023,5],null,null,null,2],...]
-
-                      Each entry: [index, [year, month], ...]
-
-data[1][0][6]    → Capture info, e.g. [3,4,1,null,null,[null,null,"launch",[6]],null,[2026,4]]
-
-                   Last element = [year, month] of capture
-
-```
-
----
-
-### API 3: Panorama Image Tiles
-
-Street View panoramas are equirectangular images split into a grid of 512×512 JPEG tiles.
-
-**Tile grid by zoom level:**
-
-| Zoom | Columns | Rows | Total Tiles | Stitched Resolution |
-
-|------|---------|------|-------------|---------------------|
-
-| 1 | 2 | 1 | 2 | 1024 × 512 |
-
-| 2 | 4 | 2 | 8 | 2048 × 1024 |
-
-| 3 | 8 | 4 | 32 | 4096 × 2048 |
-
-| 4 | 16 | 8 | 128 | 8192 × 4096 |
-
-| 5 | 32 | 16 | 512 | 16384 × 8192 |
-
-**Formula:** `cols = 2^zoom`, `rows = 2^(zoom-1)`
-
-**Tile URL:**
-
-```
-
-https://streetviewpixels-pa.googleapis.com/v1/tile?cb_client=apiv3&panoid={PANO_ID}&output=tile&x={X}&y={Y}&zoom={ZOOM}&nbt=1&fover=2
-
-```
-
-- `{PANO_ID}`: panorama ID string
-
-- `{X}`: tile column (0 to cols-1, left to right)
-
-- `{Y}`: tile row (0 to rows-1, top to bottom)
-
-- `{ZOOM}`: zoom level (1-5)
-
-**Response:** Raw JPEG binary. Content-Type: `image/jpeg`. Typical tile sizes: 4-57 KB each.
-
-**Out-of-bounds tiles** (x >= cols or y >= rows) return HTTP 400 with `application/json` body.
-
-**Tile dimension data** is also available in both API responses at:
-
-```
-
-data[1][2] (SingleImageSearch) or data[1][0][2] (GetMetadata)
-
-```
-
-Format: `[2, 2, [maxWidth, maxHeight], [[[tileW, tileH]], ...per zoom level], [512, 512]]`
-
-Example: `[2, 2, [8192,16384], [[[[256,512]],[[512,1024]],[[1024,2048]],[[2048,4096]],[[4096,8192]],[[8192,16384]]]], [512,512]]`
-
-This tells you the max resolution is 16384×8192, tiles are 512×512, and lists the stitched size per zoom level.
-
-When tiles are stitched together left-to-right, top-to-bottom, they form a standard **equirectangular projection** — a 360° horizontal × 180° vertical view.
-
----
-
-## Locations Database
-
-A curated list of worldwide coordinates with known Street View coverage:
-
-```javascript
-
-[
-
-  { lat: 48.858844, lng: 2.294351, country: 'France', continent: 'Europe' },
-
-  { lat: 35.6762, lng: 139.6503, country: 'Japan', continent: 'Asia' },
-
-  { lat: -33.8688, lng: 151.2093, country: 'Australia', continent: 'Oceania' },
-
-  { lat: 40.748817, lng: -73.985428, country: 'USA', continent: 'North America' },
-
-  // ... 100+ locations across all continents
-
-]
-
-```
-
-Include diverse coverage: urban streets, rural roads, scenic highways. Not every coordinate will have Street View — the SingleImageSearch API returns "no images" for uncovered areas, so handle that gracefully and retry with a different location.
+## Picking random locations
+
+`src/lib/regions.ts` + `src/lib/drops.ts`
+
+**Nothing is hand-picked.** There is no list of curated coordinates.
+
+`regions.ts` defines ~90 weighted lat/lng boxes covering the world's land, where
+`weight` roughly tracks how much drivable, Street-View-covered road the box holds.
+Dense France comes up far more than the Sahara. `sampleCandidate()` picks a box by
+weight and returns a uniformly random point inside it.
+
+`drops.ts` turns candidates into playable drops:
+
+- probes `BATCH = 10` candidates in parallel through `/api/public/sv/pano` with a
+  50 km snap radius and a 9 s per-probe timeout,
+- retries up to 12 rounds,
+- rejects panoramas that are too close to one of the last 100 locations
+  (`localStorage` key `geodrop:recent`, 100 km minimum separation) or already seen
+  this game,
+- keeps a "best near-miss" fallback so a stubborn run still produces a drop,
+- resolves the country via `resolveCountry` and returns `{ pano, country, region }`.
+
+The route component **prefetches the next drop while you're looking at the round
+result** (`pendingRef`), which is why moving to the next drop feels instant. This
+prefetch is also what fixed the old "Play doesn't work on the first click" bug.
 
 ---
 
 ## Scoring
 
+`src/lib/geo.ts`
+
+**Pin mode.** Great-circle distance via `haversineKm`, then a piecewise curve
+interpolated *logarithmically* between anchors:
+
+```text
+0.15 km → 5000    200 km → 3600    5000 km →  700
+   1 km → 4900    800 km → 2600   10000 km →  200
+  10 km → 4600   2000 km → 1600   20000 km →    0
+  50 km → 4200
 ```
 
-score = round(5000 × e^(-distanceKm / 1492.7))
+Steep where precision is meaningful (street/city), gentle in the tail so a guess
+on the right continent still earns something.
 
-```
+On top of that, **geographic credit floors**: right country → at least 3,000;
+right continent → at least 1,200. `scoreGuess()` returns the final score plus the
+raw distance component and which floor applied, so the result screen can explain
+the number. It also returns a `band` (`pinpoint` / `street` / `city` / `country` /
+`continent` / `far`) that drives the verdict copy via `BAND_LABEL`.
 
-Distance calculated using **Haversine formula** (great-circle distance, Earth radius = 6,371 km).
+**Country mode** ignores all of the above and scores `1` for correct, `0`
+otherwise; the HUD renders it as `correct / answered`.
+
+Countries live in `src/lib/countries.ts` — a 240+ entry dataset of
+`{ name, code, continent, lat, lng }` with helpers: `resolveCountry` (Google's
+string → our record, falling back to nearest-centroid), `nearestCountry`,
+`buildCountryOptions` (the answer plus three plausible distractors),
+`countrySeparationKm`, and `flagUrl`.
 
 ---
 
-## Key Gotchas (Verified Through Testing)
+## The world map
 
-1. **JSONP format**: Response is wrapped as `/**/_cb && _cb( <JSON> )`. Parse by extracting between first `(` and last `)`. Do NOT use regex.
+`src/components/WorldMap.tsx`
 
-2. **No-coverage response**: Returns `[[5,"generic","Search returned no images."]]` — a single-element array. `data[1]` will be `undefined`, NOT `null`. Always check `data.length >= 2 && data[1] !== undefined` before accessing pano data.
+Leaflet, two modes:
 
-3. **Link deduplication is critical**: Without it you get 10-30+ overlapping navigation points. Skip self-references (`entry[0][1] === currentPanoId`) and cluster by heading (keep one per ~30° sector). Entry 0 in the links array is almost always the current panorama itself.
+- **`guess`** — click to place your pin.
+- **`result`** — your pin, the true location (pulsing halo + a label chip with
+  the place name), and a dashed polyline between them; `fitBounds` animates to
+  frame both.
 
-4. **Street names are optional**: Many link entries have `entry[3]` as null/undefined (only 3 elements in the array). Some entries DO have street names at `entry[3][2][0][0]`. Always use optional chaining.
+Details worth knowing:
 
-5. **`data[1][0][5][0][8]` is NOT alternate links**: This array contains historical imagery dates `[index, [year, month], ...]`, not navigation data. Do not use it for link extraction.
+- Tiles are **CartoDB Voyager** (colourful, not the dark theme) with a CSS
+  saturation filter on top.
+- No Leaflet zoom control — the `+`/`−` buttons were removed on purpose.
+- `zoomSnap: 0.5` with a tuned `wheelPxPerZoomLevel` and `inertia` on. Leaflet's
+  wheel curve makes a notch ≈0.01 levels when `zoomSnap` is 0, which felt broken;
+  the half-level floor keeps a single gesture useful.
+- A `ResizeObserver` calls `invalidateSize()` — without it the map renders only a
+  strip when it animates open.
+- Markers are `L.divIcon` with inline HTML (small dots, not teardrop pins).
 
-6. **Tile failures can happen**: Some specific tiles within the valid grid may return HTTP 400. Always serve a fallback (tiny blank JPEG or transparent pixel) to prevent broken rendering. Most tiles work fine — failures are rare and pano-specific.
+Hover behaviour for the minimap lives in `routes/index.tsx`, not here: 90 ms open
+delay, 450 ms close delay, plus a window-level `pointermove` safety net. The
+hysteresis exists because a bare `pointerenter`/`pointerleave` pair makes the map
+flicker when the cursor rides its edge — expanding moves the edge under the
+cursor, which immediately fires the opposite event.
 
-7. **Cache tiles aggressively**: Same panoId always returns the same tiles. Cache both server-side (proxy Buffer cache) and client-side (Image object cache). Use LRU eviction at ~800 entries to prevent memory bloat.
+---
 
-8. **The equirectangular image** formed by stitching tiles is a standard 360° photography format. Many libraries exist for rendering it as an interactive panorama.
+## Design system & styling
 
-This project was built with [Lovable](https://lovable.dev).
+- **Classic Tailwind v3**: `tailwind.config.ts` + `postcss.config.js` +
+  `src/styles.css`. Pure JS, no native binaries — this is why CSS builds the same
+  on every machine (an earlier v4 setup broke local installs).
+- All colours are **semantic CSS variables in oklch** declared in `styles.css`:
+  `--background`, `--foreground`, `--primary`, `--accent`, `--hud`,
+  `--surface-deep`, `--surface-raised`, `--success`, etc. Never hardcode
+  `text-white` / `bg-[#...]` in a component.
+- **Important detail:** the Tailwind config wraps every token in a `color-mix()`
+  helper. Without it, opacity modifiers like `bg-hud/80` silently do nothing,
+  because a bare `var(--x)` can't take Tailwind's alpha channel. `ring`, `border`
+  and `outline` also have explicit defaults so they don't fall back to Tailwind's
+  stock palette.
+- Aesthetic direction: **cartographic / editorial**. Dark slate ground, amber
+  primary, mint accent, hairline dividers, uppercase micro-labels with tabular
+  numerals, graticule backdrops. Fonts are Bricolage Grotesque (display) and
+  DM Sans (body), loaded via `<link>` in `__root.tsx` — *not* `@import` in CSS.
+- `src/components/ui/*` is stock shadcn/ui. `src/components/Loader.tsx` has our
+  own `Spinner`, `LoadingSurface` (main view) and `MapLoadingSurface` (a schematic
+  map sheet with a light sweep) so the map and the panorama load differently.
+- The game viewport is locked (`fixed inset-0 overflow-hidden`) with a safe
+  scroll escape hatch for short screens.
 
-**Live app**: https://geo-drop.lovable.app
+---
 
-## Build with Lovable
+## File map
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/ecf98b96-240d-43c8-824e-44551a91e284).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
-
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
-
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+```text
+src/
+  routes/
+    __root.tsx                 shell, head metadata, fonts, error + 404 boundaries
+    index.tsx                  THE GAME — state machine, HUD, Home, RoundResult, Summary
+    api/public/sv/pano.ts      metadata / coverage lookup endpoint
+    api/public/sv/tile.ts      JPEG tile endpoint (validates hard, it's public)
+  components/
+    PanoViewer.tsx             Three.js 360° viewer, tiles, navigation, transitions
+    WorldMap.tsx               Leaflet map — guess + result modes
+    Loader.tsx                 Spinner / LoadingSurface / MapLoadingSurface
+    ui/                        shadcn/ui primitives
+  lib/
+    streetview.server.ts       SERVER ONLY — Google proxy, JSONP, link graph, tile cache
+    streetview-types.ts        PanoData / PanoLink (shared client+server, no server code)
+    drops.ts                   candidate probing, dedupe, recent-location memory
+    regions.ts                 ~90 weighted land boxes
+    countries.ts               240+ country dataset + resolution/options helpers
+    geo.ts                     haversine, score curve, floors, bands, formatting
+    utils.ts                   cn()
+    error-capture.ts
+    error-page.ts
+    lovable-error-reporting.ts
+  router.tsx  start.ts  server.ts  styles.css  routeTree.gen.ts (generated — never edit)
 ```
+
+---
+
+## Gotchas & things that will bite you
+
+- **`*.server.ts` must never be imported statically from client code.** Both API
+  routes use `await import("@/lib/streetview.server")` inside the handler. Shared
+  types live in `streetview-types.ts` precisely so the client can type panorama
+  data without pulling in the server module.
+- **`routeTree.gen.ts` is generated.** Add a file under `src/routes/`, don't edit
+  the tree.
+- **Edge runtime.** Server code runs on Cloudflare workerd. No `child_process`,
+  no `sharp`/`canvas`, no native addons, no runtime module resolution. If it
+  works in dev but dies in `npm run preview`, that's usually why.
+- **Google's endpoints are undocumented and unversioned.** They can change the
+  `pb=` parameter grammar or the array shapes at any time. Symptoms: `no_metadata`
+  everywhere, or `getPanoMetadata` returning `null` because `centerHeading` is
+  missing. Debug by curling the URL from `streetview.server.ts` directly and
+  eyeballing the JSONP.
+- **`centerHeading` is load-bearing.** We refuse a panorama without it, on
+  purpose: a wrong value makes the imagery and the arrows disagree, which is far
+  more confusing than skipping the drop.
+- **Drops are slow when a region is unlucky.** Each round probes 10 candidates;
+  most of the world has no coverage. That's expected — the fallback and the
+  prefetch hide most of it.
+- **Tailwind opacity modifiers** depend on the `color-mix()` token helper. If you
+  add a new colour token, add it through the same helper or `/50` suffixes will
+  silently no-op.
+- **`localStorage` key `geodrop:recent`** — clear it if you're testing repeat
+  behaviour and keep landing far from where you expect.
+
+---
+
+## Common tasks
+
+**Add a new sampling region** — append a box to `REGIONS` in `src/lib/regions.ts`
+with an honest `weight` relative to its neighbours. Nothing else to touch.
+
+**Retune scoring** — edit `CURVE`, `SAME_COUNTRY_FLOOR`, `SAME_CONTINENT_FLOOR`
+in `src/lib/geo.ts`. Bands and result copy come from the same file.
+
+**Change the map's look** — the tile URL and CSS filter are in
+`src/components/WorldMap.tsx`; marker HTML is the `pin()` helper right above the
+component.
+
+**Change panorama sharpness** — `MAX_ZOOM` and the `1.18` oversample factor in
+`zoomForView` (`PanoViewer.tsx`). Raising both costs bandwidth and tile requests.
+
+**Add a game mode** — extend the `GameMode` union and the `RoundResult` type at
+the top of `src/routes/index.tsx`, then handle it in the HUD, the submit handler,
+`RoundResultOverlay`, and `Summary`.
+
+**Debug the proxy** — hit the endpoints with `curl` directly (see
+[Run it locally](#run-it-locally)); they're plain GETs with no auth.

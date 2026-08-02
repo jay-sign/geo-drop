@@ -1,4 +1,23 @@
-# Geo Play
+# Geo Drop
+
+## Run locally
+
+```sh
+git clone <your-repo-url>
+cd <repo-name>
+npm i
+npm run dev      # http://localhost:8080
+```
+
+- Node 20+ (Node 22 recommended). npm, pnpm, yarn or bun all work.
+- No API keys and no `.env` file needed — Street View data is proxied by the app's own
+  server routes (`/api/public/sv/pano`, `/api/public/sv/tile`), so the dev/preview server
+  must be running (a purely static build won't work).
+- Styling is classic **Tailwind CSS v3** (`tailwind.config.ts` + `postcss.config.js`) —
+  pure JS, no native binaries, so CSS compiles the same on every machine.
+- Production check: `npm run build` then `npm run preview`.
+
+
 
 # Build a GeoGuessr Clone — Full Technical Prompt
 

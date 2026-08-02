@@ -96,6 +96,7 @@ function Game() {
   // away from the cursor which re-triggers the opposite event.
   const [mapPinned, setMapPinned] = useState(false);
   const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const mapSectionRef = useRef<HTMLElement | null>(null);
   const clearHoverTimer = () => {
     if (hoverTimer.current) clearTimeout(hoverTimer.current);
     hoverTimer.current = null;
@@ -109,6 +110,32 @@ function Game() {
     hoverTimer.current = setTimeout(() => setMapExpanded(false), 450);
   };
   useEffect(() => clearHoverTimer, []);
+
+  // Safety net: pointerleave can be missed (the map resizes out from under the
+  // cursor, the window loses focus, a Leaflet layer swallows the event), which
+  // leaves the map stuck open. Verify against the real cursor position.
+  useEffect(() => {
+    if (!mapExpanded || mapPinned) return;
+    const check = (e: PointerEvent | MouseEvent) => {
+      const el = mapSectionRef.current;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      const inside =
+        e.clientX >= r.left - 8 &&
+        e.clientX <= r.right + 8 &&
+        e.clientY >= r.top - 8 &&
+        e.clientY <= r.bottom + 8;
+      if (!inside) hoverClose();
+    };
+    const onBlur = () => setMapExpanded(false);
+    window.addEventListener("pointermove", check);
+    window.addEventListener("blur", onBlur);
+    return () => {
+      window.removeEventListener("pointermove", check);
+      window.removeEventListener("blur", onBlur);
+    };
+  }, [mapExpanded, mapPinned]);
+
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<GameMode>("pin");
   const [options, setOptions] = useState<Country[]>([]);
@@ -344,6 +371,7 @@ function Game() {
 
       {phase === "playing" && mode === "pin" ? (
         <section
+          ref={mapSectionRef}
           onPointerEnter={(e) => {
             if (e.pointerType !== "mouse") return;
             hoverOpen();
@@ -352,10 +380,12 @@ function Game() {
             if (e.pointerType !== "mouse" || mapPinned) return;
             hoverClose();
           }}
-          onPointerDown={() => {
+          onPointerDown={(e) => {
             clearHoverTimer();
             setMapExpanded(true);
-            setMapPinned(true);
+            // Only touch/pen pins the map open — a mouse still closes on leave,
+            // otherwise the map can sit expanded with the cursor nowhere near it.
+            if (e.pointerType !== "mouse") setMapPinned(true);
           }}
           className={`absolute bottom-3 right-3 z-[500] flex flex-col overflow-hidden border border-hud-border bg-hud shadow-hud transition-[width,height,border-radius] duration-300 ease-out sm:bottom-5 sm:right-5 ${
             mapExpanded
@@ -363,6 +393,7 @@ function Game() {
               : "h-28 w-28 rounded-full sm:h-32 sm:w-32"
           }`}
         >
+
           <div className="relative min-h-0 flex-1">
             <ClientOnly fallback={<MapLoadingSurface />}>
               <Suspense fallback={<MapLoadingSurface />}>
@@ -374,8 +405,8 @@ function Game() {
                 onClick={() => {
                   clearHoverTimer();
                   setMapExpanded(true);
-                  setMapPinned(true);
                 }}
+
                 className="absolute inset-0 z-[1000] flex items-end justify-center pb-3 text-[9px] uppercase tracking-[0.18em] text-hud-foreground/90 [text-shadow:0_1px_2px_rgba(0,0,0,.6)]"
                 aria-label="Open map"
               >

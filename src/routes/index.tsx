@@ -390,13 +390,14 @@ function Home({
         width={1920}
         height={1088}
         className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+        style={{ filter: "saturate(1.35) contrast(1.08)" }}
       />
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            "radial-gradient(70rem 48rem at 50% 45%, color-mix(in oklab, var(--background) 60%, transparent), color-mix(in oklab, var(--background) 18%, transparent) 78%)",
+            "radial-gradient(46rem 34rem at 50% 48%, color-mix(in oklab, var(--background) 55%, transparent), transparent 75%)",
         }}
       />
       <div aria-hidden className="paper-grain pointer-events-none absolute inset-0 opacity-40" />

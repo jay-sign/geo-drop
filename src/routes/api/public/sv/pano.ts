@@ -16,7 +16,7 @@ export const Route = createFileRoute("/api/public/sv/pano")({
               return Response.json({ error: "lat/lng required" }, { status: 400 });
             }
             const radius = Number(url.searchParams.get("radius")) || 50;
-            const found = await findPanoByCoords(lat, lng, Math.min(radius, 5000));
+            const found = await findPanoByCoords(lat, lng, Math.min(radius, 100000));
             if (!found) return Response.json({ error: "no_coverage" }, { status: 404 });
             id = found.panoId;
           }

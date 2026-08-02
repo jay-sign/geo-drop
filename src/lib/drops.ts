@@ -47,7 +47,9 @@ async function probe(lat: number, lng: number): Promise<PanoData | null> {
   try {
     const res = await fetch(`/api/public/sv/pano?lat=${lat}&lng=${lng}&radius=${SNAP_RADIUS}`);
     if (!res.ok) return null;
-    return (await res.json()) as PanoData;
+    const data = (await res.json()) as PanoData & { error?: string };
+    if (!data || data.error || !data.panoId) return null;
+    return data;
   } catch {
     return null;
   }

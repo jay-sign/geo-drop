@@ -858,13 +858,13 @@ function Summary({
                   <span className="tabular-nums text-foreground">
                     {String(i + 1).padStart(2, "0")}
                   </span>{" "}
-                  · {r.country}
+                  · {r.country?.name ?? "Unknown"}
                 </span>
                 <span className="tabular-nums text-muted-foreground">
                   {r.mode === "country"
                     ? r.correct
                       ? "Correct"
-                      : `Picked ${r.pickedCountry}`
+                      : `Picked ${r.pickedCountry?.name ?? "—"}`
                     : formatDistance(r.distanceKm ?? 0)}{" "}
                   · <span className="text-foreground">{r.score.toLocaleString()}</span>
                 </span>

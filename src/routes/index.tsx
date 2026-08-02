@@ -955,6 +955,7 @@ function Summary({
   onHome: () => void;
   onReplay: () => void;
 }) {
+  const isCountry = results[0]?.mode === "country";
   return (
     <main className="fixed inset-0 flex items-center justify-center overflow-y-auto overflow-x-hidden px-5 py-8 sm:px-6 sm:py-12">
       <div aria-hidden className="graticule pointer-events-none absolute inset-0 opacity-50" />
@@ -971,36 +972,59 @@ function Summary({
 
         <div className="mt-6 flex items-end justify-between border-b border-border pb-5">
           <p className="font-display text-6xl font-medium tabular-nums leading-none text-foreground">
-            {totalScore.toLocaleString()}
+            {isCountry ? totalScore : totalScore.toLocaleString()}
           </p>
           <p className="text-[11px] tabular-nums text-muted-foreground">
-            of {(totalRounds * 5000).toLocaleString()}
+            {isCountry
+              ? `of ${totalRounds} correct`
+              : `of ${(totalRounds * 5000).toLocaleString()}`}
           </p>
         </div>
 
         <ul className="divide-y divide-border border-b border-border">
           {results.map((r, i) => (
             <li key={i} className="py-4">
-              <div className="mb-2.5 flex items-baseline justify-between text-[11px]">
-                <span className="uppercase tracking-[0.16em] text-muted-foreground">
+              <div className="flex items-baseline justify-between gap-3 text-[11px]">
+                <span className="min-w-0 truncate uppercase tracking-[0.16em] text-muted-foreground">
                   <span className="tabular-nums text-foreground">
                     {String(i + 1).padStart(2, "0")}
                   </span>{" "}
                   · {r.country?.name ?? "Unknown"}
                 </span>
-                <span className="tabular-nums text-muted-foreground">
-                  {r.mode === "country"
-                    ? r.correct
-                      ? "Correct"
-                      : `Picked ${r.pickedCountry?.name ?? "—"}`
-                    : formatDistance(r.distanceKm ?? 0)}{" "}
-                  · <span className="text-foreground">{r.score.toLocaleString()}</span>
-                </span>
+                {r.mode === "country" ? (
+                  <span
+                    className={`flex shrink-0 items-center gap-1.5 ${
+                      r.correct ? "text-primary" : "text-muted-foreground"
+                    }`}
+                  >
+                    {r.correct ? (
+                      <>
+                        <Check className="h-3.5 w-3.5" />
+                        Correct
+                      </>
+                    ) : (
+                      <>
+                        <X className="h-3.5 w-3.5 text-destructive" />
+                        {r.pickedCountry?.name ?? "—"}
+                      </>
+                    )}
+                  </span>
+                ) : (
+                  <span className="shrink-0 tabular-nums text-muted-foreground">
+                    {formatDistance(r.distanceKm ?? 0)} ·{" "}
+                    <span className="text-foreground">{r.score.toLocaleString()}</span>
+                  </span>
+                )}
               </div>
-              <ScoreBar score={r.score} />
+              {r.mode === "country" ? null : (
+                <div className="mt-2.5">
+                  <ScoreBar score={r.score} />
+                </div>
+              )}
             </li>
           ))}
         </ul>
+
 
         <div className="mt-7 flex gap-2">
           <button

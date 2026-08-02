@@ -368,17 +368,6 @@ const LEVELS: { id: string; drops: number; label: string; tag: string; blurb: st
   { id: "odyssey", drops: 50, label: "Odyssey", tag: "Marathon", blurb: "Fifty streets. No shortcuts." },
 ];
 
-function StepLabel({ n, title, value }: { n: string; title: string; value: string }) {
-  return (
-    <div className="mb-3 flex items-baseline gap-3 border-b border-border pb-2.5">
-      <span className="font-display text-[11px] tabular-nums text-primary">{n}</span>
-      <span className="text-[11px] uppercase tracking-[0.24em] text-foreground">{title}</span>
-      <span className="ml-auto text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
-        {value}
-      </span>
-    </div>
-  );
-}
 
 function Home({
   error,

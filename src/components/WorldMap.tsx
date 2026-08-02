@@ -114,25 +114,46 @@ export default function WorldMap({ mode, guess, actual, onPick }: Props) {
     const layer = layerRef.current;
     if (!map || !layer) return;
     layer.clearLayers();
-    if (guess) L.marker([guess.lat, guess.lng], { icon: pin("#f5d90a", "Your guess") }).addTo(layer);
-    if (actual) L.marker([actual.lat, actual.lng], { icon: pin("#3ddc97", "Actual") }).addTo(layer);
+    if (guess)
+      L.marker([guess.lat, guess.lng], {
+        icon: pin({ color: "#e8b23a", label: mode === "result" ? "Your pin" : undefined }),
+        zIndexOffset: 100,
+      }).addTo(layer);
+    if (actual)
+      L.marker([actual.lat, actual.lng], {
+        icon: pin({ color: "#2fbf71", label: actualLabel, halo: true }),
+        zIndexOffset: 200,
+      }).addTo(layer);
     if (mode === "result" && guess && actual) {
       L.polyline(
         [
           [guess.lat, guess.lng],
           [actual.lat, actual.lng],
         ],
-        { color: "#f5d90a", weight: 2, dashArray: "6 8" },
+        { color: "#0f172a", weight: 3, opacity: 0.25, lineCap: "round" },
+      ).addTo(layer);
+      L.polyline(
+        [
+          [guess.lat, guess.lng],
+          [actual.lat, actual.lng],
+        ],
+        { color: "#e8b23a", weight: 1.5, dashArray: "5 7", lineCap: "round" },
       ).addTo(layer);
       map.whenReady(() => {
         map.invalidateSize({ animate: false });
         map.fitBounds(
-          L.latLngBounds([guess.lat, guess.lng], [actual.lat, actual.lng]).pad(0.35),
+          L.latLngBounds([guess.lat, guess.lng], [actual.lat, actual.lng]).pad(0.42),
           { animate: false },
         );
       });
+    } else if (mode === "result" && actual) {
+      map.whenReady(() => {
+        map.invalidateSize({ animate: false });
+        map.setView([actual.lat, actual.lng], 4, { animate: false });
+      });
     }
-  }, [guess, actual, mode]);
+  }, [guess, actual, mode, actualLabel]);
+
 
   return (
     <div

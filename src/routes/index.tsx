@@ -419,16 +419,17 @@ function Home({
         <span className="text-[10px] uppercase tracking-[0.32em] text-foreground">Geo Drop</span>
       </header>
 
-      <div className="relative mx-auto grid min-h-0 w-full max-w-6xl flex-1 items-center gap-6 py-4 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20 lg:py-8">
+      <div className="relative mx-auto grid min-h-0 w-full max-w-6xl flex-1 content-center items-center gap-5 overflow-y-auto overscroll-contain py-4 md:grid-cols-2 md:gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20 lg:py-8">
         <div className="shrink-0">
-          <h1 className="text-balance-tight font-display text-[clamp(1.9rem,7vw,4rem)] font-semibold leading-[1]">
+          <h1 className="text-balance-tight font-display text-[clamp(1.75rem,5.2vw,3.5rem)] font-semibold leading-[1.05]">
             Guess where
-            <br className="hidden sm:block" /> in the world
-            <br className="hidden sm:block" /> you are.
+            <br className="hidden md:block" /> in the world
+            <br className="hidden md:block" /> you are.
           </h1>
-          <p className="mt-4 hidden max-w-sm text-balance-tight text-sm leading-relaxed text-muted-foreground sm:block">
+          <p className="mt-4 hidden max-w-sm text-balance-tight text-sm leading-relaxed text-muted-foreground md:block">
             You are dropped on a random street. Look around, walk the road, then make the call.
           </p>
+
 
           <div className="mt-8 hidden max-w-sm gap-6 border-t border-border pt-5 lg:flex">
             {[

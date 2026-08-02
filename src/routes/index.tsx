@@ -332,8 +332,19 @@ function Game() {
 
       {phase === "playing" && mode === "pin" ? (
         <section
-          onPointerEnter={(e) => e.pointerType === "mouse" && setMapExpanded(true)}
-          onPointerLeave={(e) => e.pointerType === "mouse" && setMapExpanded(false)}
+          onPointerEnter={(e) => {
+            if (e.pointerType !== "mouse") return;
+            hoverOpen();
+          }}
+          onPointerLeave={(e) => {
+            if (e.pointerType !== "mouse" || mapPinned) return;
+            hoverClose();
+          }}
+          onPointerDown={() => {
+            clearHoverTimer();
+            setMapExpanded(true);
+            setMapPinned(true);
+          }}
           className={`absolute bottom-3 right-3 z-[500] flex flex-col overflow-hidden border border-hud-border bg-hud shadow-hud transition-[width,height,border-radius] duration-300 ease-out sm:bottom-5 sm:right-5 ${
             mapExpanded
               ? "h-[58dvh] w-[calc(100vw-1.5rem)] rounded-md sm:h-[62vh] sm:w-[min(38rem,80vw)]"

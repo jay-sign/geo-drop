@@ -8,20 +8,35 @@ type Props = {
   mode: "guess" | "result";
   guess?: LatLng | null;
   actual?: LatLng | null;
+  actualLabel?: string;
   onPick?: (p: LatLng) => void;
 };
 
-function pin(color: string, label: string) {
+/** Small dot marker; the actual location gets a halo + optional name chip. */
+function pin(opts: { color: string; label?: string; halo?: boolean }) {
+  const { color, label, halo } = opts;
   return L.divIcon({
     className: "",
-    html: `<div style="transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))">
-      <div style="background:${color};color:#0b1220;font:600 10px/1 ui-sans-serif;padding:4px 6px;border-radius:999px;white-space:nowrap">${label}</div>
-      <div style="width:2px;height:14px;background:${color}"></div>
-      <div style="width:7px;height:7px;border-radius:999px;background:${color};margin-top:-2px"></div>
+    html: `<div style="transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:5px">
+      ${
+        label
+          ? `<div style="background:rgba(12,16,22,.86);color:#fff;font:500 10px/1.4 ui-sans-serif,system-ui;letter-spacing:.06em;text-transform:uppercase;padding:4px 8px;border-radius:4px;white-space:nowrap;border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(4px)">${label}</div>`
+          : ""
+      }
+      <div style="position:relative;display:grid;place-items:center;width:22px;height:22px">
+        ${
+          halo
+            ? `<span style="position:absolute;inset:0;border-radius:999px;background:${color};opacity:.22"></span>
+               <span style="position:absolute;inset:5px;border-radius:999px;background:${color};opacity:.35"></span>`
+            : ""
+        }
+        <span style="position:relative;width:10px;height:10px;border-radius:999px;background:${color};box-shadow:0 0 0 2px rgba(255,255,255,.9),0 1px 4px rgba(0,0,0,.45)"></span>
+      </div>
     </div>`,
     iconSize: [0, 0],
   });
 }
+
 
 export default function WorldMap({ mode, guess, actual, onPick }: Props) {
   const el = useRef<HTMLDivElement>(null);

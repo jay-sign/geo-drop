@@ -292,7 +292,14 @@ function Game() {
   }
 
   return (
-    <main className="fixed inset-0 overflow-hidden bg-surface-deep">
+    <main
+      className="fixed inset-0 overflow-hidden bg-surface-deep"
+      style={
+        mode === "country"
+          ? ({ "--pano-bottom-inset": "6.5rem" } as React.CSSProperties)
+          : undefined
+      }
+    >
       {pano ? (
         <ClientOnly fallback={<LoadingPane />}>
           <Suspense fallback={<LoadingPane />}>

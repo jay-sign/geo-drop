@@ -618,14 +618,6 @@ function useCountUp(target: number, ms = 700) {
   return value;
 }
 
-function verdictFor(score: number) {
-  if (score >= 4750) return "Pinpoint";
-  if (score >= 4000) return "Very close";
-  if (score >= 2500) return "Close";
-  if (score >= 1000) return "Off track";
-  return "Way off";
-}
-
 function RoundResultOverlay({
   result,
   isLast,
@@ -637,8 +629,9 @@ function RoundResultOverlay({
 }) {
   const isCountry = result.mode === "country";
   const animatedScore = useCountUp(result.score);
-  const pickedFlag = countryFlagUrl(result.pickedCountry ?? "");
-  const actualFlag = countryFlagUrl(result.country);
+  const pickedFlag = flagUrl(result.pickedCountry?.code);
+  const actualFlag = flagUrl(result.country?.code);
+  const answerName = result.country?.name ?? "Unknown";
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -650,6 +643,23 @@ function RoundResultOverlay({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onNext]);
+
+  const detail = result.detail;
+  const explain = isCountry
+    ? result.correct
+      ? "Correct country"
+      : result.score > 0
+        ? `Near miss — ${formatDistance(result.separationKm ?? 0)} from the answer`
+        : "No credit — the pick was nowhere near"
+    : detail
+      ? detail.components.floor > detail.components.distance
+        ? detail.components.floorReason === "country"
+          ? `Distance earned ${detail.components.distance.toLocaleString()} — lifted to the right-country floor`
+          : `Distance earned ${detail.components.distance.toLocaleString()} — lifted to the right-continent floor`
+        : result.pickedCountry && result.country && result.pickedCountry.code === result.country.code
+          ? `Right country, ${formatDistance(result.distanceKm ?? 0)} off`
+          : `Distance only — you pinned ${result.pickedCountry?.name ?? "elsewhere"}`
+      : null;
 
   return (
     <div className="absolute inset-0 z-[900] flex items-center justify-center overflow-y-auto bg-surface-deep/85 p-3 backdrop-blur-md sm:p-4">
@@ -671,7 +681,9 @@ function RoundResultOverlay({
                 ? result.correct
                   ? "Correct"
                   : "Not quite"
-                : verdictFor(result.score)}
+                : detail
+                  ? BAND_LABEL[detail.band]
+                  : "Result"}
             </span>
           </span>
           <span className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
@@ -685,19 +697,14 @@ function RoundResultOverlay({
             <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
               <CountryCard
                 label="You picked"
-                name={result.pickedCountry ?? "—"}
+                name={result.pickedCountry?.name ?? "—"}
                 flag={pickedFlag}
                 tone={result.correct ? "good" : "bad"}
               />
               <span className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
                 vs
               </span>
-              <CountryCard
-                label="Answer"
-                name={result.country}
-                flag={actualFlag}
-                tone="neutral"
-              />
+              <CountryCard label="Answer" name={answerName} flag={actualFlag} tone="neutral" />
             </div>
             <div className="mt-6 h-40 overflow-hidden rounded-md border border-border sm:h-48">
               <ClientOnly fallback={<MapLoadingSurface />}>
@@ -720,14 +727,14 @@ function RoundResultOverlay({
                 {actualFlag ? (
                   <img
                     src={actualFlag}
-                    alt=""
+                    alt={answerName}
                     className="h-3.5 w-5 rounded-[2px] object-cover ring-1 ring-border"
                   />
                 ) : (
                   <MapPin className="h-3.5 w-3.5 text-accent" />
                 )}
                 <span className="text-[11px] uppercase tracking-[0.16em] text-foreground">
-                  {result.country}
+                  {answerName}
                 </span>
               </div>
             </div>
@@ -744,8 +751,8 @@ function RoundResultOverlay({
 
         {/* Score footer */}
         <div className="border-t border-border">
-          <div className="flex items-end justify-between px-5 pb-3 pt-4 sm:px-6">
-            <div>
+          <div className="flex items-end justify-between gap-4 px-5 pb-3 pt-4 sm:px-6">
+            <div className="min-w-0">
               <p className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
                 Score this drop
               </p>
@@ -753,10 +760,13 @@ function RoundResultOverlay({
                 {animatedScore.toLocaleString()}
                 <span className="ml-1.5 text-xs font-normal text-muted-foreground">/ 5,000</span>
               </p>
+              {explain ? (
+                <p className="mt-2 truncate text-[11px] text-muted-foreground">{explain}</p>
+              ) : null}
             </div>
             <button
               onClick={onNext}
-              className="group flex items-center gap-2 rounded-md bg-primary px-6 py-3 font-display text-sm font-semibold text-primary-foreground transition hover:brightness-105"
+              className="group flex shrink-0 items-center gap-2 rounded-md bg-primary px-6 py-3 font-display text-sm font-semibold text-primary-foreground transition hover:brightness-105"
             >
               {isLast ? "Final results" : "Next drop"}
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />

@@ -402,7 +402,7 @@ function Home({
   const activeMode = MODES.find((m) => m.id === mode)!;
 
   return (
-    <main className="relative flex min-h-screen flex-col overflow-hidden px-6 py-8 sm:px-10 sm:py-10">
+    <main className="fixed inset-0 flex flex-col overflow-hidden px-5 py-4 sm:px-10 sm:py-8">
       <div aria-hidden className="graticule pointer-events-none absolute inset-0 opacity-50" />
       <div
         aria-hidden
@@ -414,25 +414,23 @@ function Home({
         }}
       />
 
-      <header className="relative flex items-center gap-2.5 text-muted-foreground">
+      <header className="relative flex shrink-0 items-center gap-2.5 text-muted-foreground">
         <Globe2 className="h-3.5 w-3.5 text-primary" />
         <span className="text-[10px] uppercase tracking-[0.32em] text-foreground">Geo Drop</span>
       </header>
 
-      <div className="relative mx-auto grid w-full max-w-6xl flex-1 items-center gap-12 py-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20">
-        <div>
-          <h1 className="text-balance-tight font-display text-[clamp(2.5rem,5.4vw,4rem)] font-semibold leading-[0.98]">
+      <div className="relative mx-auto grid min-h-0 w-full max-w-6xl flex-1 items-center gap-6 py-4 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20 lg:py-8">
+        <div className="shrink-0">
+          <h1 className="text-balance-tight font-display text-[clamp(1.9rem,7vw,4rem)] font-semibold leading-[1]">
             Guess where
-            <br />
-            in the world
-            <br />
-            you are.
+            <br className="hidden sm:block" /> in the world
+            <br className="hidden sm:block" /> you are.
           </h1>
-          <p className="mt-6 max-w-sm text-balance-tight text-sm leading-relaxed text-muted-foreground">
+          <p className="mt-4 hidden max-w-sm text-balance-tight text-sm leading-relaxed text-muted-foreground sm:block">
             You are dropped on a random street. Look around, walk the road, then make the call.
           </p>
 
-          <div className="mt-8 hidden max-w-sm gap-6 border-t border-border pt-5 sm:flex">
+          <div className="mt-8 hidden max-w-sm gap-6 border-t border-border pt-5 lg:flex">
             {[
               { k: "Drops", v: String(drops) },
               { k: "Mode", v: activeMode.label },
@@ -450,9 +448,9 @@ function Home({
           </div>
         </div>
 
-        <div className="w-full">
+        <div className="flex min-h-0 w-full flex-col">
           <StepLabel n="01" title="How you answer" value={activeMode.hint} />
-          <div className="grid gap-2.5 sm:grid-cols-2">
+          <div className="grid grid-cols-2 gap-2.5">
             {MODES.map((m) => {
               const on = mode === m.id;
               const Icon = m.Icon;
@@ -461,28 +459,24 @@ function Home({
                   key={m.id}
                   onClick={() => setMode(m.id)}
                   aria-pressed={on}
-                  className={`flex h-full flex-col rounded-lg border px-4 py-4 text-left transition-colors ${
+                  className={`flex h-full flex-col rounded-lg border px-3 py-3 text-left transition-colors sm:px-4 sm:py-4 ${
                     on
                       ? "border-primary/60 bg-secondary"
                       : "border-border bg-surface-raised/30 hover:border-foreground/25"
                   }`}
                 >
                   <span className="flex items-center gap-2.5">
-                    <Icon
-                      className={`h-4 w-4 ${on ? "text-primary" : "text-muted-foreground"}`}
-                    />
+                    <Icon className={`h-4 w-4 shrink-0 ${on ? "text-primary" : "text-muted-foreground"}`} />
                     <span
-                      className={`font-display text-base font-medium ${
+                      className={`min-w-0 truncate font-display text-sm font-medium sm:text-base ${
                         on ? "text-foreground" : "text-muted-foreground"
                       }`}
                     >
                       {m.label}
                     </span>
-                    {on ? (
-                      <Check className="ml-auto h-3.5 w-3.5 text-primary" />
-                    ) : null}
+                    {on ? <Check className="ml-auto h-3.5 w-3.5 shrink-0 text-primary" /> : null}
                   </span>
-                  <span className="mt-2 block text-xs leading-relaxed text-muted-foreground">
+                  <span className="mt-2 hidden text-xs leading-relaxed text-muted-foreground sm:block">
                     {m.blurb}
                   </span>
                 </button>
@@ -490,7 +484,7 @@ function Home({
             })}
           </div>
 
-          <div className="mt-8">
+          <div className="mt-5 sm:mt-8">
             <StepLabel n="02" title="How long you play" value={`${drops} drops`} />
             <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface-raised/30">
               {LEVELS.map((l) => {
@@ -500,12 +494,12 @@ function Home({
                     key={l.id}
                     onClick={() => setLevel(l.id)}
                     aria-pressed={on}
-                    className={`flex w-full items-center gap-4 px-4 py-3.5 text-left transition-colors ${
+                    className={`flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors sm:gap-4 sm:px-4 sm:py-3.5 ${
                       on ? "bg-secondary" : "hover:bg-secondary/50"
                     }`}
                   >
                     <span
-                      className={`flex h-9 w-11 shrink-0 items-center justify-center rounded-md border font-display text-base font-semibold tabular-nums ${
+                      className={`flex h-8 w-10 shrink-0 items-center justify-center rounded-md border font-display text-sm font-semibold tabular-nums sm:h-9 sm:w-11 sm:text-base ${
                         on
                           ? "border-primary/60 bg-primary text-primary-foreground"
                           : "border-border text-muted-foreground"
@@ -516,7 +510,7 @@ function Home({
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline gap-2">
                         <span
-                          className={`font-display text-base font-medium ${
+                          className={`font-display text-sm font-medium sm:text-base ${
                             on ? "text-foreground" : "text-muted-foreground"
                           }`}
                         >
@@ -526,7 +520,7 @@ function Home({
                           {l.tag}
                         </span>
                       </span>
-                      <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+                      <span className="mt-0.5 hidden truncate text-xs text-muted-foreground sm:block">
                         {l.blurb}
                       </span>
                     </span>
@@ -539,16 +533,18 @@ function Home({
 
           <button
             onClick={() => onStart(drops, mode)}
-            className="mt-6 flex h-16 w-full items-center justify-between rounded-lg bg-primary px-6 font-display text-xl font-semibold tracking-[0.02em] text-primary-foreground shadow-hud transition hover:brightness-105 active:scale-[0.995]"
+            className="mt-5 flex h-14 w-full shrink-0 items-center justify-between rounded-lg bg-primary px-5 font-display text-lg font-semibold tracking-[0.02em] text-primary-foreground shadow-hud transition hover:brightness-105 active:scale-[0.995] sm:mt-6 sm:h-16 sm:px-6 sm:text-xl"
           >
             <span>Play</span>
-            <span className="flex items-center gap-3 text-[11px] font-medium uppercase tracking-[0.2em] opacity-80">
-              {active.label} · {activeMode.label}
+            <span className="flex items-center gap-3 text-[10px] font-medium uppercase tracking-[0.2em] opacity-80 sm:text-[11px]">
+              <span className="hidden xs:inline sm:inline">
+                {active.label} · {activeMode.label}
+              </span>
               <ArrowRight className="h-5 w-5 opacity-100" />
             </span>
           </button>
 
-          {error ? <p className="mt-4 text-xs text-destructive">{error}</p> : null}
+          {error ? <p className="mt-3 text-xs text-destructive">{error}</p> : null}
         </div>
       </div>
     </main>

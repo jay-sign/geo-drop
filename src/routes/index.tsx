@@ -468,8 +468,12 @@ function Game() {
           result={current}
           isLast={roundIndex + 1 >= totalRounds}
           onNext={nextRound}
+          correctCount={totalScore}
+          answered={results.length}
+          totalRounds={totalRounds}
         />
       ) : null}
+
     </main>
   );
 }

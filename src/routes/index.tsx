@@ -567,6 +567,31 @@ function ScoreBar({ score }: { score: number }) {
   );
 }
 
+function useCountUp(target: number, ms = 700) {
+  const [value, setValue] = useState(0);
+  useEffect(() => {
+    let raf = 0;
+    const start = performance.now();
+    const tick = (t: number) => {
+      const p = Math.min(1, (t - start) / ms);
+      const eased = 1 - Math.pow(1 - p, 3);
+      setValue(Math.round(target * eased));
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, ms]);
+  return value;
+}
+
+function verdictFor(score: number) {
+  if (score >= 4750) return "Pinpoint";
+  if (score >= 4000) return "Very close";
+  if (score >= 2500) return "Close";
+  if (score >= 1000) return "Off track";
+  return "Way off";
+}
+
 function RoundResultOverlay({
   result,
   isLast,
@@ -577,78 +602,173 @@ function RoundResultOverlay({
   onNext: () => void;
 }) {
   const isCountry = result.mode === "country";
+  const animatedScore = useCountUp(result.score);
+  const pickedFlag = countryFlagUrl(result.pickedCountry ?? "");
+  const actualFlag = countryFlagUrl(result.country);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        onNext();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onNext]);
+
   return (
     <div className="absolute inset-0 z-[900] flex items-center justify-center overflow-y-auto bg-surface-deep/85 p-3 backdrop-blur-md sm:p-4">
-      <div className="my-auto w-full max-w-2xl overflow-hidden rounded-md border border-border bg-card shadow-hud">
-        <div className="h-48 w-full sm:h-80">
-          <ClientOnly fallback={<MapLoadingSurface />}>
-            <Suspense fallback={<MapLoadingSurface />}>
-              <WorldMap mode="result" guess={result.guess ?? null} actual={result.actual} />
-            </Suspense>
-          </ClientOnly>
+      <div className="my-auto w-full max-w-2xl overflow-hidden rounded-lg border border-border bg-card shadow-hud">
+        {/* Verdict header */}
+        <div className="flex items-center justify-between border-b border-border px-5 py-3.5 sm:px-6">
+          <span className="flex items-center gap-2.5">
+            {isCountry ? (
+              result.correct ? (
+                <Check className="h-4 w-4 text-primary" />
+              ) : (
+                <X className="h-4 w-4 text-destructive" />
+              )
+            ) : (
+              <MapPin className="h-4 w-4 text-accent" />
+            )}
+            <span className="font-display text-base font-medium leading-none">
+              {isCountry
+                ? result.correct
+                  ? "Correct"
+                  : "Not quite"
+                : verdictFor(result.score)}
+            </span>
+          </span>
+          <span className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+            {isCountry ? "Country pick" : "Pin drop"}
+          </span>
         </div>
+
+        {isCountry ? (
+          /* ---------- COUNTRY MODE ---------- */
+          <div className="px-5 py-6 sm:px-6">
+            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+              <CountryCard
+                label="You picked"
+                name={result.pickedCountry ?? "—"}
+                flag={pickedFlag}
+                tone={result.correct ? "good" : "bad"}
+              />
+              <span className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+                vs
+              </span>
+              <CountryCard
+                label="Answer"
+                name={result.country}
+                flag={actualFlag}
+                tone="neutral"
+              />
+            </div>
+            <div className="mt-6 h-40 overflow-hidden rounded-md border border-border sm:h-48">
+              <ClientOnly fallback={<MapLoadingSurface />}>
+                <Suspense fallback={<MapLoadingSurface />}>
+                  <WorldMap mode="result" guess={null} actual={result.actual} />
+                </Suspense>
+              </ClientOnly>
+            </div>
+          </div>
+        ) : (
+          /* ---------- PIN MODE ---------- */
+          <>
+            <div className="relative h-52 w-full sm:h-80">
+              <ClientOnly fallback={<MapLoadingSurface />}>
+                <Suspense fallback={<MapLoadingSurface />}>
+                  <WorldMap mode="result" guess={result.guess ?? null} actual={result.actual} />
+                </Suspense>
+              </ClientOnly>
+              <div className="pointer-events-none absolute bottom-3 left-3 flex items-center gap-2 rounded-sm border border-border bg-card/90 px-3 py-1.5 backdrop-blur-sm">
+                {actualFlag ? (
+                  <img
+                    src={actualFlag}
+                    alt=""
+                    className="h-3.5 w-5 rounded-[2px] object-cover ring-1 ring-border"
+                  />
+                ) : (
+                  <MapPin className="h-3.5 w-3.5 text-accent" />
+                )}
+                <span className="text-[11px] uppercase tracking-[0.16em] text-foreground">
+                  {result.country}
+                </span>
+              </div>
+            </div>
+            <div className="border-t border-border px-5 py-4 sm:px-6">
+              <p className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+                Distance off
+              </p>
+              <p className="mt-1.5 font-display text-3xl font-medium tabular-nums leading-none">
+                {formatDistance(result.distanceKm ?? 0)}
+              </p>
+            </div>
+          </>
+        )}
+
+        {/* Score footer */}
         <div className="border-t border-border">
-          <div className="grid grid-cols-2 divide-x divide-border">
-            <div className="p-5 sm:p-6">
+          <div className="flex items-end justify-between px-5 pb-3 pt-4 sm:px-6">
+            <div>
               <p className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
                 Score this drop
               </p>
-              <p className="mt-2 font-display text-3xl font-medium tabular-nums leading-none">
-                {result.score.toLocaleString()}
+              <p className="mt-1.5 font-display text-4xl font-medium tabular-nums leading-none">
+                {animatedScore.toLocaleString()}
                 <span className="ml-1.5 text-xs font-normal text-muted-foreground">/ 5,000</span>
               </p>
             </div>
-            <div className="p-5 sm:p-6">
-              <p className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
-                {isCountry ? "Your pick" : "Distance off"}
-              </p>
-              <p
-                className={`mt-2 flex items-baseline gap-2 font-display leading-none ${
-                  isCountry
-                    ? `text-2xl font-medium ${result.correct ? "text-primary" : "text-destructive"}`
-                    : "text-3xl font-medium tabular-nums"
-                }`}
-              >
-                {isCountry && countryFlagUrl(result.pickedCountry ?? "") ? (
-                  <img
-                    src={countryFlagUrl(result.pickedCountry ?? "")!}
-                    alt=""
-                    className="h-4 w-6 shrink-0 rounded-[2px] object-cover ring-1 ring-border"
-                  />
-                ) : null}
-                {isCountry
-                  ? result.pickedCountry
-                  : formatDistance(result.distanceKm ?? 0)}
-              </p>
-            </div>
-          </div>
-          <ScoreBar score={result.score} />
-          <div className="flex flex-wrap items-center justify-between gap-3 p-5 sm:p-6">
-            <p className="flex items-center gap-2 text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
-              {countryFlagUrl(result.country) ? (
-                <img
-                  src={countryFlagUrl(result.country)!}
-                  alt=""
-                  className="h-3.5 w-5 rounded-[2px] object-cover ring-1 ring-border"
-                />
-              ) : (
-                <MapPin className="h-3.5 w-3.5 text-accent" />
-              )}
-              {result.country}
-            </p>
-
             <button
               onClick={onNext}
-              className="rounded-sm bg-primary px-6 py-2.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-primary-foreground transition hover:brightness-105"
+              className="group flex items-center gap-2 rounded-md bg-primary px-6 py-3 font-display text-sm font-semibold text-primary-foreground transition hover:brightness-105"
             >
               {isLast ? "Final results" : "Next drop"}
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
             </button>
           </div>
+          <ScoreBar score={result.score} />
         </div>
       </div>
     </div>
   );
 }
+
+function CountryCard({
+  label,
+  name,
+  flag,
+  tone,
+}: {
+  label: string;
+  name: string;
+  flag: string | null | undefined;
+  tone: "good" | "bad" | "neutral";
+}) {
+  const ring =
+    tone === "good"
+      ? "border-primary/50"
+      : tone === "bad"
+        ? "border-destructive/50"
+        : "border-border";
+  return (
+    <div className={`rounded-md border ${ring} bg-surface-deep/30 p-4 text-center`}>
+      <p className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">{label}</p>
+      {flag ? (
+        <img
+          src={flag}
+          alt=""
+          className="mx-auto mt-3 h-8 w-12 rounded-[2px] object-cover ring-1 ring-border"
+        />
+      ) : (
+        <Globe2 className="mx-auto mt-3 h-8 w-8 text-muted-foreground" />
+      )}
+      <p className="mt-3 font-display text-sm font-medium leading-tight">{name}</p>
+    </div>
+  );
+}
+
 
 function Summary({
   results,

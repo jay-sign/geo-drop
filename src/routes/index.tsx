@@ -178,7 +178,7 @@ function Game() {
 
   if (phase === "loading") {
     return (
-      <main className="h-screen w-screen bg-surface-deep">
+      <main className="fixed inset-0 overflow-hidden bg-surface-deep">
         <LoadingSurface />
       </main>
     );
@@ -201,7 +201,7 @@ function Game() {
   }
 
   return (
-    <main className="relative h-screen w-screen overflow-hidden bg-surface-deep">
+    <main className="fixed inset-0 overflow-hidden bg-surface-deep">
       {pano ? (
         <ClientOnly fallback={<LoadingPane />}>
           <Suspense fallback={<LoadingPane />}>
@@ -210,7 +210,7 @@ function Game() {
         </ClientOnly>
       ) : null}
 
-      <div className="pointer-events-none absolute left-0 right-0 top-0 z-[600] flex items-start justify-between p-4 sm:p-5">
+      <div className="pointer-events-none absolute left-0 right-0 top-0 z-[600] flex items-start justify-between gap-2 p-3 sm:p-5">
         <button
           onClick={() => setPhase("home")}
           className="group pointer-events-auto inline-flex h-11 items-center gap-2.5 rounded-md border border-hud-border bg-hud/75 pl-3 pr-4 text-[13px] font-medium tracking-[0.02em] text-hud-foreground/80 shadow-hud backdrop-blur-xl transition-colors hover:border-foreground/20 hover:bg-hud/90 hover:text-hud-foreground"

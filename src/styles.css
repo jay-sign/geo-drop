@@ -45,9 +45,9 @@
   --color-hud-border: var(--hud-border);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
-  --shadow-hud: 0 1px 0 0 oklch(1 0 0 / 0.05) inset, 0 12px 30px -18px oklch(0 0 0 / 0.8);
-  --shadow-soft: 0 8px 24px -16px oklch(0 0 0 / 0.7);
-  --shadow-glow: 0 8px 24px -14px oklch(0 0 0 / 0.6);
+  --shadow-hud: 0 1px 0 0 oklch(1 0 0 / 0.5) inset, 0 10px 24px -14px oklch(0.35 0.06 55 / 0.45);
+  --shadow-soft: 0 10px 30px -18px oklch(0.35 0.06 55 / 0.4);
+  --shadow-glow: 0 14px 34px -18px oklch(0.35 0.06 55 / 0.45);
 }
 
 :root {
@@ -83,8 +83,8 @@
 }
 
 .dark {
-  --background: oklch(0.19 0.032 260);
-  --foreground: oklch(0.96 0.008 250);
+  --background: oklch(0.955 0.032 84);
+  --foreground: oklch(0.31 0.05 55);
 }
 
 @layer base {
@@ -116,6 +116,15 @@
     linear-gradient(to right, color-mix(in oklab, var(--foreground) 5%, transparent) 1px, transparent 1px),
     linear-gradient(to bottom, color-mix(in oklab, var(--foreground) 5%, transparent) 1px, transparent 1px);
   background-size: 72px 72px;
+}
+
+/* Cozy paper grain used behind hero surfaces */
+@utility paper-grain {
+  background-image: radial-gradient(
+    color-mix(in oklab, var(--foreground) 9%, transparent) 0.5px,
+    transparent 0.6px
+  );
+  background-size: 5px 5px;
 }
 
 @utility hairline-top {

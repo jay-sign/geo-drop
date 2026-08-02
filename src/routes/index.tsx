@@ -91,6 +91,24 @@ function Game() {
   const [guess, setGuess] = useState<LatLng | null>(null);
   const [results, setResults] = useState<RoundResult[]>([]);
   const [mapExpanded, setMapExpanded] = useState(false);
+  // Hover open/close needs hysteresis: a bare pointerenter/leave pair makes the
+  // map flicker when the cursor rides its edge, since shrinking moves the edge
+  // away from the cursor which re-triggers the opposite event.
+  const [mapPinned, setMapPinned] = useState(false);
+  const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearHoverTimer = () => {
+    if (hoverTimer.current) clearTimeout(hoverTimer.current);
+    hoverTimer.current = null;
+  };
+  const hoverOpen = () => {
+    clearHoverTimer();
+    hoverTimer.current = setTimeout(() => setMapExpanded(true), 90);
+  };
+  const hoverClose = () => {
+    clearHoverTimer();
+    hoverTimer.current = setTimeout(() => setMapExpanded(false), 450);
+  };
+  useEffect(() => clearHoverTimer, []);
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<GameMode>("pin");
   const [options, setOptions] = useState<Country[]>([]);
@@ -106,6 +124,8 @@ function Game() {
     setGuess(null);
     setError(null);
     setMapExpanded(false);
+    setMapPinned(false);
+    clearHoverTimer();
     const drop = await (pendingRef.current ?? nextDrop(seenRef.current));
     pendingRef.current = null;
     if (!drop) {
@@ -314,8 +334,19 @@ function Game() {
 
       {phase === "playing" && mode === "pin" ? (
         <section
-          onPointerEnter={(e) => e.pointerType === "mouse" && setMapExpanded(true)}
-          onPointerLeave={(e) => e.pointerType === "mouse" && setMapExpanded(false)}
+          onPointerEnter={(e) => {
+            if (e.pointerType !== "mouse") return;
+            hoverOpen();
+          }}
+          onPointerLeave={(e) => {
+            if (e.pointerType !== "mouse" || mapPinned) return;
+            hoverClose();
+          }}
+          onPointerDown={() => {
+            clearHoverTimer();
+            setMapExpanded(true);
+            setMapPinned(true);
+          }}
           className={`absolute bottom-3 right-3 z-[500] flex flex-col overflow-hidden border border-hud-border bg-hud shadow-hud transition-[width,height,border-radius] duration-300 ease-out sm:bottom-5 sm:right-5 ${
             mapExpanded
               ? "h-[58dvh] w-[calc(100vw-1.5rem)] rounded-md sm:h-[62vh] sm:w-[min(38rem,80vw)]"
@@ -330,15 +361,23 @@ function Game() {
             </ClientOnly>
             {!mapExpanded ? (
               <button
-                onClick={() => setMapExpanded(true)}
+                onClick={() => {
+                  clearHoverTimer();
+                  setMapExpanded(true);
+                  setMapPinned(true);
+                }}
                 className="absolute inset-0 z-[1000] flex items-end justify-center pb-3 text-[9px] uppercase tracking-[0.18em] text-hud-foreground/90 [text-shadow:0_1px_2px_rgba(0,0,0,.6)]"
                 aria-label="Open map"
               >
-                Tap to open
+                Open map
               </button>
             ) : (
               <button
-                onClick={() => setMapExpanded(false)}
+                onClick={() => {
+                  clearHoverTimer();
+                  setMapPinned(false);
+                  setMapExpanded(false);
+                }}
                 className="absolute right-2 top-2 z-[1000] rounded-sm border border-hud-border bg-hud/85 p-2 text-muted-foreground shadow-hud backdrop-blur transition-colors hover:border-foreground/20 hover:text-hud-foreground"
                 aria-label="Shrink map"
               >

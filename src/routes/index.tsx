@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ClientOnly } from "@tanstack/react-router";
-import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { ArrowRight, Check, Flag, Globe2, MapPin, Minimize2, Trophy, X } from "lucide-react";
 import { LoadingSurface, MapLoadingSurface } from "@/components/Loader";
 import {
@@ -296,7 +296,7 @@ function Game() {
       className="fixed inset-0 overflow-hidden bg-surface-deep"
       style={
         mode === "country"
-          ? ({ "--pano-bottom-inset": "6.5rem" } as React.CSSProperties)
+          ? ({ "--pano-bottom-inset": "6.5rem" } as CSSProperties)
           : undefined
       }
     >

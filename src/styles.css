@@ -51,33 +51,35 @@
 }
 
 :root {
-  --radius: 0.75rem;
-  --background: oklch(0.19 0.032 260);
-  --foreground: oklch(0.96 0.008 250);
-  --card: oklch(0.24 0.033 259);
-  --card-foreground: oklch(0.96 0.008 250);
-  --popover: oklch(0.24 0.033 259);
-  --popover-foreground: oklch(0.96 0.008 250);
-  --primary: oklch(0.83 0.16 85);
-  --primary-foreground: oklch(0.21 0.04 262);
-  --secondary: oklch(0.3 0.035 258);
-  --secondary-foreground: oklch(0.95 0.01 250);
-  --muted: oklch(0.28 0.03 258);
-  --muted-foreground: oklch(0.72 0.024 254);
-  --accent: oklch(0.78 0.15 165);
-  --accent-foreground: oklch(0.2 0.04 262);
-  --destructive: oklch(0.63 0.21 25);
-  --destructive-foreground: oklch(0.97 0.01 250);
-  --border: oklch(0.34 0.03 258);
-  --input: oklch(0.34 0.03 258);
-  --ring: oklch(0.83 0.16 85);
-  --surface-deep: oklch(0.14 0.028 262);
-  --surface-raised: oklch(0.26 0.034 259);
-  --hud: oklch(0.17 0.03 262);
-  --hud-foreground: oklch(0.97 0.008 250);
-  --hud-border: oklch(1 0 0 / 9%);
-  --success: oklch(0.78 0.15 165);
-  --success-foreground: oklch(0.2 0.04 262);
+  --radius: 1.25rem;
+  /* Cozy storybook atlas: warm parchment paper, ink-brown text,
+     sunny amber, sage green and terracotta accents. */
+  --background: oklch(0.955 0.032 84);
+  --foreground: oklch(0.31 0.05 55);
+  --card: oklch(0.982 0.02 86);
+  --card-foreground: oklch(0.31 0.05 55);
+  --popover: oklch(0.982 0.02 86);
+  --popover-foreground: oklch(0.31 0.05 55);
+  --primary: oklch(0.72 0.16 55);
+  --primary-foreground: oklch(0.99 0.015 85);
+  --secondary: oklch(0.92 0.045 92);
+  --secondary-foreground: oklch(0.33 0.05 55);
+  --muted: oklch(0.93 0.032 88);
+  --muted-foreground: oklch(0.52 0.045 62);
+  --accent: oklch(0.66 0.1 152);
+  --accent-foreground: oklch(0.99 0.015 85);
+  --destructive: oklch(0.58 0.19 28);
+  --destructive-foreground: oklch(0.99 0.015 85);
+  --border: oklch(0.85 0.045 76);
+  --input: oklch(0.85 0.045 76);
+  --ring: oklch(0.72 0.16 55);
+  --surface-deep: oklch(0.9 0.045 82);
+  --surface-raised: oklch(0.975 0.025 86);
+  --hud: oklch(0.28 0.045 55);
+  --hud-foreground: oklch(0.98 0.015 85);
+  --hud-border: oklch(1 0 0 / 14%);
+  --success: oklch(0.62 0.11 152);
+  --success-foreground: oklch(0.99 0.015 85);
 }
 
 .dark {

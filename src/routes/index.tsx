@@ -3,13 +3,21 @@ import { ClientOnly } from "@tanstack/react-router";
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, Check, Flag, Globe2, MapPin, Minimize2, Trophy, X } from "lucide-react";
 import { LoadingSurface, MapLoadingSurface } from "@/components/Loader";
-import { formatDistance, haversineKm, scoreForDistance } from "@/lib/geo";
+import {
+  BAND_LABEL,
+  formatDistance,
+  scoreCountryPick,
+  scoreGuess,
+  type GuessScore,
+} from "@/lib/geo";
 import {
   buildCountryOptions,
-  countryFlagUrl,
-  pickRandomLocations,
-  type GameLocation,
-} from "@/lib/locations";
+  countrySeparationKm,
+  flagUrl,
+  nearestCountry,
+  type Country,
+} from "@/lib/countries";
+import { nextDrop } from "@/lib/drops";
 import type { PanoData, PanoLink } from "@/lib/streetview-types";
 
 const PanoViewer = lazy(() => import("@/components/PanoViewer"));
@@ -43,10 +51,12 @@ type RoundResult = {
   actual: { lat: number; lng: number };
   guess?: { lat: number; lng: number };
   distanceKm?: number;
-  pickedCountry?: string;
+  pickedCountry?: Country | null;
   correct?: boolean;
+  separationKm?: number;
   score: number;
-  country: string;
+  country: Country | null;
+  detail?: GuessScore;
 };
 type LatLng = { lat: number; lng: number };
 
@@ -59,6 +69,14 @@ async function fetchPano(params: string): Promise<PanoData | null> {
     return (await res.json()) as PanoData;
   });
   panoRequests.set(key, request);
+  // Never let a transient failure poison a panorama for the rest of the session.
+  void request.then((value) => {
+    if (!value) panoRequests.delete(key);
+  });
+  if (panoRequests.size > 300) {
+    const oldest = panoRequests.keys().next().value;
+    if (oldest !== undefined) panoRequests.delete(oldest);
+  }
   return request;
 }
 
@@ -69,39 +87,43 @@ function Game() {
   const [totalRounds, setTotalRounds] = useState(5);
   const [roundIndex, setRoundIndex] = useState(0);
   const [pano, setPano] = useState<PanoData | null>(null);
-  const [origin, setOrigin] = useState<GameLocation | null>(null);
+  const [origin, setOrigin] = useState<Country | null>(null);
   const [guess, setGuess] = useState<LatLng | null>(null);
   const [results, setResults] = useState<RoundResult[]>([]);
   const [mapExpanded, setMapExpanded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<GameMode>("pin");
-  const [options, setOptions] = useState<string[]>([]);
-  const queueRef = useRef<GameLocation[]>([]);
+  const [options, setOptions] = useState<Country[]>([]);
   const modeRef = useRef<GameMode>("pin");
   const navigationRequestRef = useRef(0);
+  const seenRef = useRef<Set<string>>(new Set());
+  // The next drop is sampled while the player is reading their result, so the
+  // hand-off between drops has no visible wait.
+  const pendingRef = useRef<ReturnType<typeof nextDrop> | null>(null);
 
   const loadNextRound = useCallback(async () => {
     setPhase("loading");
     setGuess(null);
     setError(null);
     setMapExpanded(false);
-    for (let attempt = 0; attempt < 8; attempt++) {
-      const loc = queueRef.current.shift();
-      if (!loc) break;
-      const data = await fetchPano(`lat=${loc.lat}&lng=${loc.lng}&radius=500`);
-      if (data) {
-        setOrigin(loc);
-        setPano(data);
-        if (modeRef.current === "country") {
-          setOptions(buildCountryOptions(loc.country, loc.continent));
-        }
-        setPhase("playing");
-        return;
-      }
+    const drop = await (pendingRef.current ?? nextDrop(seenRef.current));
+    pendingRef.current = null;
+    if (!drop) {
+      setError("Couldn't reach Street View just now. Try starting a new game.");
+      setPhase("home");
+      return;
     }
-    setError("Couldn't find a Street View location. Try starting a new game.");
-    setPhase("home");
+    setOrigin(drop.country);
+    setPano(drop.pano);
+    if (modeRef.current === "country" && drop.country) {
+      setOptions(buildCountryOptions(drop.country));
+    }
+    setPhase("playing");
   }, []);
+
+  const prefetchNext = () => {
+    if (!pendingRef.current) pendingRef.current = nextDrop(seenRef.current);
+  };
 
   const startGame = (rounds: number, nextMode: GameMode) => {
     setTotalRounds(rounds);
@@ -109,32 +131,42 @@ function Game() {
     modeRef.current = nextMode;
     setRoundIndex(0);
     setResults([]);
-    queueRef.current = pickRandomLocations(rounds + 10);
+    seenRef.current = new Set();
+    pendingRef.current = null;
     void loadNextRound();
   };
 
   const submitGuess = () => {
     if (!guess || !pano) return;
     const actual = { lat: pano.lat, lng: pano.lng };
-    const distanceKm = haversineKm(guess, actual);
+    const guessCountry = nearestCountry(guess);
+    const detail = scoreGuess({
+      guess,
+      actual,
+      guessCountry,
+      actualCountry: origin,
+    });
     setResults((r) => [
       ...r,
       {
         mode: "pin",
         actual,
         guess,
-        distanceKm,
-        score: scoreForDistance(distanceKm),
-        country: origin?.country ?? pano.country ?? "Unknown",
+        distanceKm: detail.distanceKm,
+        score: detail.score,
+        country: origin,
+        pickedCountry: guessCountry,
+        detail,
       },
     ]);
     setPhase("round-result");
+    prefetchNext();
   };
 
-  const submitCountry = (picked: string) => {
+  const submitCountry = (picked: Country) => {
     if (!pano) return;
-    const country = origin?.country ?? pano.country ?? "Unknown";
-    const correct = picked === country;
+    const correct = !!origin && picked.code === origin.code;
+    const separationKm = origin ? countrySeparationKm(picked, origin) : 0;
     setResults((r) => [
       ...r,
       {
@@ -142,11 +174,13 @@ function Game() {
         actual: { lat: pano.lat, lng: pano.lng },
         pickedCountry: picked,
         correct,
-        score: correct ? 5000 : 0,
-        country,
+        separationKm,
+        score: scoreCountryPick(separationKm, correct),
+        country: origin,
       },
     ]);
     setPhase("round-result");
+    prefetchNext();
   };
 
   const nextRound = () => {
@@ -254,22 +288,22 @@ function Game() {
           </div>
           <div className="grid grid-cols-2 gap-2 p-3 sm:grid-cols-4">
             {options.map((c) => {
-              const flag = countryFlagUrl(c);
+              const flag = flagUrl(c.code);
               return (
                 <button
-                  key={c}
+                  key={c.code}
                   onClick={() => submitCountry(c)}
                   className="group flex h-12 items-center gap-2.5 rounded-md border border-hud-border px-3 text-left text-sm font-medium text-hud-foreground/90 transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground"
                 >
                   {flag ? (
                     <img
                       src={flag}
-                      alt=""
+                      alt={c.name}
                       loading="lazy"
                       className="h-4 w-6 shrink-0 rounded-[2px] object-cover ring-1 ring-hud-border"
                     />
                   ) : null}
-                  <span className="min-w-0 truncate">{c}</span>
+                  <span className="min-w-0 truncate">{c.name}</span>
                 </button>
               );
             })}
@@ -584,14 +618,6 @@ function useCountUp(target: number, ms = 700) {
   return value;
 }
 
-function verdictFor(score: number) {
-  if (score >= 4750) return "Pinpoint";
-  if (score >= 4000) return "Very close";
-  if (score >= 2500) return "Close";
-  if (score >= 1000) return "Off track";
-  return "Way off";
-}
-
 function RoundResultOverlay({
   result,
   isLast,
@@ -603,8 +629,9 @@ function RoundResultOverlay({
 }) {
   const isCountry = result.mode === "country";
   const animatedScore = useCountUp(result.score);
-  const pickedFlag = countryFlagUrl(result.pickedCountry ?? "");
-  const actualFlag = countryFlagUrl(result.country);
+  const pickedFlag = flagUrl(result.pickedCountry?.code);
+  const actualFlag = flagUrl(result.country?.code);
+  const answerName = result.country?.name ?? "Unknown";
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -616,6 +643,23 @@ function RoundResultOverlay({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onNext]);
+
+  const detail = result.detail;
+  const explain = isCountry
+    ? result.correct
+      ? "Correct country"
+      : result.score > 0
+        ? `Near miss — ${formatDistance(result.separationKm ?? 0)} from the answer`
+        : "No credit — the pick was nowhere near"
+    : detail
+      ? detail.components.floor > detail.components.distance
+        ? detail.components.floorReason === "country"
+          ? `Distance earned ${detail.components.distance.toLocaleString()} — lifted to the right-country floor`
+          : `Distance earned ${detail.components.distance.toLocaleString()} — lifted to the right-continent floor`
+        : result.pickedCountry && result.country && result.pickedCountry.code === result.country.code
+          ? `Right country, ${formatDistance(result.distanceKm ?? 0)} off`
+          : `Distance only — you pinned ${result.pickedCountry?.name ?? "elsewhere"}`
+      : null;
 
   return (
     <div className="absolute inset-0 z-[900] flex items-center justify-center overflow-y-auto bg-surface-deep/85 p-3 backdrop-blur-md sm:p-4">
@@ -637,7 +681,9 @@ function RoundResultOverlay({
                 ? result.correct
                   ? "Correct"
                   : "Not quite"
-                : verdictFor(result.score)}
+                : detail
+                  ? BAND_LABEL[detail.band]
+                  : "Result"}
             </span>
           </span>
           <span className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
@@ -651,19 +697,14 @@ function RoundResultOverlay({
             <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
               <CountryCard
                 label="You picked"
-                name={result.pickedCountry ?? "—"}
+                name={result.pickedCountry?.name ?? "—"}
                 flag={pickedFlag}
                 tone={result.correct ? "good" : "bad"}
               />
               <span className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
                 vs
               </span>
-              <CountryCard
-                label="Answer"
-                name={result.country}
-                flag={actualFlag}
-                tone="neutral"
-              />
+              <CountryCard label="Answer" name={answerName} flag={actualFlag} tone="neutral" />
             </div>
             <div className="mt-6 h-40 overflow-hidden rounded-md border border-border sm:h-48">
               <ClientOnly fallback={<MapLoadingSurface />}>
@@ -686,14 +727,14 @@ function RoundResultOverlay({
                 {actualFlag ? (
                   <img
                     src={actualFlag}
-                    alt=""
+                    alt={answerName}
                     className="h-3.5 w-5 rounded-[2px] object-cover ring-1 ring-border"
                   />
                 ) : (
                   <MapPin className="h-3.5 w-3.5 text-accent" />
                 )}
                 <span className="text-[11px] uppercase tracking-[0.16em] text-foreground">
-                  {result.country}
+                  {answerName}
                 </span>
               </div>
             </div>
@@ -710,8 +751,8 @@ function RoundResultOverlay({
 
         {/* Score footer */}
         <div className="border-t border-border">
-          <div className="flex items-end justify-between px-5 pb-3 pt-4 sm:px-6">
-            <div>
+          <div className="flex items-end justify-between gap-4 px-5 pb-3 pt-4 sm:px-6">
+            <div className="min-w-0">
               <p className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
                 Score this drop
               </p>
@@ -719,10 +760,13 @@ function RoundResultOverlay({
                 {animatedScore.toLocaleString()}
                 <span className="ml-1.5 text-xs font-normal text-muted-foreground">/ 5,000</span>
               </p>
+              {explain ? (
+                <p className="mt-2 truncate text-[11px] text-muted-foreground">{explain}</p>
+              ) : null}
             </div>
             <button
               onClick={onNext}
-              className="group flex items-center gap-2 rounded-md bg-primary px-6 py-3 font-display text-sm font-semibold text-primary-foreground transition hover:brightness-105"
+              className="group flex shrink-0 items-center gap-2 rounded-md bg-primary px-6 py-3 font-display text-sm font-semibold text-primary-foreground transition hover:brightness-105"
             >
               {isLast ? "Final results" : "Next drop"}
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
@@ -814,13 +858,13 @@ function Summary({
                   <span className="tabular-nums text-foreground">
                     {String(i + 1).padStart(2, "0")}
                   </span>{" "}
-                  · {r.country}
+                  · {r.country?.name ?? "Unknown"}
                 </span>
                 <span className="tabular-nums text-muted-foreground">
                   {r.mode === "country"
                     ? r.correct
                       ? "Correct"
-                      : `Picked ${r.pickedCountry}`
+                      : `Picked ${r.pickedCountry?.name ?? "—"}`
                     : formatDistance(r.distanceKm ?? 0)}{" "}
                   · <span className="text-foreground">{r.score.toLocaleString()}</span>
                 </span>

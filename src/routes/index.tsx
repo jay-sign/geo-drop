@@ -213,17 +213,17 @@ function Game() {
       <div className="pointer-events-none absolute left-0 right-0 top-0 z-[600] flex items-start justify-between gap-2 p-3 sm:p-5">
         <button
           onClick={() => setPhase("home")}
-          className="group pointer-events-auto inline-flex h-11 items-center gap-2.5 rounded-md border border-hud-border bg-hud/75 pl-3 pr-4 text-[13px] font-medium tracking-[0.02em] text-hud-foreground/80 shadow-hud backdrop-blur-xl transition-colors hover:border-foreground/20 hover:bg-hud/90 hover:text-hud-foreground"
+          className="group pointer-events-auto inline-flex h-10 shrink-0 items-center gap-2 rounded-md border border-hud-border bg-hud/75 pl-2.5 pr-3.5 text-[13px] font-medium tracking-[0.02em] text-hud-foreground/80 shadow-hud backdrop-blur-xl transition-colors hover:border-foreground/20 hover:bg-hud/90 hover:text-hud-foreground sm:h-11 sm:pl-3 sm:pr-4"
           aria-label="Exit game"
         >
           <X className="h-4 w-4 text-muted-foreground transition-colors group-hover:text-hud-foreground" />
           Exit
         </button>
 
-        <div className="flex items-stretch gap-px overflow-hidden rounded-md border border-hud-border bg-hud/75 shadow-hud backdrop-blur-xl">
-          <div className="px-4 py-2">
-            <div className="text-[10px] uppercase tracking-[0.16em] text-muted-foreground">Drop</div>
-            <div className="mt-1.5 font-display text-lg font-medium tabular-nums leading-none text-hud-foreground">
+        <div className="flex shrink-0 items-stretch gap-px overflow-hidden rounded-md border border-hud-border bg-hud/75 shadow-hud backdrop-blur-xl">
+          <div className="px-3 py-1.5 sm:px-4 sm:py-2">
+            <div className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground sm:text-[10px]">Drop</div>
+            <div className="mt-1 font-display text-base font-medium tabular-nums leading-none text-hud-foreground sm:mt-1.5 sm:text-lg">
               {String(roundIndex + 1).padStart(2, "0")}
               <span className="text-sm text-muted-foreground">
                 /{String(totalRounds).padStart(2, "0")}
@@ -231,11 +231,11 @@ function Game() {
             </div>
           </div>
           <div className="w-px bg-hud-border" />
-          <div className="px-4 py-2 text-right">
-            <div className="text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+          <div className="px-3 py-1.5 text-right sm:px-4 sm:py-2">
+            <div className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground sm:text-[10px]">
               Score
             </div>
-            <div className="mt-1.5 font-display text-lg font-medium tabular-nums leading-none text-primary">
+            <div className="mt-1 font-display text-base font-medium tabular-nums leading-none text-primary sm:mt-1.5 sm:text-lg">
               {totalScore.toLocaleString()}
             </div>
           </div>

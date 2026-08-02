@@ -344,6 +344,7 @@ function Game() {
 
       {phase === "playing" && mode === "pin" ? (
         <section
+          ref={mapSectionRef}
           onPointerEnter={(e) => {
             if (e.pointerType !== "mouse") return;
             hoverOpen();
@@ -352,10 +353,12 @@ function Game() {
             if (e.pointerType !== "mouse" || mapPinned) return;
             hoverClose();
           }}
-          onPointerDown={() => {
+          onPointerDown={(e) => {
             clearHoverTimer();
             setMapExpanded(true);
-            setMapPinned(true);
+            // Only touch/pen pins the map open — a mouse still closes on leave,
+            // otherwise the map can sit expanded with the cursor nowhere near it.
+            if (e.pointerType !== "mouse") setMapPinned(true);
           }}
           className={`absolute bottom-3 right-3 z-[500] flex flex-col overflow-hidden border border-hud-border bg-hud shadow-hud transition-[width,height,border-radius] duration-300 ease-out sm:bottom-5 sm:right-5 ${
             mapExpanded
@@ -363,6 +366,7 @@ function Game() {
               : "h-28 w-28 rounded-full sm:h-32 sm:w-32"
           }`}
         >
+
           <div className="relative min-h-0 flex-1">
             <ClientOnly fallback={<MapLoadingSurface />}>
               <Suspense fallback={<MapLoadingSurface />}>

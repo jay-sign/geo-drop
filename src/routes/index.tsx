@@ -657,7 +657,7 @@ function Home({
                     onClick={() => setLevel(l.id)}
                     aria-pressed={on}
                     className={`flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors sm:gap-4 sm:px-4 sm:py-3.5 ${
-                      on ? "bg-primary/12" : "hover:bg-secondary/50"
+                      on ? "bg-primary/[0.12]" : "hover:bg-secondary/50"
                     }`}
                   >
                     <span

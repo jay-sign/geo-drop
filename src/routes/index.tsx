@@ -538,35 +538,57 @@ function Home({
 
   return (
     <main className="fixed inset-0 flex flex-col overflow-hidden px-4 py-4 sm:px-8 sm:py-6 lg:px-10 lg:py-8">
-      <div aria-hidden className="graticule pointer-events-none absolute inset-0 opacity-50" />
+      <img
+        src={homeBg}
+        alt=""
+        aria-hidden
+        width={1920}
+        height={1152}
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+      />
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            "radial-gradient(70rem 42rem at 12% -10%, var(--surface-raised), transparent 72%)",
-          opacity: 0.8,
+            "linear-gradient(180deg, color-mix(in oklab, var(--surface-deep) 72%, transparent) 0%, color-mix(in oklab, var(--surface-deep) 55%, transparent) 38%, color-mix(in oklab, var(--surface-deep) 88%, transparent) 100%)",
+        }}
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            "radial-gradient(58rem 38rem at 8% 8%, color-mix(in oklab, var(--surface-deep) 78%, transparent), transparent 70%)",
         }}
       />
 
-      <header className="relative flex shrink-0 items-center gap-2.5 text-muted-foreground">
-        <Globe2 className="h-3.5 w-3.5 text-primary" />
-        <span className="text-[10px] uppercase tracking-[0.32em] text-foreground">Geo Drop</span>
+      <header className="relative flex shrink-0 items-center gap-2.5">
+        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/90 shadow-soft">
+          <Globe2 className="h-4 w-4 text-primary-foreground" />
+        </span>
+        <span className="font-display text-sm font-semibold tracking-[0.01em] text-foreground">
+          Geo&nbsp;Drop
+        </span>
       </header>
 
-      <div className="relative mx-auto grid min-h-0 w-full max-w-6xl flex-1 content-center items-center gap-5 overflow-y-auto overscroll-contain py-4 lg:grid-cols-2 lg:gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20 lg:py-8">
+      <div className="relative mx-auto grid min-h-0 w-full max-w-6xl flex-1 content-center items-center gap-5 overflow-y-auto overscroll-contain py-4 lg:grid-cols-2 lg:gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16 lg:py-8">
         <div className="shrink-0">
-          <h1 className="text-balance-tight font-display text-[clamp(1.75rem,5.2vw,3.5rem)] font-semibold leading-[1.05]">
+          <span className="inline-flex items-center gap-2 rounded-full border border-hud-border bg-hud/60 px-3 py-1 text-[10px] uppercase tracking-[0.22em] text-foreground/80 backdrop-blur-md">
+            <span className="h-1.5 w-1.5 rounded-full bg-accent" />
+            Somewhere on Earth
+          </span>
+          <h1 className="mt-4 text-balance-tight font-display text-[clamp(1.9rem,5.4vw,3.6rem)] font-semibold leading-[1.03] drop-shadow-[0_2px_14px_rgba(0,0,0,0.45)]">
             Guess where
             <br className="hidden lg:block" /> in the world
-            <br className="hidden lg:block" /> you are.
+            <br className="hidden lg:block" />{" "}
+            <span className="text-primary">you are.</span>
           </h1>
-          <p className="mt-4 hidden max-w-sm text-balance-tight text-sm leading-relaxed text-muted-foreground lg:block">
-            You are dropped on a random street. Look around, walk the road, then make the call.
+          <p className="mt-4 hidden max-w-sm text-balance-tight text-sm leading-relaxed text-foreground/75 lg:block">
+            You are dropped on a random street. Look around, wander the road, then make the call.
           </p>
 
-
-          <div className="mt-8 hidden max-w-sm gap-6 border-t border-border pt-5 lg:flex">
+          <div className="mt-8 hidden max-w-sm gap-6 rounded-2xl border border-hud-border bg-hud/50 px-5 py-4 backdrop-blur-md lg:flex">
             {[
               { k: "Drops", v: String(drops) },
               { k: "Mode", v: activeMode.label },
@@ -586,6 +608,7 @@ function Home({
             ))}
           </div>
         </div>
+
 
         <div className="flex min-h-0 w-full flex-col">
           <StepLabel n="01" title="How you answer" value={activeMode.hint} />

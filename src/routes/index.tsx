@@ -610,7 +610,7 @@ function Home({
         </div>
 
 
-        <div className="flex min-h-0 w-full flex-col">
+        <div className="flex min-h-0 w-full flex-col rounded-[1.75rem] border border-hud-border bg-hud/65 p-4 shadow-hud backdrop-blur-xl sm:p-6">
           <StepLabel n="01" title="How you answer" value={activeMode.hint} />
           <div className="grid grid-cols-2 gap-2.5">
             {MODES.map((m) => {
@@ -621,10 +621,10 @@ function Home({
                   key={m.id}
                   onClick={() => setMode(m.id)}
                   aria-pressed={on}
-                  className={`flex h-full flex-col rounded-lg border px-3 py-3 text-left transition-colors sm:px-4 sm:py-4 ${
+                  className={`flex h-full flex-col rounded-2xl border px-3 py-3 text-left transition-all duration-200 sm:px-4 sm:py-4 ${
                     on
-                      ? "border-primary/60 bg-secondary"
-                      : "border-border bg-surface-raised/30 hover:border-foreground/25"
+                      ? "border-primary/70 bg-primary/15 shadow-soft"
+                      : "border-hud-border bg-surface-raised/40 hover:-translate-y-0.5 hover:border-foreground/25"
                   }`}
                 >
                   <span className="flex items-center gap-2.5">
@@ -646,9 +646,9 @@ function Home({
             })}
           </div>
 
-          <div className="mt-5 sm:mt-8">
+          <div className="mt-5 sm:mt-7">
             <StepLabel n="02" title="How long you play" value={`${drops} drops`} />
-            <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface-raised/30">
+            <div className="divide-y divide-border/60 overflow-hidden rounded-2xl border border-hud-border bg-surface-raised/40">
               {LEVELS.map((l) => {
                 const on = level === l.id;
                 return (
@@ -657,11 +657,11 @@ function Home({
                     onClick={() => setLevel(l.id)}
                     aria-pressed={on}
                     className={`flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors sm:gap-4 sm:px-4 sm:py-3.5 ${
-                      on ? "bg-secondary" : "hover:bg-secondary/50"
+                      on ? "bg-primary/12" : "hover:bg-secondary/50"
                     }`}
                   >
                     <span
-                      className={`flex h-8 w-10 shrink-0 items-center justify-center rounded-md border font-display text-sm font-semibold tabular-nums sm:h-9 sm:w-11 sm:text-base ${
+                      className={`flex h-8 w-10 shrink-0 items-center justify-center rounded-xl border font-display text-sm font-semibold tabular-nums sm:h-9 sm:w-11 sm:text-base ${
                         on
                           ? "border-primary/60 bg-primary text-primary-foreground"
                           : "border-border text-muted-foreground"
@@ -695,7 +695,7 @@ function Home({
 
           <button
             onClick={() => onStart(drops, mode)}
-            className="mt-5 flex h-14 w-full shrink-0 items-center justify-between rounded-lg bg-primary px-5 font-display text-lg font-semibold tracking-[0.02em] text-primary-foreground shadow-hud transition hover:brightness-105 active:scale-[0.995] sm:mt-6 sm:h-16 sm:px-6 sm:text-xl"
+            className="mt-5 flex h-14 w-full shrink-0 items-center justify-between rounded-2xl bg-primary px-5 font-display text-lg font-semibold tracking-[0.02em] text-primary-foreground shadow-hud transition hover:-translate-y-0.5 hover:brightness-105 active:translate-y-0 active:scale-[0.995] sm:mt-6 sm:h-16 sm:px-6 sm:text-xl"
           >
             <span>Play</span>
             <span className="flex items-center gap-3 text-[10px] font-medium uppercase tracking-[0.2em] opacity-80 sm:text-[11px]">
@@ -708,6 +708,7 @@ function Home({
 
           {error ? <p className="mt-3 text-xs text-destructive">{error}</p> : null}
         </div>
+
       </div>
     </main>
   );

@@ -95,7 +95,24 @@
   .hairline-top {
     border-top: 1px solid color-mix(in oklab, var(--foreground) 12%, transparent);
   }
+
+  /* Cozy home-screen surfaces: warm, soft, slightly translucent. */
+  .cozy-panel {
+    background: color-mix(in oklab, var(--cozy-surface) 78%, transparent);
+    backdrop-filter: blur(16px) saturate(1.1);
+    border: 1px solid color-mix(in oklab, var(--cozy-line) 70%, transparent);
+    box-shadow:
+      0 1px 0 0 oklch(1 0 0 / 0.06) inset,
+      0 24px 60px -32px oklch(0 0 0 / 0.75);
+  }
+
+  .cozy-scrim {
+    background:
+      radial-gradient(60rem 40rem at 78% 18%, transparent, color-mix(in oklab, var(--surface-deep) 82%, transparent) 78%),
+      linear-gradient(100deg, color-mix(in oklab, var(--surface-deep) 92%, transparent) 8%, color-mix(in oklab, var(--surface-deep) 55%, transparent) 52%, color-mix(in oklab, var(--surface-deep) 78%, transparent) 100%);
+  }
 }
+
 
 /* Leaflet surfaces themed to the design system */
 .leaflet-container {

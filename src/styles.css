@@ -31,9 +31,12 @@
   --ring: oklch(0.83 0.16 85);
   --surface-deep: oklch(0.14 0.028 262);
   --surface-raised: oklch(0.26 0.034 259);
+  --cozy-surface: oklch(0.24 0.036 60);
+  --cozy-line: oklch(0.52 0.05 70);
   --hud: oklch(0.17 0.03 262);
   --hud-foreground: oklch(0.97 0.008 250);
   --hud-border: oklch(1 0 0 / 9%);
+
   --success: oklch(0.78 0.15 165);
   --success-foreground: oklch(0.2 0.04 262);
   --sidebar-background: oklch(0.24 0.033 259);

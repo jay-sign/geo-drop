@@ -544,7 +544,7 @@ function Home({
         aria-hidden
         width={1920}
         height={1152}
-        className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[50%_78%] scale-105"
       />
       <div
         aria-hidden

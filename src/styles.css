@@ -111,8 +111,9 @@
 
   .cozy-scrim {
     background:
-      radial-gradient(60rem 40rem at 78% 18%, transparent, color-mix(in oklab, var(--surface-deep) 82%, transparent) 78%),
-      linear-gradient(100deg, color-mix(in oklab, var(--surface-deep) 92%, transparent) 8%, color-mix(in oklab, var(--surface-deep) 55%, transparent) 52%, color-mix(in oklab, var(--surface-deep) 78%, transparent) 100%);
+      radial-gradient(55rem 40rem at 20% 45%, color-mix(in oklab, var(--surface-deep) 74%, transparent), transparent 70%),
+      linear-gradient(to top, color-mix(in oklab, var(--surface-deep) 62%, transparent), transparent 55%),
+      color-mix(in oklab, var(--surface-deep) 18%, transparent);
   }
 }
 

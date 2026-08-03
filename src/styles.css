@@ -31,9 +31,12 @@
   --ring: oklch(0.83 0.16 85);
   --surface-deep: oklch(0.14 0.028 262);
   --surface-raised: oklch(0.26 0.034 259);
+  --cozy-surface: oklch(0.24 0.036 60);
+  --cozy-line: oklch(0.52 0.05 70);
   --hud: oklch(0.17 0.03 262);
   --hud-foreground: oklch(0.97 0.008 250);
   --hud-border: oklch(1 0 0 / 9%);
+
   --success: oklch(0.78 0.15 165);
   --success-foreground: oklch(0.2 0.04 262);
   --sidebar-background: oklch(0.24 0.033 259);
@@ -95,7 +98,25 @@
   .hairline-top {
     border-top: 1px solid color-mix(in oklab, var(--foreground) 12%, transparent);
   }
+
+  /* Cozy home-screen surfaces: warm, soft, slightly translucent. */
+  .cozy-panel {
+    background: color-mix(in oklab, var(--cozy-surface) 78%, transparent);
+    backdrop-filter: blur(16px) saturate(1.1);
+    border: 1px solid color-mix(in oklab, var(--cozy-line) 70%, transparent);
+    box-shadow:
+      0 1px 0 0 oklch(1 0 0 / 0.06) inset,
+      0 24px 60px -32px oklch(0 0 0 / 0.75);
+  }
+
+  .cozy-scrim {
+    background:
+      radial-gradient(55rem 40rem at 20% 45%, color-mix(in oklab, var(--surface-deep) 74%, transparent), transparent 70%),
+      linear-gradient(to top, color-mix(in oklab, var(--surface-deep) 62%, transparent), transparent 55%),
+      color-mix(in oklab, var(--surface-deep) 18%, transparent);
+  }
 }
+
 
 /* Leaflet surfaces themed to the design system */
 .leaflet-container {

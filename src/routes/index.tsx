@@ -18,6 +18,8 @@ import {
 } from "@/lib/countries";
 import { nextDrop } from "@/lib/drops";
 import type { PanoData, PanoLink } from "@/lib/streetview-types";
+import homeCozy from "@/assets/home-cozy.jpg";
+
 
 const PanoViewer = lazy(() => import("@/components/PanoViewer"));
 const WorldMap = lazy(() => import("@/components/WorldMap"));

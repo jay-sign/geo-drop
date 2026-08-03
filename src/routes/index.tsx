@@ -551,7 +551,7 @@ function Home({
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            "linear-gradient(180deg, color-mix(in oklab, var(--surface-deep) 72%, transparent) 0%, color-mix(in oklab, var(--surface-deep) 55%, transparent) 38%, color-mix(in oklab, var(--surface-deep) 88%, transparent) 100%)",
+            "linear-gradient(180deg, color-mix(in oklab, var(--surface-deep) 55%, transparent) 0%, color-mix(in oklab, var(--surface-deep) 18%, transparent) 45%, color-mix(in oklab, var(--surface-deep) 70%, transparent) 100%)",
         }}
       />
       <div
@@ -559,7 +559,7 @@ function Home({
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            "radial-gradient(58rem 38rem at 8% 8%, color-mix(in oklab, var(--surface-deep) 78%, transparent), transparent 70%)",
+            "radial-gradient(52rem 40rem at 2% 30%, color-mix(in oklab, var(--surface-deep) 82%, transparent), transparent 72%)",
         }}
       />
 

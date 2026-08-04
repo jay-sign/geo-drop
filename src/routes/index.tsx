@@ -739,8 +739,23 @@ function RoundResultOverlay({
   const isCountry = result.mode === "country";
   const animatedScore = useCountUp(result.score);
   const pickedFlag = flagUrl(result.pickedCountry?.code);
-  const actualFlag = flagUrl(result.country?.code);
   const answerName = result.country?.name ?? "Unknown";
+  const place = usePlaceName(result.actual);
+  const actualFlag = flagUrl(result.country?.code) ?? (place?.code ? flagUrl(place.code) : undefined);
+  const countryName = result.country?.name ?? place?.country ?? "Unknown";
+  const localName = place?.place ?? null;
+  const regionName = place?.region ?? null;
+  // Headline: the most specific place we know; the country always rides along
+  // underneath so the answer never reads as a bare, contextless town name.
+  const headline = localName ?? countryName;
+  const subline = localName
+    ? [regionName, countryName].filter(Boolean).join(", ")
+    : (regionName ?? null);
+  const mapLabel = localName ? `${localName}, ${countryName}` : countryName;
+  const guessMapLabel = result.pickedCountry
+    ? `Your guess · ${result.pickedCountry.name}`
+    : "Your guess";
+
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

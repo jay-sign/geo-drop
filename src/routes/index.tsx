@@ -817,7 +817,14 @@ function RoundResultOverlay({
           <div className="mx-4 h-36 overflow-hidden rounded-lg border border-border sm:h-40">
             <ClientOnly fallback={<MapLoadingSurface />}>
               <Suspense fallback={<MapLoadingSurface />}>
-                <WorldMap mode="result" guess={null} actual={result.actual} actualLabel={answerName} />
+                <WorldMap
+                  mode="result"
+                  guess={null}
+                  actual={result.actual}
+                  actualLabel={answerName}
+                  actualFlag={actualFlag}
+                />
+
               </Suspense>
             </ClientOnly>
           </div>
@@ -903,17 +910,22 @@ function RoundResultOverlay({
                 guess={result.guess ?? null}
                 actual={result.actual}
                 actualLabel={answerName}
+                actualFlag={actualFlag}
+                guessLabel={result.pickedCountry?.name ?? "Your guess"}
+                guessFlag={pickedFlag}
+                distanceLabel={formatDistance(result.distanceKm ?? 0)}
               />
             </Suspense>
           </ClientOnly>
           <div className="pointer-events-none absolute bottom-3 left-3 flex items-center gap-3 rounded-md border border-border bg-card/90 px-3 py-2 backdrop-blur-sm">
-            <span className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-              <span className="h-2 w-2 rounded-full bg-[#e8b23a]" /> Your pin
+            <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+              <span className="h-2.5 w-1.5 rounded-[2px] bg-[#e8b23a]" /> Your guess
             </span>
-            <span className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-              <span className="h-2 w-2 rounded-full bg-[#2fbf71]" /> Actual
+            <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+              <span className="h-2.5 w-1.5 rounded-[2px] bg-[#2fbf71]" /> You were here
             </span>
           </div>
+
         </div>
 
         {/* Readouts */}

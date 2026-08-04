@@ -115,11 +115,32 @@ export default function WorldMap({ mode, guess, actual, actualLabel, onPick }: P
       },
     ).addTo(map);
 
+    // NatGeo drops political boundaries at world zoom, which is exactly where a
+    // guesser needs them. Overlay our own ink hairlines below z5 and fade them
+    // out once the raster's own borders take over.
+    let borders: L.GeoJSON | null = null;
+    const syncBorders = () => {
+      if (!borders) return;
+      const show = map.getZoom() < 5;
+      borders.setStyle({ opacity: show ? 0.5 : 0 });
+    };
+    loadBorders().then((geo) => {
+      if (!mapRef.current || !geo) return;
+      borders = L.geoJSON(geo, {
+        interactive: false,
+        pane: "overlayPane",
+        style: { color: "#2b3a45", weight: 0.7, opacity: 0.5, fill: false },
+      }).addTo(map);
+      syncBorders();
+    });
+    map.on("zoomend", syncBorders);
+
     map.on("click", (e: L.LeafletMouseEvent) => {
       pickRef.current?.({ lat: e.latlng.lat, lng: ((e.latlng.lng + 540) % 360) - 180 });
     });
     layerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
+
 
     // The container animates (minimap ⇄ expanded). Leaflet only paints tiles for
     // the size it knows about, so keep it in sync or you get half-loaded maps.

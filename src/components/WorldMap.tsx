@@ -153,14 +153,15 @@ export default function WorldMap({ mode, guess, actual, actualLabel, onPick }: P
     layer.clearLayers();
     if (guess)
       L.marker([guess.lat, guess.lng], {
-        icon: pin({ color: "#e8b23a", label: mode === "result" ? "Your pin" : undefined }),
+        icon: guessPin(mode === "result" ? "Your guess" : undefined),
         zIndexOffset: 100,
       }).addTo(layer);
     if (actual)
       L.marker([actual.lat, actual.lng], {
-        icon: pin({ color: "#2fbf71", label: actualLabel, halo: true }),
+        icon: actualPin(actualLabel),
         zIndexOffset: 200,
       }).addTo(layer);
+
     if (mode === "result" && guess && actual) {
       L.polyline(
         [

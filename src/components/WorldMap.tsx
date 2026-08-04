@@ -28,15 +28,18 @@ function loadBorders(): Promise<GeoJSON.GeoJsonObject | null> {
 
 
 
+const esc = (s: string) =>
+  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
 /**
- * Guess marker: a classic cartographer's teardrop, tip anchored on the point.
- * Amber shell, ink outline, soft cast shadow so it reads on any terrain.
+ * Guess marker: a cartographer's teardrop with a crosshair face, tip anchored
+ * on the point. Amber shell, ink outline, soft cast shadow.
  */
-function guessPin(label?: string | undefined) {
+function guessPin(label?: string | undefined, flag?: string | undefined) {
   return L.divIcon({
     className: "",
-    html: `<div class="gd-marker" style="transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;gap:4px">
-      ${label ? chip(label, "rgba(232,178,58,.9)") : ""}
+    html: `<div class="gd-marker" style="transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;gap:5px">
+      ${label ? chip(label, "#f0c05a", flag) : ""}
       <div class="gd-pin" style="position:relative;width:30px;height:38px;filter:drop-shadow(0 6px 8px rgba(8,12,18,.42))">
         <svg width="30" height="38" viewBox="0 0 30 38" fill="none" xmlns="http://www.w3.org/2000/svg">
           <defs>
@@ -46,7 +49,9 @@ function guessPin(label?: string | undefined) {
           </defs>
           <path d="M15 37C15 37 27 22.2 27 14.2A12 12 0 1 0 3 14.2C3 22.2 15 37 15 37Z"
             fill="url(#gdG)" stroke="rgba(14,18,24,.78)" stroke-width="1.6" stroke-linejoin="round"/>
-          <circle cx="15" cy="14" r="4.6" fill="rgba(14,18,24,.82)"/>
+          <g stroke="rgba(14,18,24,.85)" stroke-width="1.7" stroke-linecap="round">
+            <path d="M15 9.4v9.2M10.4 14h9.2"/>
+          </g>
           <path d="M8.4 8.4a9 9 0 0 1 5.2-3.2" stroke="rgba(255,255,255,.55)" stroke-width="1.6" stroke-linecap="round"/>
         </svg>
       </div>
@@ -56,31 +61,49 @@ function guessPin(label?: string | undefined) {
   });
 }
 
-/** Actual location: a surveyor's reticle with slow sonar rings. */
-function actualPin(label?: string | undefined) {
+/**
+ * Answer marker: "you stood here" — an explorer glyph inside a mint teardrop,
+ * with a slow sonar pulse radiating from the anchor point.
+ */
+function actualPin(label?: string | undefined, flag?: string | undefined) {
   return L.divIcon({
     className: "",
-    html: `<div class="gd-marker" style="transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:7px">
-      ${label ? chip(label, "rgba(47,191,113,.95)") : ""}
-      <div style="position:relative;display:grid;place-items:center;width:46px;height:46px;color:#2fbf71">
-        <span class="gd-ring"></span>
-        <span class="gd-ring"></span>
-        <span style="position:absolute;width:22px;height:22px;border-radius:999px;background:rgba(47,191,113,.18);border:1px solid rgba(47,191,113,.5)"></span>
-        <svg width="46" height="46" viewBox="0 0 46 46" style="position:absolute" fill="none">
-          <path d="M23 3v6M23 37v6M3 23h6M37 23h6" stroke="rgba(10,26,18,.55)" stroke-width="1.6" stroke-linecap="round"/>
+    html: `<div class="gd-marker" style="transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;gap:5px">
+      ${label ? chip(label, "#3fd08a", flag) : ""}
+      <div class="gd-pin" style="position:relative;width:36px;height:46px;filter:drop-shadow(0 7px 10px rgba(8,12,18,.45))">
+        <svg width="36" height="46" viewBox="0 0 36 46" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="gdA" x1="7" y1="2" x2="29" y2="40" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#6EE7A8"/><stop offset="1" stop-color="#189E63"/>
+            </linearGradient>
+          </defs>
+          <path d="M18 44.5C18 44.5 32 26.8 32 17A14 14 0 1 0 4 17C4 26.8 18 44.5 18 44.5Z"
+            fill="url(#gdA)" stroke="rgba(10,22,16,.8)" stroke-width="1.8" stroke-linejoin="round"/>
+          <g fill="rgba(9,20,14,.88)">
+            <circle cx="18" cy="12.6" r="3.5"/>
+            <path d="M11.4 23.6c0-3.6 2.9-6 6.6-6s6.6 2.4 6.6 6c0 .6-.5 1-1.1 1H12.5c-.6 0-1.1-.4-1.1-1Z"/>
+          </g>
+          <path d="M9.4 10.4a10.6 10.6 0 0 1 6.2-3.8" stroke="rgba(255,255,255,.5)" stroke-width="1.8" stroke-linecap="round"/>
         </svg>
-        <span style="position:relative;width:11px;height:11px;border-radius:999px;background:#2fbf71;box-shadow:0 0 0 2.5px #fff,0 1px 5px rgba(0,0,0,.5)"></span>
       </div>
+      <span style="position:relative;display:grid;place-items:center;width:38px;height:38px;margin-top:-21px;color:#3fd08a;pointer-events:none">
+        <span class="gd-ring"></span>
+        <span class="gd-ring"></span>
+      </span>
     </div>`,
     iconSize: [0, 0],
   });
 }
 
-function chip(label: string, accent: string) {
-  return `<div class="gd-chip" style="display:flex;align-items:center;gap:6px;background:rgba(12,16,22,.88);color:#fff;font:600 9.5px/1.4 ui-sans-serif,system-ui;letter-spacing:.11em;text-transform:uppercase;padding:4px 8px;border-radius:999px;white-space:nowrap;border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(6px);box-shadow:0 4px 12px rgba(0,0,0,.3)">
-    <span style="width:5px;height:5px;border-radius:999px;background:${accent}"></span>${label}
+function chip(label: string, accent: string, flag?: string | undefined) {
+  const img = flag
+    ? `<img src="${esc(flag)}" alt="" style="width:17px;height:12px;border-radius:2px;object-fit:cover;box-shadow:0 0 0 1px rgba(255,255,255,.22)"/>`
+    : "";
+  return `<div class="gd-chip" style="display:flex;align-items:center;gap:7px;max-width:214px;background:rgba(12,16,22,.9);color:${accent};font:500 11.5px/1.35 ui-sans-serif,system-ui;letter-spacing:.005em;padding:5px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(6px);box-shadow:0 4px 12px rgba(0,0,0,.32)">
+    ${img}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(label)}</span>
   </div>`;
 }
+
 
 
 

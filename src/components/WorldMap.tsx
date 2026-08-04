@@ -245,47 +245,70 @@ export default function WorldMap({
     const layer = layerRef.current;
     if (!map || !layer) return;
     layer.clearLayers();
-    if (guess)
-      L.marker([guess.lat, guess.lng], {
-        icon: guessPin(mode === "result" ? "Your guess" : undefined),
+
+    // Keep both points on the same world copy, otherwise the trail is drawn to a
+    // wrapped longitude while the markers sit on the visible copy (or vice versa).
+    const gp = guess ? L.latLng(guess.lat, guess.lng) : null;
+    const ap = actual
+      ? L.latLng(
+          actual.lat,
+          gp ? actual.lng + Math.round((gp.lng - actual.lng) / 360) * 360 : actual.lng,
+        )
+      : null;
+
+    if (gp)
+      L.marker(gp, {
+        icon: guessPin(
+          mode === "result" ? (guessLabel ?? "Your guess") : undefined,
+          mode === "result" ? guessFlag : null,
+        ),
         zIndexOffset: 100,
       }).addTo(layer);
-    if (actual)
-      L.marker([actual.lat, actual.lng], {
-        icon: actualPin(actualLabel),
+    if (ap)
+      L.marker(ap, {
+        icon: actualPin(actualLabel, actualFlag),
         zIndexOffset: 200,
       }).addTo(layer);
 
-    if (mode === "result" && guess && actual) {
-      L.polyline(
-        [
-          [guess.lat, guess.lng],
-          [actual.lat, actual.lng],
-        ],
-        { color: "#0b1219", weight: 4.5, opacity: 0.32, lineCap: "round" },
-      ).addTo(layer);
-      L.polyline(
-        [
-          [guess.lat, guess.lng],
-          [actual.lat, actual.lng],
-        ],
-        { color: "#f2c14e", weight: 2, opacity: 0.95, dashArray: "6 8", lineCap: "round" },
-      ).addTo(layer);
+    if (mode === "result" && gp && ap) {
+      const path: L.LatLngExpression[] = [gp, ap];
+      L.polyline(path, {
+        color: "#0b1219",
+        weight: 4.5,
+        opacity: 0.32,
+        lineCap: "round",
+      }).addTo(layer);
+      L.polyline(path, {
+        color: "#f2c14e",
+        weight: 2,
+        opacity: 0.95,
+        dashArray: "6 8",
+        lineCap: "round",
+      }).addTo(layer);
+
+      const km = distanceKm ?? gp.distanceTo(ap) / 1000;
+      L.marker(L.latLng((gp.lat + ap.lat) / 2, (gp.lng + ap.lng) / 2), {
+        icon: distanceBadge(formatKm(km)),
+        interactive: false,
+        zIndexOffset: 300,
+      }).addTo(layer);
 
       map.whenReady(() => {
         map.invalidateSize({ animate: false });
-        map.fitBounds(
-          L.latLngBounds([guess.lat, guess.lng], [actual.lat, actual.lng]).pad(0.42),
-          { animate: false },
-        );
+        map.fitBounds(L.latLngBounds(gp, ap).pad(0.5), {
+          animate: false,
+          paddingTopLeft: [20, 60],
+          paddingBottomRight: [20, 20],
+        });
       });
-    } else if (mode === "result" && actual) {
+    } else if (mode === "result" && ap) {
       map.whenReady(() => {
         map.invalidateSize({ animate: false });
-        map.setView([actual.lat, actual.lng], 4, { animate: false });
+        map.setView(ap, 4, { animate: false });
       });
     }
-  }, [guess, actual, mode, actualLabel]);
+  }, [guess, actual, mode, actualLabel, actualFlag, guessLabel, guessFlag, distanceKm]);
+
 
 
   return (

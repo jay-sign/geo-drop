@@ -107,7 +107,16 @@ function chip(label: string, accent: string, flag?: string | undefined) {
 
 
 
-export default function WorldMap({ mode, guess, actual, actualLabel, onPick }: Props) {
+export default function WorldMap({
+  mode,
+  guess,
+  actual,
+  actualLabel,
+  actualFlag,
+  guessLabel,
+  guessFlag,
+  onPick,
+}: Props) {
   const el = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layerRef = useRef<L.LayerGroup | null>(null);

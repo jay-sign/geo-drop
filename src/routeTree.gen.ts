@@ -10,18 +10,12 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as ApiPublicGeoPlaceRouteImport } from './routes/api/public/geo/place'
 import { Route as ApiPublicSvPanoRouteImport } from './routes/api/public/sv/pano'
 import { Route as ApiPublicSvTileRouteImport } from './routes/api/public/sv/tile'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiPublicGeoPlaceRoute = ApiPublicGeoPlaceRouteImport.update({
-  id: '/api/public/geo/place',
-  path: '/api/public/geo/place',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicSvPanoRoute = ApiPublicSvPanoRouteImport.update({
@@ -37,47 +31,30 @@ const ApiPublicSvTileRoute = ApiPublicSvTileRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/api/public/geo/place': typeof ApiPublicGeoPlaceRoute
   '/api/public/sv/pano': typeof ApiPublicSvPanoRoute
   '/api/public/sv/tile': typeof ApiPublicSvTileRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/api/public/geo/place': typeof ApiPublicGeoPlaceRoute
   '/api/public/sv/pano': typeof ApiPublicSvPanoRoute
   '/api/public/sv/tile': typeof ApiPublicSvTileRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/api/public/geo/place': typeof ApiPublicGeoPlaceRoute
   '/api/public/sv/pano': typeof ApiPublicSvPanoRoute
   '/api/public/sv/tile': typeof ApiPublicSvTileRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths:
-    | '/'
-    | '/api/public/geo/place'
-    | '/api/public/sv/pano'
-    | '/api/public/sv/tile'
+  fullPaths: '/' | '/api/public/sv/pano' | '/api/public/sv/tile'
   fileRoutesByTo: FileRoutesByTo
-  to:
-    | '/'
-    | '/api/public/geo/place'
-    | '/api/public/sv/pano'
-    | '/api/public/sv/tile'
-  id:
-    | '__root__'
-    | '/'
-    | '/api/public/geo/place'
-    | '/api/public/sv/pano'
-    | '/api/public/sv/tile'
+  to: '/' | '/api/public/sv/pano' | '/api/public/sv/tile'
+  id: '__root__' | '/' | '/api/public/sv/pano' | '/api/public/sv/tile'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  ApiPublicGeoPlaceRoute: typeof ApiPublicGeoPlaceRoute
   ApiPublicSvPanoRoute: typeof ApiPublicSvPanoRoute
   ApiPublicSvTileRoute: typeof ApiPublicSvTileRoute
 }
@@ -89,13 +66,6 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/geo/place': {
-      id: '/api/public/geo/place'
-      path: '/api/public/geo/place'
-      fullPath: '/api/public/geo/place'
-      preLoaderRoute: typeof ApiPublicGeoPlaceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/sv/pano': {
@@ -117,7 +87,6 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  ApiPublicGeoPlaceRoute: ApiPublicGeoPlaceRoute,
   ApiPublicSvPanoRoute: ApiPublicSvPanoRoute,
   ApiPublicSvTileRoute: ApiPublicSvTileRoute,
 }

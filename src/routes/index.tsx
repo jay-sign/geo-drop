@@ -776,10 +776,11 @@ function RoundResultOverlay({
 }) {
   const isCountry = result.mode === "country";
   const animatedScore = useCountUp(result.score);
-  const pickedFlag = flagUrl(result.pickedCountry?.code);
+  const pickedFlag = flagUrl(result.pickedCountry?.code) ?? undefined;
   const answerName = result.country?.name ?? "Unknown";
   const place = usePlaceName(result.actual);
-  const actualFlag = flagUrl(result.country?.code) ?? (place?.code ? flagUrl(place.code) : undefined);
+  const actualFlag =
+    flagUrl(result.country?.code) ?? flagUrl(place?.code) ?? undefined;
   const countryName = result.country?.name ?? place?.country ?? "Unknown";
   const localName = place?.place ?? null;
   const regionName = place?.region ?? null;

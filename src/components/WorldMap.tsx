@@ -226,39 +226,58 @@ export default function WorldMap({
     const layer = layerRef.current;
     if (!map || !layer) return;
     layer.clearLayers();
+
+    // Draw the guess on the world copy nearest the answer so the pins and the
+    // trail between them always agree with each other.
+    let guessLng = guess?.lng ?? 0;
+    if (guess && actual) {
+      while (guessLng - actual.lng > 180) guessLng -= 360;
+      while (actual.lng - guessLng > 180) guessLng += 360;
+    }
+
+    if (mode === "result" && guess && actual) {
+      const path: [number, number][] = [
+        [guess.lat, guessLng],
+        [actual.lat, actual.lng],
+      ];
+      L.polyline(path, { color: "#0b1219", weight: 5, opacity: 0.3, lineCap: "round" }).addTo(
+        layer,
+      );
+      L.polyline(path, {
+        color: "#f2c14e",
+        weight: 2,
+        opacity: 0.95,
+        dashArray: "6 8",
+        lineCap: "round",
+      }).addTo(layer);
+
+      if (distanceLabel) {
+        L.marker([(guess.lat + actual.lat) / 2, (guessLng + actual.lng) / 2], {
+          icon: distancePin(distanceLabel),
+          interactive: false,
+          zIndexOffset: 150,
+        }).addTo(layer);
+      }
+    }
+
     if (guess)
-      L.marker([guess.lat, guess.lng], {
-        icon: guessPin(mode === "result" ? "Your guess" : undefined),
+      L.marker([guess.lat, guessLng], {
+        icon: guessPin(mode === "result" ? (guessLabel ?? "Your guess") : undefined, guessFlag),
         zIndexOffset: 100,
       }).addTo(layer);
     if (actual)
       L.marker([actual.lat, actual.lng], {
-        icon: actualPin(actualLabel),
+        icon: actualPin(actualLabel, actualFlag),
         zIndexOffset: 200,
       }).addTo(layer);
 
     if (mode === "result" && guess && actual) {
-      L.polyline(
-        [
-          [guess.lat, guess.lng],
-          [actual.lat, actual.lng],
-        ],
-        { color: "#0b1219", weight: 4.5, opacity: 0.32, lineCap: "round" },
-      ).addTo(layer);
-      L.polyline(
-        [
-          [guess.lat, guess.lng],
-          [actual.lat, actual.lng],
-        ],
-        { color: "#f2c14e", weight: 2, opacity: 0.95, dashArray: "6 8", lineCap: "round" },
-      ).addTo(layer);
-
       map.whenReady(() => {
         map.invalidateSize({ animate: false });
-        map.fitBounds(
-          L.latLngBounds([guess.lat, guess.lng], [actual.lat, actual.lng]).pad(0.42),
-          { animate: false },
-        );
+        map.fitBounds(L.latLngBounds([guess.lat, guessLng], [actual.lat, actual.lng]).pad(0.42), {
+          animate: false,
+          maxZoom: 12,
+        });
       });
     } else if (mode === "result" && actual) {
       map.whenReady(() => {
@@ -266,7 +285,8 @@ export default function WorldMap({
         map.setView([actual.lat, actual.lng], 4, { animate: false });
       });
     }
-  }, [guess, actual, mode, actualLabel]);
+  }, [guess, actual, mode, actualLabel, actualFlag, guessLabel, guessFlag, distanceLabel]);
+
 
 
   return (

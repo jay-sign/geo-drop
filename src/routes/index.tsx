@@ -930,24 +930,26 @@ function RoundResultOverlay({
           {actualFlag ? (
             <img
               src={actualFlag}
-              alt={answerName}
+              alt={countryName}
               className="h-8 w-12 shrink-0 rounded-[3px] object-cover ring-1 ring-border"
             />
           ) : (
             <Globe2 className="h-7 w-7 shrink-0 text-muted-foreground" />
           )}
           <div className="min-w-0">
-            <p className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
-              You were in
-            </p>
+            <p className="text-[11px] text-muted-foreground">You were here</p>
             <p className="truncate font-display text-xl font-medium leading-tight sm:text-2xl">
-              {answerName}
+              {headline}
             </p>
+            {subline ? (
+              <p className="truncate text-[12px] text-muted-foreground">{subline}</p>
+            ) : null}
           </div>
           <span className="ml-auto hidden shrink-0 text-[11px] tabular-nums text-muted-foreground sm:block">
             {coords}
           </span>
         </div>
+
 
         <div className="relative h-56 w-full border-y border-border sm:h-80">
           <ClientOnly fallback={<MapLoadingSurface />}>

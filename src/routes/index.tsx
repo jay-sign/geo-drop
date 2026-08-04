@@ -766,6 +766,10 @@ function RoundResultOverlay({
   const pickedFlag = flagUrl(result.pickedCountry?.code);
   const actualFlag = flagUrl(result.country?.code);
   const answerName = result.country?.name ?? "Unknown";
+  const actualPlace = usePlaceName(result.actual);
+  const guessPlace = usePlaceName(result.mode === "pin" ? result.guess : null);
+  const actualPlaceName = actualPlace?.label ?? answerName;
+  const guessPlaceName = guessPlace?.label ?? result.pickedCountry?.name ?? "Your guess";
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

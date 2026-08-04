@@ -721,7 +721,35 @@ function useCountUp(target: number, ms = 700) {
   return value;
 }
 
+type PlaceInfo = {
+  place: string | null;
+  region: string | null;
+  country: string | null;
+  code: string | null;
+};
+
+/** Reverse-geocodes the answer so results can name the actual spot, not just the country. */
+function usePlaceName(at: LatLng) {
+  const [place, setPlace] = useState<PlaceInfo | null>(null);
+  const { lat, lng } = at;
+  useEffect(() => {
+    let cancelled = false;
+    setPlace(null);
+    fetch(`/api/public/geo/place?lat=${lat}&lng=${lng}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: (PlaceInfo & { error?: string }) | null) => {
+        if (!cancelled && d && !d.error) setPlace(d);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [lat, lng]);
+  return place;
+}
+
 function RoundResultOverlay({
+
   result,
   isLast,
   onNext,

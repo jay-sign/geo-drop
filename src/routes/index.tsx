@@ -945,19 +945,23 @@ function RoundResultOverlay({
                 mode="result"
                 guess={result.guess ?? null}
                 actual={result.actual}
-                actualLabel={answerName}
+                actualLabel={mapLabel}
+                actualFlag={actualFlag}
+                guessLabel={guessMapLabel}
+                guessFlag={pickedFlag}
               />
             </Suspense>
           </ClientOnly>
-          <div className="pointer-events-none absolute bottom-3 left-3 flex items-center gap-3 rounded-md border border-border bg-card/90 px-3 py-2 backdrop-blur-sm">
-            <span className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-              <span className="h-2 w-2 rounded-full bg-[#e8b23a]" /> Your pin
+          <div className="pointer-events-none absolute bottom-3 left-3 flex items-center gap-3.5 rounded-md border border-border bg-card/90 px-3 py-2 backdrop-blur-sm">
+            <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+              <MapPin className="h-3.5 w-3.5 text-[#e8b23a]" /> Your guess
             </span>
-            <span className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-              <span className="h-2 w-2 rounded-full bg-[#2fbf71]" /> Actual
+            <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+              <PersonStanding className="h-3.5 w-3.5 text-[#2fbf71]" /> You were here
             </span>
           </div>
         </div>
+
 
         {/* Readouts */}
         <div className="grid grid-cols-2 divide-x divide-border border-b border-border">

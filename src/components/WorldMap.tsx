@@ -264,7 +264,7 @@ export default function WorldMap({
         map.setView([actual.lat, actual.lng], 4, { animate: false });
       });
     }
-  }, [guess, actual, mode, actualLabel]);
+  }, [guess, actual, mode, actualLabel, actualFlag, guessLabel, guessFlag]);
 
 
   return (

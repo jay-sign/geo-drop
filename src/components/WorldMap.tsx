@@ -100,14 +100,21 @@ export default function WorldMap({ mode, guess, actual, actualLabel, onPick }: P
       doubleClickZoom: mode === "guess",
 
     });
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
-      maxZoom: 18,
-      noWrap: false,
-      keepBuffer: 4,
-      updateWhenIdle: false,
-      updateWhenZooming: true,
-      crossOrigin: true,
-    }).addTo(map);
+    // National Geographic's atlas raster: saturated relief, strong coloured
+    // country fills and crisp political boundaries at every zoom level.
+    L.tileLayer(
+      "https://server.arcgisonline.com/ArcGIS/rest/services/NatGeo_World_Map/MapServer/tile/{z}/{y}/{x}",
+      {
+        maxZoom: 18,
+        maxNativeZoom: 16,
+        noWrap: false,
+        keepBuffer: 4,
+        updateWhenIdle: false,
+        updateWhenZooming: true,
+        crossOrigin: true,
+      },
+    ).addTo(map);
+
     map.on("click", (e: L.LeafletMouseEvent) => {
       pickRef.current?.({ lat: e.latlng.lat, lng: ((e.latlng.lng + 540) % 360) - 180 });
     });

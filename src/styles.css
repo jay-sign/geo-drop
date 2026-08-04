@@ -126,3 +126,69 @@
 .map-sweep {
   animation: map-sweep 2.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
+
+/* ── Map markers ─────────────────────────────────────────────────────────── */
+@keyframes gd-pin-drop {
+  0% {
+    transform: translateY(-14px) scale(0.82);
+    opacity: 0;
+  }
+  60% {
+    transform: translateY(1px) scale(1.02);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes gd-ping {
+  0% {
+    transform: scale(0.35);
+    opacity: 0.55;
+  }
+  70% {
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+@keyframes gd-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.gd-marker {
+  position: relative;
+}
+
+.gd-pin {
+  animation: gd-pin-drop 420ms cubic-bezier(0.22, 1.2, 0.36, 1) both;
+  transform-origin: 50% 100%;
+}
+
+.gd-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  border: 1.5px solid currentColor;
+  animation: gd-ping 2.6s cubic-bezier(0.16, 0.8, 0.3, 1) infinite;
+}
+
+.gd-ring:nth-child(2) {
+  animation-delay: 0.9s;
+}
+
+.gd-chip {
+  animation: gd-fade-in 320ms ease-out both;
+}

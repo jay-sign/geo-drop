@@ -17,7 +17,32 @@ import {
   type Country,
 } from "@/lib/countries";
 import { nextDrop } from "@/lib/drops";
+import { lookupPlace, type PlaceName } from "@/lib/place.functions";
 import type { PanoData, PanoLink } from "@/lib/streetview-types";
+
+/** Reverse-geocode a point for the result screens ("Kyoto, Kansai, Japan"). */
+function usePlaceName(point: { lat: number; lng: number } | null | undefined) {
+  const [place, setPlace] = useState<PlaceName | null>(null);
+  const lat = point?.lat;
+  const lng = point?.lng;
+  useEffect(() => {
+    if (typeof lat !== "number" || typeof lng !== "number") {
+      setPlace(null);
+      return;
+    }
+    let alive = true;
+    setPlace(null);
+    lookupPlace({ data: { lat, lng } })
+      .then((p) => {
+        if (alive) setPlace(p ?? null);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [lat, lng]);
+  return place;
+}
 
 const PanoViewer = lazy(() => import("@/components/PanoViewer"));
 const WorldMap = lazy(() => import("@/components/WorldMap"));

@@ -9,8 +9,12 @@ type Props = {
   guess?: LatLng | null;
   actual?: LatLng | null;
   actualLabel?: string | undefined;
+  actualFlag?: string | undefined;
+  guessLabel?: string | undefined;
+  guessFlag?: string | undefined;
   onPick?: (p: LatLng) => void;
 };
+
 
 /** Natural Earth 110m country outlines, fetched once and shared per session. */
 const BORDERS_URL = "https://cdn.jsdelivr.net/gh/johan/world.geo.json@master/countries.geo.json";

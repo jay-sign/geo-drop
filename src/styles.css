@@ -160,11 +160,9 @@
 @keyframes gd-fade-in {
   from {
     opacity: 0;
-    transform: translateY(4px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
@@ -178,11 +176,10 @@
 }
 
 .gd-ring {
-  position: absolute;
-  inset: 0;
   border-radius: 999px;
   border: 1.5px solid currentColor;
   animation: gd-ping 2.6s cubic-bezier(0.16, 0.8, 0.3, 1) infinite;
+  pointer-events: none;
 }
 
 .gd-ring:nth-child(2) {

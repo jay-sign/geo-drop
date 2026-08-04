@@ -849,6 +849,11 @@ function RoundResultOverlay({
             )}
 
             <p className="mt-5 font-display text-2xl font-medium leading-tight">{answerName}</p>
+            {localName ? (
+              <p className="mt-1 truncate text-[12px] text-muted-foreground">
+                {[localName, regionName].filter(Boolean).join(", ")}
+              </p>
+            ) : null}
             {!correct && result.pickedCountry ? (
               <p className="mt-2 inline-flex items-center gap-2 text-[12px] text-muted-foreground">
                 You picked

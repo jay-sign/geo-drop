@@ -222,14 +222,18 @@ export default function WorldMap({
     layer.clearLayers();
     if (guess)
       L.marker([guess.lat, guess.lng], {
-        icon: guessPin(mode === "result" ? "Your guess" : undefined),
+        icon: guessPin(
+          mode === "result" ? (guessLabel ?? "Your guess") : undefined,
+          mode === "result" ? guessFlag : undefined,
+        ),
         zIndexOffset: 100,
       }).addTo(layer);
     if (actual)
       L.marker([actual.lat, actual.lng], {
-        icon: actualPin(actualLabel),
+        icon: actualPin(actualLabel, actualFlag),
         zIndexOffset: 200,
       }).addTo(layer);
+
 
     if (mode === "result" && guess && actual) {
       L.polyline(

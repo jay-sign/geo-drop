@@ -112,7 +112,17 @@ function distancePin(text: string) {
 
 
 
-export default function WorldMap({ mode, guess, actual, actualLabel, onPick }: Props) {
+export default function WorldMap({
+  mode,
+  guess,
+  actual,
+  actualLabel,
+  actualFlag,
+  guessLabel,
+  guessFlag,
+  distanceLabel,
+  onPick,
+}: Props) {
   const el = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layerRef = useRef<L.LayerGroup | null>(null);

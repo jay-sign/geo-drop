@@ -1,7 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ClientOnly } from "@tanstack/react-router";
 import { Suspense, lazy, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import { ArrowRight, Check, Flag, Globe2, MapPin, Minimize2, Trophy, X } from "lucide-react";
+import {
+  ArrowRight,
+  Check,
+  Flag,
+  Globe2,
+  MapPin,
+  Minimize2,
+  PersonStanding,
+  Trophy,
+  X,
+} from "lucide-react";
 import { LoadingSurface, MapLoadingSurface } from "@/components/Loader";
 import {
   BAND_LABEL,
@@ -721,7 +731,35 @@ function useCountUp(target: number, ms = 700) {
   return value;
 }
 
+type PlaceInfo = {
+  place: string | null;
+  region: string | null;
+  country: string | null;
+  code: string | null;
+};
+
+/** Reverse-geocodes the answer so results can name the actual spot, not just the country. */
+function usePlaceName(at: LatLng) {
+  const [place, setPlace] = useState<PlaceInfo | null>(null);
+  const { lat, lng } = at;
+  useEffect(() => {
+    let cancelled = false;
+    setPlace(null);
+    fetch(`/api/public/geo/place?lat=${lat}&lng=${lng}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: (PlaceInfo & { error?: string }) | null) => {
+        if (!cancelled && d && !d.error) setPlace(d);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [lat, lng]);
+  return place;
+}
+
 function RoundResultOverlay({
+
   result,
   isLast,
   onNext,
@@ -738,9 +776,25 @@ function RoundResultOverlay({
 }) {
   const isCountry = result.mode === "country";
   const animatedScore = useCountUp(result.score);
-  const pickedFlag = flagUrl(result.pickedCountry?.code);
-  const actualFlag = flagUrl(result.country?.code);
+  const pickedFlag = flagUrl(result.pickedCountry?.code) ?? undefined;
   const answerName = result.country?.name ?? "Unknown";
+  const place = usePlaceName(result.actual);
+  const actualFlag =
+    flagUrl(result.country?.code) ?? flagUrl(place?.code) ?? undefined;
+  const countryName = result.country?.name ?? place?.country ?? "Unknown";
+  const localName = place?.place ?? null;
+  const regionName = place?.region ?? null;
+  // Headline: the most specific place we know; the country always rides along
+  // underneath so the answer never reads as a bare, contextless town name.
+  const headline = localName ?? countryName;
+  const subline = localName
+    ? [regionName, countryName].filter(Boolean).join(", ")
+    : (regionName ?? null);
+  const mapLabel = localName ? `${localName}, ${countryName}` : countryName;
+  const guessMapLabel = result.pickedCountry
+    ? `Your guess · ${result.pickedCountry.name}`
+    : "Your guess";
+
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -795,6 +849,11 @@ function RoundResultOverlay({
             )}
 
             <p className="mt-5 font-display text-2xl font-medium leading-tight">{answerName}</p>
+            {localName ? (
+              <p className="mt-1 truncate text-[12px] text-muted-foreground">
+                {[localName, regionName].filter(Boolean).join(", ")}
+              </p>
+            ) : null}
             {!correct && result.pickedCountry ? (
               <p className="mt-2 inline-flex items-center gap-2 text-[12px] text-muted-foreground">
                 You picked
@@ -817,7 +876,14 @@ function RoundResultOverlay({
           <div className="mx-4 h-36 overflow-hidden rounded-lg border border-border sm:h-40">
             <ClientOnly fallback={<MapLoadingSurface />}>
               <Suspense fallback={<MapLoadingSurface />}>
-                <WorldMap mode="result" guess={null} actual={result.actual} actualLabel={answerName} />
+                <WorldMap
+                  mode="result"
+                  guess={null}
+                  actual={result.actual}
+                  actualLabel={mapLabel}
+                  actualFlag={actualFlag}
+                />
+
               </Suspense>
             </ClientOnly>
           </div>
@@ -835,11 +901,11 @@ function RoundResultOverlay({
                 </span>
               </p>
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1">
               {Array.from({ length: Math.min(totalRounds, 12) }).map((_, i) => (
                 <span
                   key={i}
-                  className={`h-1.5 w-1.5 rounded-full ${
+                  className={`h-3 w-[3px] rounded-full ${
                     i < answered
                       ? i === answered - 1
                         ? correct
@@ -851,6 +917,7 @@ function RoundResultOverlay({
                 />
               ))}
             </div>
+
           </div>
           <div className="px-5 pb-5 sm:px-6">
             <button
@@ -876,24 +943,26 @@ function RoundResultOverlay({
           {actualFlag ? (
             <img
               src={actualFlag}
-              alt={answerName}
+              alt={countryName}
               className="h-8 w-12 shrink-0 rounded-[3px] object-cover ring-1 ring-border"
             />
           ) : (
             <Globe2 className="h-7 w-7 shrink-0 text-muted-foreground" />
           )}
           <div className="min-w-0">
-            <p className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
-              You were in
-            </p>
+            <p className="text-[11px] text-muted-foreground">You were here</p>
             <p className="truncate font-display text-xl font-medium leading-tight sm:text-2xl">
-              {answerName}
+              {headline}
             </p>
+            {subline ? (
+              <p className="truncate text-[12px] text-muted-foreground">{subline}</p>
+            ) : null}
           </div>
           <span className="ml-auto hidden shrink-0 text-[11px] tabular-nums text-muted-foreground sm:block">
             {coords}
           </span>
         </div>
+
 
         <div className="relative h-56 w-full border-y border-border sm:h-80">
           <ClientOnly fallback={<MapLoadingSurface />}>
@@ -902,19 +971,23 @@ function RoundResultOverlay({
                 mode="result"
                 guess={result.guess ?? null}
                 actual={result.actual}
-                actualLabel={answerName}
+                actualLabel={mapLabel}
+                actualFlag={actualFlag}
+                guessLabel={guessMapLabel}
+                guessFlag={pickedFlag}
               />
             </Suspense>
           </ClientOnly>
-          <div className="pointer-events-none absolute bottom-3 left-3 flex items-center gap-3 rounded-md border border-border bg-card/90 px-3 py-2 backdrop-blur-sm">
-            <span className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-              <span className="h-2 w-2 rounded-full bg-[#e8b23a]" /> Your pin
+          <div className="pointer-events-none absolute bottom-3 left-3 flex items-center gap-3.5 rounded-md border border-border bg-card/90 px-3 py-2 backdrop-blur-sm">
+            <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+              <MapPin className="h-3.5 w-3.5 text-[#e8b23a]" /> Your guess
             </span>
-            <span className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-              <span className="h-2 w-2 rounded-full bg-[#2fbf71]" /> Actual
+            <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+              <PersonStanding className="h-3.5 w-3.5 text-[#2fbf71]" /> You were here
             </span>
           </div>
         </div>
+
 
         {/* Readouts */}
         <div className="grid grid-cols-2 divide-x divide-border border-b border-border">

@@ -130,12 +130,23 @@ function formatKm(km: number) {
 
 
 
-export default function WorldMap({ mode, guess, actual, actualLabel, onPick }: Props) {
+export default function WorldMap({
+  mode,
+  guess,
+  actual,
+  actualLabel,
+  actualFlag,
+  guessLabel,
+  guessFlag,
+  distanceKm,
+  onPick,
+}: Props) {
   const el = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layerRef = useRef<L.LayerGroup | null>(null);
   const pickRef = useRef(onPick);
   pickRef.current = onPick;
+
 
   useEffect(() => {
     if (!el.current || mapRef.current) return;

@@ -12,30 +12,60 @@ type Props = {
   onPick?: (p: LatLng) => void;
 };
 
-/** Small dot marker; the actual location gets a halo + optional name chip. */
-function pin(opts: { color: string; label?: string | undefined; halo?: boolean }) {
-  const { color, label, halo } = opts;
+/**
+ * Guess marker: a classic cartographer's teardrop, tip anchored on the point.
+ * Amber shell, ink outline, soft cast shadow so it reads on any terrain.
+ */
+function guessPin(label?: string | undefined) {
   return L.divIcon({
     className: "",
-    html: `<div style="transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:5px">
-      ${
-        label
-          ? `<div style="background:rgba(12,16,22,.86);color:#fff;font:500 10px/1.4 ui-sans-serif,system-ui;letter-spacing:.06em;text-transform:uppercase;padding:4px 8px;border-radius:4px;white-space:nowrap;border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(4px)">${label}</div>`
-          : ""
-      }
-      <div style="position:relative;display:grid;place-items:center;width:22px;height:22px">
-        ${
-          halo
-            ? `<span style="position:absolute;inset:0;border-radius:999px;background:${color};opacity:.22"></span>
-               <span style="position:absolute;inset:5px;border-radius:999px;background:${color};opacity:.35"></span>`
-            : ""
-        }
-        <span style="position:relative;width:10px;height:10px;border-radius:999px;background:${color};box-shadow:0 0 0 2px rgba(255,255,255,.9),0 1px 4px rgba(0,0,0,.45)"></span>
+    html: `<div class="gd-marker" style="transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;gap:4px">
+      ${label ? chip(label, "rgba(232,178,58,.9)") : ""}
+      <div class="gd-pin" style="position:relative;width:30px;height:38px;filter:drop-shadow(0 6px 8px rgba(8,12,18,.42))">
+        <svg width="30" height="38" viewBox="0 0 30 38" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="gdG" x1="6" y1="2" x2="24" y2="34" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#F6CE6B"/><stop offset="1" stop-color="#D99A22"/>
+            </linearGradient>
+          </defs>
+          <path d="M15 37C15 37 27 22.2 27 14.2A12 12 0 1 0 3 14.2C3 22.2 15 37 15 37Z"
+            fill="url(#gdG)" stroke="rgba(14,18,24,.78)" stroke-width="1.6" stroke-linejoin="round"/>
+          <circle cx="15" cy="14" r="4.6" fill="rgba(14,18,24,.82)"/>
+          <path d="M8.4 8.4a9 9 0 0 1 5.2-3.2" stroke="rgba(255,255,255,.55)" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <span style="width:12px;height:4px;border-radius:999px;background:rgba(8,12,18,.32);filter:blur(1.5px);margin-top:-3px"></span>
+    </div>`,
+    iconSize: [0, 0],
+  });
+}
+
+/** Actual location: a surveyor's reticle with slow sonar rings. */
+function actualPin(label?: string | undefined) {
+  return L.divIcon({
+    className: "",
+    html: `<div class="gd-marker" style="transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:7px">
+      ${label ? chip(label, "rgba(47,191,113,.95)") : ""}
+      <div style="position:relative;display:grid;place-items:center;width:46px;height:46px;color:#2fbf71">
+        <span class="gd-ring"></span>
+        <span class="gd-ring"></span>
+        <span style="position:absolute;width:22px;height:22px;border-radius:999px;background:rgba(47,191,113,.18);border:1px solid rgba(47,191,113,.5)"></span>
+        <svg width="46" height="46" viewBox="0 0 46 46" style="position:absolute" fill="none">
+          <path d="M23 3v6M23 37v6M3 23h6M37 23h6" stroke="rgba(10,26,18,.55)" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+        <span style="position:relative;width:11px;height:11px;border-radius:999px;background:#2fbf71;box-shadow:0 0 0 2.5px #fff,0 1px 5px rgba(0,0,0,.5)"></span>
       </div>
     </div>`,
     iconSize: [0, 0],
   });
 }
+
+function chip(label: string, accent: string) {
+  return `<div class="gd-chip" style="display:flex;align-items:center;gap:6px;background:rgba(12,16,22,.88);color:#fff;font:600 9.5px/1.4 ui-sans-serif,system-ui;letter-spacing:.11em;text-transform:uppercase;padding:4px 8px;border-radius:999px;white-space:nowrap;border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(6px);box-shadow:0 4px 12px rgba(0,0,0,.3)">
+    <span style="width:5px;height:5px;border-radius:999px;background:${accent}"></span>${label}
+  </div>`;
+}
+
 
 
 export default function WorldMap({ mode, guess, actual, actualLabel, onPick }: Props) {

@@ -901,11 +901,11 @@ function RoundResultOverlay({
                 </span>
               </p>
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1">
               {Array.from({ length: Math.min(totalRounds, 12) }).map((_, i) => (
                 <span
                   key={i}
-                  className={`h-1.5 w-1.5 rounded-full ${
+                  className={`h-3 w-[3px] rounded-full ${
                     i < answered
                       ? i === answered - 1
                         ? correct
@@ -917,6 +917,7 @@ function RoundResultOverlay({
                 />
               ))}
             </div>
+
           </div>
           <div className="px-5 pb-5 sm:px-6">
             <button

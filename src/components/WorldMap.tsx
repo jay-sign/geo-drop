@@ -133,15 +133,15 @@ export default function WorldMap({ mode, guess, actual, actualLabel, onPick }: P
     let borders: L.GeoJSON | null = null;
     const syncBorders = () => {
       if (!borders) return;
-      const show = map.getZoom() < 5;
-      borders.setStyle({ opacity: show ? 0.5 : 0 });
+      const z = map.getZoom();
+      borders.setStyle({ opacity: z < 5 ? 0.75 : 0, weight: z < 3 ? 0.9 : 1.1 });
     };
     loadBorders().then((geo) => {
       if (!mapRef.current || !geo) return;
       borders = L.geoJSON(geo, {
         interactive: false,
         pane: "overlayPane",
-        style: { color: "#2b3a45", weight: 0.7, opacity: 0.5, fill: false },
+        style: { color: "#1e2b35", weight: 0.9, opacity: 0.75, fill: false, lineJoin: "round" },
       }).addTo(map);
       syncBorders();
     });

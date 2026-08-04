@@ -9,6 +9,10 @@ type Props = {
   guess?: LatLng | null;
   actual?: LatLng | null;
   actualLabel?: string | undefined;
+  actualFlag?: string | null | undefined;
+  guessLabel?: string | undefined;
+  guessFlag?: string | null | undefined;
+  distanceLabel?: string | undefined;
   onPick?: (p: LatLng) => void;
 };
 
@@ -22,18 +26,30 @@ function loadBorders(): Promise<GeoJSON.GeoJsonObject | null> {
   return bordersPromise;
 }
 
-
+const esc = (s: string) => s.replace(/[<>&"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /**
- * Guess marker: a classic cartographer's teardrop, tip anchored on the point.
- * Amber shell, ink outline, soft cast shadow so it reads on any terrain.
+ * A floating label above a marker. Absolutely positioned so it never shifts the
+ * marker's anchor — the pin tip always sits exactly on its coordinate.
  */
-function guessPin(label?: string | undefined) {
+function chip(label: string, flag: string | null | undefined, accent: string) {
+  return `<div class="gd-chip" style="position:absolute;left:50%;bottom:100%;transform:translate(-50%,-6px);display:flex;align-items:center;gap:6px;background:rgba(12,16,22,.9);color:#fff;font:500 11px/1.35 ui-sans-serif,system-ui;padding:4px 9px 4px ${flag ? "4px" : "9px"};border-radius:999px;white-space:nowrap;border:1px solid ${accent};backdrop-filter:blur(6px);box-shadow:0 5px 14px rgba(0,0,0,.35)">
+    ${flag ? `<img src="${esc(flag)}" alt="" style="width:18px;height:12px;border-radius:2px;object-fit:cover;box-shadow:0 0 0 1px rgba(255,255,255,.22)"/>` : ""}<span>${esc(label)}</span>
+  </div>`;
+}
+
+/**
+ * Guess marker: a cartographer's teardrop, tip anchored exactly on the point.
+ */
+function guessPin(label?: string | undefined, flag?: string | null | undefined) {
   return L.divIcon({
     className: "",
-    html: `<div class="gd-marker" style="transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;gap:4px">
-      ${label ? chip(label, "rgba(232,178,58,.9)") : ""}
-      <div class="gd-pin" style="position:relative;width:30px;height:38px;filter:drop-shadow(0 6px 8px rgba(8,12,18,.42))">
+    iconSize: [30, 40],
+    iconAnchor: [15, 38],
+    html: `<div class="gd-marker" style="width:30px;height:40px">
+      ${label ? chip(label, flag, "rgba(232,178,58,.55)") : ""}
+      <span style="position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:13px;height:4px;border-radius:999px;background:rgba(8,12,18,.34);filter:blur(1.6px)"></span>
+      <div class="gd-pin" style="position:absolute;left:0;top:0;width:30px;height:38px;filter:drop-shadow(0 6px 8px rgba(8,12,18,.42))">
         <svg width="30" height="38" viewBox="0 0 30 38" fill="none" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <linearGradient id="gdG" x1="6" y1="2" x2="24" y2="34" gradientUnits="userSpaceOnUse">
@@ -46,37 +62,53 @@ function guessPin(label?: string | undefined) {
           <path d="M8.4 8.4a9 9 0 0 1 5.2-3.2" stroke="rgba(255,255,255,.55)" stroke-width="1.6" stroke-linecap="round"/>
         </svg>
       </div>
-      <span style="width:12px;height:4px;border-radius:999px;background:rgba(8,12,18,.32);filter:blur(1.5px);margin-top:-3px"></span>
     </div>`,
-    iconSize: [0, 0],
   });
 }
 
-/** Actual location: a surveyor's reticle with slow sonar rings. */
-function actualPin(label?: string | undefined) {
+/**
+ * Answer marker: "you stood here" — a standing figure inside an emerald
+ * teardrop, over a ground ellipse with a slow sonar pulse at the tip.
+ */
+function actualPin(label?: string | undefined, flag?: string | null | undefined) {
   return L.divIcon({
     className: "",
-    html: `<div class="gd-marker" style="transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:7px">
-      ${label ? chip(label, "rgba(47,191,113,.95)") : ""}
-      <div style="position:relative;display:grid;place-items:center;width:46px;height:46px;color:#2fbf71">
-        <span class="gd-ring"></span>
-        <span class="gd-ring"></span>
-        <span style="position:absolute;width:22px;height:22px;border-radius:999px;background:rgba(47,191,113,.18);border:1px solid rgba(47,191,113,.5)"></span>
-        <svg width="46" height="46" viewBox="0 0 46 46" style="position:absolute" fill="none">
-          <path d="M23 3v6M23 37v6M3 23h6M37 23h6" stroke="rgba(10,26,18,.55)" stroke-width="1.6" stroke-linecap="round"/>
+    iconSize: [46, 52],
+    iconAnchor: [23, 46],
+    html: `<div class="gd-marker" style="width:46px;height:52px;color:#2fbf71">
+      ${label ? chip(label, flag, "rgba(47,191,113,.6)") : ""}
+      <span class="gd-ring" style="left:11px;bottom:-6px;width:24px;height:24px"></span>
+      <span class="gd-ring" style="left:11px;bottom:-6px;width:24px;height:24px"></span>
+      <span style="position:absolute;left:50%;bottom:4px;transform:translateX(-50%);width:16px;height:5px;border-radius:999px;background:rgba(8,12,18,.32);filter:blur(2px)"></span>
+      <div class="gd-pin" style="position:absolute;left:6px;top:0;width:34px;height:42px;filter:drop-shadow(0 7px 9px rgba(8,12,18,.45))">
+        <svg width="34" height="42" viewBox="0 0 34 42" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="gdA" x1="6" y1="2" x2="28" y2="38" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#5FE0A0"/><stop offset="1" stop-color="#1E9E5C"/>
+            </linearGradient>
+          </defs>
+          <path d="M17 41C17 41 30 24.6 30 15.8A13 13 0 1 0 4 15.8C4 24.6 17 41 17 41Z"
+            fill="url(#gdA)" stroke="rgba(8,26,18,.8)" stroke-width="1.7" stroke-linejoin="round"/>
+          <g fill="rgba(8,26,18,.86)">
+            <circle cx="17" cy="10.4" r="3.1"/>
+            <path d="M17 14.4c-3.1 0-5.2 1.9-5.6 4.7l-.4 3.1a1.5 1.5 0 0 0 3 .4l.4-2.9v3.2l-1 5.1a1.6 1.6 0 0 0 3.1.5l.9-4.2h.1l.9 4.2a1.6 1.6 0 0 0 3.1-.5l-1-5.1v-3.2l.4 2.9a1.5 1.5 0 0 0 3-.4l-.4-3.1c-.4-2.8-2.5-4.7-5.5-4.7Z"/>
+          </g>
+          <path d="M9.4 9.4a9.6 9.6 0 0 1 5.4-3.4" stroke="rgba(255,255,255,.5)" stroke-width="1.7" stroke-linecap="round"/>
         </svg>
-        <span style="position:relative;width:11px;height:11px;border-radius:999px;background:#2fbf71;box-shadow:0 0 0 2.5px #fff,0 1px 5px rgba(0,0,0,.5)"></span>
       </div>
     </div>`,
-    iconSize: [0, 0],
   });
 }
 
-function chip(label: string, accent: string) {
-  return `<div class="gd-chip" style="display:flex;align-items:center;gap:6px;background:rgba(12,16,22,.88);color:#fff;font:600 9.5px/1.4 ui-sans-serif,system-ui;letter-spacing:.11em;text-transform:uppercase;padding:4px 8px;border-radius:999px;white-space:nowrap;border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(6px);box-shadow:0 4px 12px rgba(0,0,0,.3)">
-    <span style="width:5px;height:5px;border-radius:999px;background:${accent}"></span>${label}
-  </div>`;
+/** Small readout that rides the middle of the guess → answer trail. */
+function distancePin(text: string) {
+  return L.divIcon({
+    className: "",
+    iconSize: [0, 0],
+    html: `<div class="gd-chip" style="position:absolute;left:0;top:0;transform:translate(-50%,-50%);background:rgba(12,16,22,.92);color:#fff;font:600 11px/1.3 ui-sans-serif,system-ui;font-variant-numeric:tabular-nums;padding:4px 9px;border-radius:999px;white-space:nowrap;border:1px solid rgba(242,193,78,.55);box-shadow:0 5px 14px rgba(0,0,0,.4)">${esc(text)}</div>`,
+  });
 }
+
 
 
 

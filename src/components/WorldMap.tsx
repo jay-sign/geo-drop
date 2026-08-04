@@ -196,7 +196,8 @@ export default function WorldMap({ mode, guess, actual, actualLabel, onPick }: P
   return (
     <div
       ref={el}
-      className="h-full w-full [&_.leaflet-container]:bg-[#a8d4e6] [&_.leaflet-tile]:saturate-[1.15] [&_.leaflet-tile]:contrast-[1.03]"
+      className="h-full w-full [&_.leaflet-container]:bg-[#9fc2dd] [&_.leaflet-tile]:saturate-[1.06] [&_.leaflet-tile]:contrast-[1.04] [&_.leaflet-tile]:brightness-[.99]"
+
     />
   );
 }

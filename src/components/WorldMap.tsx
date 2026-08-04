@@ -201,15 +201,16 @@ export default function WorldMap({ mode, guess, actual, actualLabel, onPick }: P
           [guess.lat, guess.lng],
           [actual.lat, actual.lng],
         ],
-        { color: "#0f172a", weight: 3, opacity: 0.25, lineCap: "round" },
+        { color: "#0b1219", weight: 4.5, opacity: 0.32, lineCap: "round" },
       ).addTo(layer);
       L.polyline(
         [
           [guess.lat, guess.lng],
           [actual.lat, actual.lng],
         ],
-        { color: "#e8b23a", weight: 1.5, dashArray: "5 7", lineCap: "round" },
+        { color: "#f2c14e", weight: 2, opacity: 0.95, dashArray: "6 8", lineCap: "round" },
       ).addTo(layer);
+
       map.whenReady(() => {
         map.invalidateSize({ animate: false });
         map.fitBounds(

@@ -246,32 +246,50 @@ export default function WorldMap({
     const layer = layerRef.current;
     if (!map || !layer) return;
     layer.clearLayers();
+
+    if (mode === "result" && guess && actual) {
+      const path: [number, number][] = [
+        [guess.lat, guess.lng],
+        [actual.lat, actual.lng],
+      ];
+      L.polyline(path, { color: "#0b1219", weight: 5, opacity: 0.3, lineCap: "round" }).addTo(
+        layer,
+      );
+      L.polyline(path, {
+        color: "#f2c14e",
+        weight: 2,
+        opacity: 0.95,
+        dashArray: "6 8",
+        lineCap: "round",
+      }).addTo(layer);
+    }
+
     if (guess)
       L.marker([guess.lat, guess.lng], {
-        icon: guessPin(mode === "result" ? "Your guess" : undefined),
+        icon: guessPin(
+          mode === "result" ? (guessLabel ?? "Your guess") : undefined,
+          mode === "result" ? guessFlag : null,
+        ),
         zIndexOffset: 100,
+        interactive: false,
       }).addTo(layer);
+
     if (actual)
       L.marker([actual.lat, actual.lng], {
-        icon: actualPin(actualLabel),
+        icon: actualPin(actualLabel, actualFlag),
         zIndexOffset: 200,
+        interactive: false,
       }).addTo(layer);
 
     if (mode === "result" && guess && actual) {
-      L.polyline(
-        [
-          [guess.lat, guess.lng],
-          [actual.lat, actual.lng],
-        ],
-        { color: "#0b1219", weight: 4.5, opacity: 0.32, lineCap: "round" },
-      ).addTo(layer);
-      L.polyline(
-        [
-          [guess.lat, guess.lng],
-          [actual.lat, actual.lng],
-        ],
-        { color: "#f2c14e", weight: 2, opacity: 0.95, dashArray: "6 8", lineCap: "round" },
-      ).addTo(layer);
+      if (distanceLabel) {
+        const mid = midpoint(guess, actual);
+        L.marker([mid.lat, mid.lng], {
+          icon: distancePin(distanceLabel),
+          zIndexOffset: 300,
+          interactive: false,
+        }).addTo(layer);
+      }
 
       map.whenReady(() => {
         map.invalidateSize({ animate: false });
@@ -286,14 +304,12 @@ export default function WorldMap({
         map.setView([actual.lat, actual.lng], 4, { animate: false });
       });
     }
-  }, [guess, actual, mode, actualLabel]);
-
+  }, [guess, actual, mode, actualLabel, actualFlag, guessLabel, guessFlag, distanceLabel]);
 
   return (
     <div
       ref={el}
       className="h-full w-full [&_.leaflet-container]:bg-[#9fc2dd] [&_.leaflet-tile]:saturate-[1.06] [&_.leaflet-tile]:contrast-[1.04] [&_.leaflet-tile]:brightness-[.99]"
-
     />
   );
 }

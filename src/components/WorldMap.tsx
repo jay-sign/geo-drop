@@ -9,6 +9,10 @@ type Props = {
   guess?: LatLng | null;
   actual?: LatLng | null;
   actualLabel?: string | undefined;
+  actualFlag?: string | null | undefined;
+  guessLabel?: string | undefined;
+  guessFlag?: string | null | undefined;
+  distanceKm?: number | null | undefined;
   onPick?: (p: LatLng) => void;
 };
 
@@ -22,61 +26,107 @@ function loadBorders(): Promise<GeoJSON.GeoJsonObject | null> {
   return bordersPromise;
 }
 
+const PIN_W = 40;
+const PIN_H = 52;
 
-
-/**
- * Guess marker: a classic cartographer's teardrop, tip anchored on the point.
- * Amber shell, ink outline, soft cast shadow so it reads on any terrain.
- */
-function guessPin(label?: string | undefined) {
-  return L.divIcon({
-    className: "",
-    html: `<div class="gd-marker" style="transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;gap:4px">
-      ${label ? chip(label, "rgba(232,178,58,.9)") : ""}
-      <div class="gd-pin" style="position:relative;width:30px;height:38px;filter:drop-shadow(0 6px 8px rgba(8,12,18,.42))">
-        <svg width="30" height="38" viewBox="0 0 30 38" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id="gdG" x1="6" y1="2" x2="24" y2="34" gradientUnits="userSpaceOnUse">
-              <stop stop-color="#F6CE6B"/><stop offset="1" stop-color="#D99A22"/>
-            </linearGradient>
-          </defs>
-          <path d="M15 37C15 37 27 22.2 27 14.2A12 12 0 1 0 3 14.2C3 22.2 15 37 15 37Z"
-            fill="url(#gdG)" stroke="rgba(14,18,24,.78)" stroke-width="1.6" stroke-linejoin="round"/>
-          <circle cx="15" cy="14" r="4.6" fill="rgba(14,18,24,.82)"/>
-          <path d="M8.4 8.4a9 9 0 0 1 5.2-3.2" stroke="rgba(255,255,255,.55)" stroke-width="1.6" stroke-linecap="round"/>
-        </svg>
-      </div>
-      <span style="width:12px;height:4px;border-radius:999px;background:rgba(8,12,18,.32);filter:blur(1.5px);margin-top:-3px"></span>
-    </div>`,
-    iconSize: [0, 0],
-  });
+function esc(s: string) {
+  return s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 }
 
-/** Actual location: a surveyor's reticle with slow sonar rings. */
-function actualPin(label?: string | undefined) {
-  return L.divIcon({
-    className: "",
-    html: `<div class="gd-marker" style="transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:7px">
-      ${label ? chip(label, "rgba(47,191,113,.95)") : ""}
-      <div style="position:relative;display:grid;place-items:center;width:46px;height:46px;color:#2fbf71">
-        <span class="gd-ring"></span>
-        <span class="gd-ring"></span>
-        <span style="position:absolute;width:22px;height:22px;border-radius:999px;background:rgba(47,191,113,.18);border:1px solid rgba(47,191,113,.5)"></span>
-        <svg width="46" height="46" viewBox="0 0 46 46" style="position:absolute" fill="none">
-          <path d="M23 3v6M23 37v6M3 23h6M37 23h6" stroke="rgba(10,26,18,.55)" stroke-width="1.6" stroke-linecap="round"/>
-        </svg>
-        <span style="position:relative;width:11px;height:11px;border-radius:999px;background:#2fbf71;box-shadow:0 0 0 2.5px #fff,0 1px 5px rgba(0,0,0,.5)"></span>
-      </div>
-    </div>`,
-    iconSize: [0, 0],
-  });
-}
-
-function chip(label: string, accent: string) {
-  return `<div class="gd-chip" style="display:flex;align-items:center;gap:6px;background:rgba(12,16,22,.88);color:#fff;font:600 9.5px/1.4 ui-sans-serif,system-ui;letter-spacing:.11em;text-transform:uppercase;padding:4px 8px;border-radius:999px;white-space:nowrap;border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(6px);box-shadow:0 4px 12px rgba(0,0,0,.3)">
-    <span style="width:5px;height:5px;border-radius:999px;background:${accent}"></span>${label}
+/** Small caption above a pin — sentence case, never uppercase. */
+function chip(label: string, accent: string, flag?: string | null) {
+  return `<div class="gd-chip" style="position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:6px;display:flex;align-items:center;gap:6px;background:rgba(12,16,22,.9);color:#fff;font:500 11px/1.35 ui-sans-serif,system-ui;padding:3.5px 9px 3.5px ${flag ? "4px" : "9px"};border-radius:999px;white-space:nowrap;border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(6px);box-shadow:0 4px 14px rgba(0,0,0,.35)">
+    ${
+      flag
+        ? `<img src="${esc(flag)}" alt="" style="width:20px;height:14px;border-radius:2px;object-fit:cover;box-shadow:0 0 0 1px rgba(255,255,255,.25)"/>`
+        : `<span style="width:6px;height:6px;border-radius:999px;background:${accent}"></span>`
+    }
+    <span>${esc(label)}</span>
   </div>`;
 }
+
+/**
+ * Guess marker: a cartographer's teardrop with the picked country's flag set
+ * into the head. Tip sits exactly on the coordinate.
+ */
+function guessPin(label?: string | undefined, flag?: string | null) {
+  const head = flag
+    ? `<image href="${esc(flag)}" x="8" y="7" width="24" height="18" preserveAspectRatio="xMidYMid slice" clip-path="url(#gdClip)"/>
+       <circle cx="20" cy="16" r="9" fill="none" stroke="rgba(14,18,24,.5)" stroke-width="1.4"/>`
+    : `<circle cx="20" cy="16" r="5" fill="rgba(14,18,24,.82)"/>`;
+  return L.divIcon({
+    className: "",
+    html: `<div class="gd-marker" style="width:${PIN_W}px;height:${PIN_H}px">
+      ${label ? chip(label, "rgba(232,178,58,.95)", flag) : ""}
+      <div class="gd-pin" style="position:absolute;inset:0;filter:drop-shadow(0 6px 8px rgba(8,12,18,.45))">
+        <svg width="${PIN_W}" height="${PIN_H}" viewBox="0 0 40 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="gdG" x1="8" y1="2" x2="32" y2="46" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#F6CE6B"/><stop offset="1" stop-color="#D99A22"/>
+            </linearGradient>
+            <clipPath id="gdClip"><circle cx="20" cy="16" r="9"/></clipPath>
+          </defs>
+          <path d="M20 50C20 50 34 30.5 34 17.5A14 14 0 1 0 6 17.5C6 30.5 20 50 20 50Z"
+            fill="url(#gdG)" stroke="rgba(14,18,24,.8)" stroke-width="1.7" stroke-linejoin="round"/>
+          ${head}
+          <path d="M11 10.5a11 11 0 0 1 6-3.8" stroke="rgba(255,255,255,.5)" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <span style="position:absolute;left:50%;bottom:-2px;transform:translateX(-50%);width:14px;height:5px;border-radius:999px;background:rgba(8,12,18,.3);filter:blur(2px)"></span>
+    </div>`,
+    iconSize: [PIN_W, PIN_H],
+    iconAnchor: [PIN_W / 2, PIN_H - 2],
+  });
+}
+
+/**
+ * Answer marker: an emerald standing-traveller badge on a ground beacon.
+ * The beacon rings sit on the coordinate; the badge floats above it.
+ */
+function actualPin(label?: string | undefined, flag?: string | null) {
+  return L.divIcon({
+    className: "",
+    html: `<div class="gd-marker" style="width:${PIN_W}px;height:${PIN_H}px;color:#2fbf71">
+      ${label ? chip(label, "rgba(47,191,113,.95)", flag) : ""}
+      <div class="gd-pin" style="position:absolute;inset:0;filter:drop-shadow(0 7px 9px rgba(6,24,16,.45))">
+        <svg width="${PIN_W}" height="${PIN_H}" viewBox="0 0 40 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="gdA" x1="8" y1="2" x2="32" y2="40" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#5FE0A2"/><stop offset="1" stop-color="#17996A"/>
+            </linearGradient>
+          </defs>
+          <ellipse cx="20" cy="47" rx="8" ry="3" fill="rgba(6,24,16,.28)"/>
+          <path d="M20 44 16.5 36h7L20 44Z" fill="#17996A" opacity=".85"/>
+          <circle cx="20" cy="20" r="15" fill="url(#gdA)" stroke="rgba(6,24,16,.75)" stroke-width="1.7"/>
+          <!-- standing traveller: head, shoulders, legs mid-stride -->
+          <circle cx="20" cy="13.6" r="3.1" fill="rgba(6,24,16,.88)"/>
+          <path d="M20 17.6c-3.1 0-5 2.1-5.3 5.1-.1.9.5 1.5 1.3 1.5h8c.8 0 1.4-.6 1.3-1.5-.3-3-2.2-5.1-5.3-5.1Z" fill="rgba(6,24,16,.88)"/>
+          <path d="M17.6 24.2 15.9 29M22.4 24.2 24.1 29" stroke="rgba(6,24,16,.88)" stroke-width="2.1" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <span class="gd-ring" style="position:absolute;left:50%;bottom:1px;width:30px;height:30px;transform:translateX(-50%)"></span>
+      <span class="gd-ring" style="position:absolute;left:50%;bottom:1px;width:30px;height:30px;transform:translateX(-50%)"></span>
+    </div>`,
+    iconSize: [PIN_W, PIN_H],
+    iconAnchor: [PIN_W / 2, PIN_H - 5],
+  });
+}
+
+/** Distance readout that rides the middle of the guess→answer trail. */
+function distanceBadge(text: string) {
+  return L.divIcon({
+    className: "",
+    html: `<div class="gd-chip" style="transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:6px;background:rgba(12,16,22,.9);color:#fff;font:600 11px/1.35 ui-sans-serif,system-ui;font-variant-numeric:tabular-nums;padding:4px 10px;border-radius:999px;white-space:nowrap;border:1px solid rgba(242,193,78,.45);box-shadow:0 4px 14px rgba(0,0,0,.4)">${esc(text)}</div>`,
+    iconSize: [0, 0],
+  });
+}
+
+function formatKm(km: number) {
+  if (km < 1) return `${Math.round(km * 1000)} m`;
+  if (km < 100) return `${km.toFixed(1)} km`;
+  return `${Math.round(km).toLocaleString()} km`;
+}
+
 
 
 

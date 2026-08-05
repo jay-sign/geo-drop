@@ -7,29 +7,9 @@
  * Lovable AI call that turns coordinates + place into readable field evidence.
  */
 
-export type DossierClue = {
-  kind:
-    | "road"
-    | "sign"
-    | "vehicle"
-    | "nature"
-    | "architecture"
-    | "utility"
-    | "culture"
-    | "climate";
-  title: string;
-  detail: string;
-};
+import type { Dossier, DossierClue } from "./dossier-types";
 
-export type Dossier = {
-  place: string;
-  region: string;
-  headline: string;
-  summary: string;
-  giveaway: string;
-  clues: DossierClue[];
-  facts: { label: string; value: string }[];
-};
+export type { Dossier, DossierClue };
 
 type Place = { locality?: string | undefined; region?: string | undefined; country?: string | undefined };
 

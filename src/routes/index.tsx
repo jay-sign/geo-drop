@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ClientOnly } from "@tanstack/react-router";
 import { Suspense, lazy, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import { ArrowRight, Check, Flag, Globe2, MapPin, Minimize2, Trophy, X } from "lucide-react";
+import { ArrowRight, Check, Flag, Globe2, MapPin, Minimize2, Sparkles, Trophy, X } from "lucide-react";
 import { LoadingSurface, MapLoadingSurface } from "@/components/Loader";
 import {
   BAND_LABEL,
@@ -17,6 +17,7 @@ import {
   type Country,
 } from "@/lib/countries";
 import { nextDrop } from "@/lib/drops";
+import DossierOverlay, { useDossier } from "@/components/Dossier";
 import type { PanoData, PanoLink } from "@/lib/streetview-types";
 
 const PanoViewer = lazy(() => import("@/components/PanoViewer"));
@@ -137,7 +138,10 @@ function Game() {
 
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<GameMode>("pin");
+  const [optionCount, setOptionCount] = useState(4);
   const [options, setOptions] = useState<Country[]>([]);
+  const [dossierOpen, setDossierOpen] = useState(false);
+  const optionCountRef = useRef(4);
   const modeRef = useRef<GameMode>("pin");
   const navigationRequestRef = useRef(0);
   const seenRef = useRef<Set<string>>(new Set());
@@ -147,6 +151,7 @@ function Game() {
 
   const loadNextRound = useCallback(async () => {
     setPhase("loading");
+    setDossierOpen(false);
     setGuess(null);
     setError(null);
     setMapExpanded(false);
@@ -167,7 +172,7 @@ function Game() {
     setOrigin(drop.country);
     setPano(drop.pano);
     if (modeRef.current === "country" && drop.country) {
-      setOptions(buildCountryOptions(drop.country));
+      setOptions(buildCountryOptions(drop.country, optionCountRef.current));
     }
     setPhase("playing");
   }, []);
@@ -182,10 +187,12 @@ function Game() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
-  const startGame = (rounds: number, nextMode: GameMode) => {
+  const startGame = (rounds: number, nextMode: GameMode, count = 4) => {
     setTotalRounds(rounds);
     setMode(nextMode);
     modeRef.current = nextMode;
+    setOptionCount(count);
+    optionCountRef.current = count;
     setRoundIndex(0);
     setResults([]);
     seenRef.current = new Set();
@@ -268,6 +275,19 @@ function Game() {
   const totalScore = results.reduce((s, r) => s + r.score, 0);
   const current = results[results.length - 1];
 
+  // The evidence report is fetched the moment a guess is locked in, so the
+  // player never waits on it when they open the dossier.
+  const { dossier, failed: dossierFailed } = useDossier(
+    phase === "round-result" && current
+      ? {
+          lat: current.actual.lat,
+          lng: current.actual.lng,
+          countryName: current.country?.name ?? null,
+          countryCode: current.country?.code ?? null,
+        }
+      : null,
+  );
+
   if (phase === "loading") {
     return (
       <main className="fixed inset-0 overflow-hidden bg-surface-deep">
@@ -287,7 +307,7 @@ function Game() {
         totalRounds={totalRounds}
         totalScore={totalScore}
         onHome={() => setPhase("home")}
-        onReplay={() => startGame(totalRounds, mode)}
+        onReplay={() => startGame(totalRounds, mode, optionCount)}
       />
     );
   }
@@ -359,7 +379,11 @@ function Game() {
           <div className="border-b border-hud-border px-4 py-2.5 text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
             Which country is this?
           </div>
-          <div className="grid grid-cols-2 gap-2 p-3 sm:grid-cols-4">
+          <div
+            className={`grid grid-cols-2 gap-2 p-3 ${
+              options.length % 3 === 0 ? "sm:grid-cols-3" : "sm:grid-cols-4"
+            }`}
+          >
             {options.map((c) => {
               const flag = flagUrl(c.code);
               return (
@@ -470,6 +494,19 @@ function Game() {
           correctCount={totalScore}
           answered={results.length}
           totalRounds={totalRounds}
+          onExplain={() => setDossierOpen(true)}
+          dossierReady={!!dossier || dossierFailed}
+        />
+      ) : null}
+
+      {phase === "round-result" && current && dossierOpen ? (
+        <DossierOverlay
+          dossier={dossier}
+          failed={dossierFailed}
+          place={current.country?.name ?? "this place"}
+          flag={flagUrl(current.country?.code)}
+          coords={`${Math.abs(current.actual.lat).toFixed(3)}\u00b0 ${current.actual.lat >= 0 ? "N" : "S"}, ${Math.abs(current.actual.lng).toFixed(3)}\u00b0 ${current.actual.lng >= 0 ? "E" : "W"}`}
+          onClose={() => setDossierOpen(false)}
         />
       ) : null}
 
@@ -497,9 +534,9 @@ const MODES: {
   },
   {
     id: "country",
-    label: "Four countries",
-    hint: "Multiple choice",
-    blurb: "Name the country from four flags. Scored simply: how many you get right.",
+    label: "Multiple choice",
+    hint: "Pick the country",
+    blurb: "Name the country from a shortlist of flags. Scored simply: how many you get right.",
     Icon: Flag,
   },
 ];
@@ -527,10 +564,11 @@ function Home({
   onStart,
 }: {
   error: string | null;
-  onStart: (rounds: number, mode: GameMode) => void;
+  onStart: (rounds: number, mode: GameMode, optionCount: number) => void;
 }) {
   const [level, setLevel] = useState(LEVELS[0]!.id);
   const [mode, setMode] = useState<GameMode>("pin");
+  const [optionCount, setOptionCount] = useState(4);
   const active = LEVELS.find((l) => l.id === level)!;
   const drops = active.drops;
   const activeMode = MODES.find((m) => m.id === mode)!;
@@ -622,8 +660,42 @@ function Home({
             })}
           </div>
 
+          {mode === "country" ? (
+            <div className="mt-5 sm:mt-8">
+              <StepLabel n="02" title="How many options" value={`${optionCount} countries`} />
+              <div className="grid grid-cols-3 gap-2.5">
+                {[4, 6, 8].map((n) => {
+                  const on = optionCount === n;
+                  return (
+                    <button
+                      key={n}
+                      onClick={() => setOptionCount(n)}
+                      aria-pressed={on}
+                      className={`flex h-14 flex-col items-center justify-center rounded-lg border transition-colors ${
+                        on
+                          ? "border-primary/60 bg-secondary"
+                          : "border-border bg-surface-raised/30 hover:border-foreground/25"
+                      }`}
+                    >
+                      <span
+                        className={`font-display text-lg font-semibold tabular-nums ${
+                          on ? "text-foreground" : "text-muted-foreground"
+                        }`}
+                      >
+                        {n}
+                      </span>
+                      <span className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+                        {n === 4 ? "Classic" : n === 6 ? "Tighter" : "Brutal"}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
+
           <div className="mt-5 sm:mt-8">
-            <StepLabel n="02" title="How long you play" value={`${drops} drops`} />
+            <StepLabel n={mode === "country" ? "03" : "02"} title="How long you play" value={`${drops} drops`} />
             <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface-raised/30">
               {LEVELS.map((l) => {
                 const on = level === l.id;
@@ -670,7 +742,7 @@ function Home({
           </div>
 
           <button
-            onClick={() => onStart(drops, mode)}
+            onClick={() => onStart(drops, mode, optionCount)}
             className="mt-5 flex h-14 w-full shrink-0 items-center justify-between rounded-lg bg-primary px-5 font-display text-lg font-semibold tracking-[0.02em] text-primary-foreground shadow-hud transition hover:brightness-105 active:scale-[0.995] sm:mt-6 sm:h-16 sm:px-6 sm:text-xl"
           >
             <span>Play</span>
@@ -728,6 +800,8 @@ function RoundResultOverlay({
   correctCount,
   answered,
   totalRounds,
+  onExplain,
+  dossierReady,
 }: {
   result: RoundResult;
   isLast: boolean;
@@ -735,6 +809,8 @@ function RoundResultOverlay({
   correctCount: number;
   answered: number;
   totalRounds: number;
+  onExplain: () => void;
+  dossierReady: boolean;
 }) {
   const isCountry = result.mode === "country";
   const animatedScore = useCountUp(result.score);
@@ -859,7 +935,25 @@ function RoundResultOverlay({
               ))}
             </div>
           </div>
-          <div className="px-5 pb-5 sm:px-6">
+
+          <div className="px-5 pt-4 sm:px-6">
+            <button
+              onClick={onExplain}
+              className="group flex w-full items-center gap-3 rounded-lg border border-primary/35 bg-primary/[0.06] px-4 py-3.5 text-left transition hover:border-primary/60 hover:bg-primary/[0.1]"
+            >
+              <Sparkles className="h-4 w-4 shrink-0 text-primary" />
+              <span className="min-w-0">
+                <span className="block font-display text-sm font-medium text-foreground">
+                  Why was it here?
+                </span>
+                <span className="block text-[11px] text-muted-foreground">
+                  {dossierReady ? "Read the field dossier" : "Building the evidence report…"}
+                </span>
+              </span>
+              <ArrowRight className="ml-auto h-4 w-4 shrink-0 text-primary transition-transform group-hover:translate-x-0.5" />
+            </button>
+          </div>
+          <div className="px-5 pb-5 pt-3 sm:px-6">
             <button
               onClick={onNext}
               className="group flex w-full items-center justify-center gap-2 rounded-md bg-primary py-3.5 font-display text-sm font-semibold text-primary-foreground transition hover:brightness-105"
@@ -947,6 +1041,25 @@ function RoundResultOverlay({
             </p>
           </div>
         </div>
+
+
+          <div className="px-5 pt-4 sm:px-6">
+            <button
+              onClick={onExplain}
+              className="group flex w-full items-center gap-3 rounded-lg border border-primary/35 bg-primary/[0.06] px-4 py-3.5 text-left transition hover:border-primary/60 hover:bg-primary/[0.1]"
+            >
+              <Sparkles className="h-4 w-4 shrink-0 text-primary" />
+              <span className="min-w-0">
+                <span className="block font-display text-sm font-medium text-foreground">
+                  Why was it here?
+                </span>
+                <span className="block text-[11px] text-muted-foreground">
+                  {dossierReady ? "Read the field dossier" : "Building the evidence report…"}
+                </span>
+              </span>
+              <ArrowRight className="ml-auto h-4 w-4 shrink-0 text-primary transition-transform group-hover:translate-x-0.5" />
+            </button>
+          </div>
 
         {/* Score footer */}
         <div>

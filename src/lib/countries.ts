@@ -364,10 +364,11 @@ function shuffle<T>(arr: T[]): T[] {
 }
 
 /**
- * Four plausible options: the answer plus its nearest neighbours, preferring the
+ * Plausible options: the answer plus its nearest neighbours, preferring the
  * same continent so the choice is a real one rather than a giveaway.
  */
-export function buildCountryOptions(answer: Country): Country[] {
+export function buildCountryOptions(answer: Country, count = 4): Country[] {
+  const total = Math.max(2, Math.min(12, Math.round(count)));
   const others = CHOICE_COUNTRIES.filter((c) => c.code !== answer.code);
   const ranked = others
     .map((c) => ({
@@ -377,7 +378,8 @@ export function buildCountryOptions(answer: Country): Country[] {
     .sort((a, b) => a.km - b.km)
     .map((r) => r.c);
   // Sample from a nearby pool so repeated drops in one country vary their decoys.
-  const decoys = shuffle(ranked.slice(0, 8)).slice(0, 3);
+  const pool = Math.max(8, (total - 1) * 2);
+  const decoys = shuffle(ranked.slice(0, pool)).slice(0, total - 1);
   return shuffle([answer, ...decoys]);
 }
 

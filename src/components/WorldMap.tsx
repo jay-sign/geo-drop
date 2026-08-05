@@ -67,38 +67,34 @@ function guessPin(label?: string | undefined, flag?: string | null | undefined) 
 }
 
 /**
- * Answer marker: "you stood here" — a standing figure inside an emerald
- * teardrop, over a ground ellipse with a slow sonar pulse at the tip.
+ * Answer marker: "you were standing right here". No pin, no balloon — a small
+ * figure standing on an emerald ground disc, with a slow sonar pulse spreading
+ * from its feet. The feet sit exactly on the coordinate.
  */
 function actualPin(label?: string | undefined, flag?: string | null | undefined) {
   return L.divIcon({
     className: "",
-    iconSize: [46, 52],
-    iconAnchor: [23, 46],
-    html: `<div class="gd-marker" style="width:46px;height:52px;color:#2fbf71">
+    iconSize: [44, 46],
+    iconAnchor: [22, 40],
+    html: `<div class="gd-marker" style="width:44px;height:46px;color:#2fbf71">
       ${label ? chip(label, flag, "rgba(47,191,113,.6)") : ""}
-      <span class="gd-ring" style="left:11px;bottom:-6px;width:24px;height:24px"></span>
-      <span class="gd-ring" style="left:11px;bottom:-6px;width:24px;height:24px"></span>
-      <span style="position:absolute;left:50%;bottom:4px;transform:translateX(-50%);width:16px;height:5px;border-radius:999px;background:rgba(8,12,18,.32);filter:blur(2px)"></span>
-      <div class="gd-pin" style="position:absolute;left:6px;top:0;width:34px;height:42px;filter:drop-shadow(0 7px 9px rgba(8,12,18,.45))">
-        <svg width="34" height="42" viewBox="0 0 34 42" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id="gdA" x1="6" y1="2" x2="28" y2="38" gradientUnits="userSpaceOnUse">
-              <stop stop-color="#5FE0A0"/><stop offset="1" stop-color="#1E9E5C"/>
-            </linearGradient>
-          </defs>
-          <path d="M17 41C17 41 30 24.6 30 15.8A13 13 0 1 0 4 15.8C4 24.6 17 41 17 41Z"
-            fill="url(#gdA)" stroke="rgba(8,26,18,.8)" stroke-width="1.7" stroke-linejoin="round"/>
-          <g fill="rgba(8,26,18,.86)">
-            <circle cx="17" cy="10.4" r="3.1"/>
-            <path d="M17 14.4c-3.1 0-5.2 1.9-5.6 4.7l-.4 3.1a1.5 1.5 0 0 0 3 .4l.4-2.9v3.2l-1 5.1a1.6 1.6 0 0 0 3.1.5l.9-4.2h.1l.9 4.2a1.6 1.6 0 0 0 3.1-.5l-1-5.1v-3.2l.4 2.9a1.5 1.5 0 0 0 3-.4l-.4-3.1c-.4-2.8-2.5-4.7-5.5-4.7Z"/>
+      <span class="gd-ring" style="left:8px;bottom:2px;width:28px;height:28px"></span>
+      <span class="gd-ring" style="left:8px;bottom:2px;width:28px;height:28px"></span>
+      <span style="position:absolute;left:50%;bottom:9px;transform:translate(-50%,50%);width:26px;height:11px;border-radius:999px;background:radial-gradient(closest-side,rgba(47,191,113,.55),rgba(47,191,113,.12));border:1.4px solid rgba(47,191,113,.85);box-shadow:0 0 12px rgba(47,191,113,.35)"></span>
+      <span style="position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:13px;height:4px;border-radius:999px;background:rgba(8,12,18,.32);filter:blur(1.6px)"></span>
+      <div class="gd-figure" style="position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:20px;height:30px;filter:drop-shadow(0 4px 6px rgba(8,18,14,.5))">
+        <svg width="20" height="30" viewBox="0 0 20 30" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <g stroke="#07130d" stroke-width="1.1" stroke-linejoin="round">
+            <circle cx="10" cy="5" r="4" fill="#5FE0A0"/>
+            <path d="M10 10.4c-3.2 0-5.4 2-5.9 5l-.6 3.6a1.6 1.6 0 0 0 3.1.6l.7-3.3v3.4l-1.1 7.6a1.7 1.7 0 0 0 3.3.5l1.1-5.3h.6l1.1 5.3a1.7 1.7 0 0 0 3.3-.5l-1.1-7.6v-3.4l.7 3.3a1.6 1.6 0 0 0 3.1-.6l-.6-3.6c-.5-3-2.7-5-5.9-5Z" fill="#34C97E"/>
           </g>
-          <path d="M9.4 9.4a9.6 9.6 0 0 1 5.4-3.4" stroke="rgba(255,255,255,.5)" stroke-width="1.7" stroke-linecap="round"/>
+          <path d="M7.3 3a4.2 4.2 0 0 1 2.4-1.4" stroke="rgba(255,255,255,.6)" stroke-width="1.2" stroke-linecap="round"/>
         </svg>
       </div>
     </div>`,
   });
 }
+
 
 /** Small readout that rides the middle of the guess → answer trail. */
 function distancePin(text: string) {

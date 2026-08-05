@@ -177,6 +177,23 @@
   transform-origin: 50% 100%;
 }
 
+.gd-figure {
+  animation: gd-figure-rise 420ms cubic-bezier(0.22, 1.15, 0.36, 1) both;
+  transform-origin: 50% 100%;
+}
+
+@keyframes gd-figure-rise {
+  0% {
+    transform: translateX(-50%) translateY(6px) scale(0.7);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(-50%) translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+
 .gd-ring {
   position: absolute;
   border-radius: 999px;

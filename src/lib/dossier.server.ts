@@ -31,7 +31,7 @@ export type Dossier = {
   facts: { label: string; value: string }[];
 };
 
-type Place = { locality?: string; region?: string; country?: string };
+type Place = { locality?: string | undefined; region?: string | undefined; country?: string | undefined };
 
 async function reverseGeocode(lat: number, lng: number): Promise<Place> {
   try {

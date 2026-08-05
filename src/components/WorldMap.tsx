@@ -165,7 +165,7 @@ export default function WorldMap({
     L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
       subdomains: "abcd",
       pane: "streetPane",
-      maxZoom: 19,
+      maxZoom: 20,
       maxNativeZoom: 19,
       keepBuffer: 4,
       updateWhenIdle: false,

@@ -154,13 +154,26 @@ export default function WorldMap({
       doubleClickZoom: mode === "guess",
 
     });
-    // National Geographic's atlas raster: saturated relief, strong coloured
-    // country fills and crisp political boundaries at every zoom level.
-    L.tileLayer(
+    // Two-layer basemap. NatGeo's atlas raster gives the saturated relief and
+    // strong political fills we want at world/continent zoom, but it thins out
+    // (and eventually has no tiles) when you push in close. CARTO Voyager runs
+    // underneath with real street-level data all the way to z19, so once NatGeo
+    // stops being useful we simply fade it away and the detailed sheet shows.
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+      subdomains: "abcd",
+      maxZoom: 20,
+      maxNativeZoom: 19,
+      keepBuffer: 4,
+      updateWhenIdle: false,
+      updateWhenZooming: true,
+      crossOrigin: true,
+    }).addTo(map);
+
+    const atlas = L.tileLayer(
       "https://server.arcgisonline.com/ArcGIS/rest/services/NatGeo_World_Map/MapServer/tile/{z}/{y}/{x}",
       {
-        maxZoom: 18,
-        maxNativeZoom: 16,
+        maxZoom: 20,
+        maxNativeZoom: 12,
         noWrap: false,
         keepBuffer: 4,
         updateWhenIdle: false,
@@ -173,9 +186,11 @@ export default function WorldMap({
     // guesser needs them. Overlay our own ink hairlines below z5 and fade them
     // out once the raster's own borders take over.
     let borders: L.GeoJSON | null = null;
-    const syncBorders = () => {
-      if (!borders) return;
+    const syncLayers = () => {
       const z = map.getZoom();
+      // Full atlas up to z11, dissolve across z11→z13, pure Voyager beyond.
+      atlas.setOpacity(z <= 11 ? 1 : z >= 13 ? 0 : 1 - (z - 11) / 2);
+      if (!borders) return;
       borders.setStyle({ opacity: z < 5 ? 0.75 : 0, weight: z < 3 ? 0.9 : 1.1 });
     };
     loadBorders().then((geo) => {
@@ -185,9 +200,12 @@ export default function WorldMap({
         pane: "overlayPane",
         style: { color: "#1e2b35", weight: 0.9, opacity: 0.75, fill: false, lineJoin: "round" },
       }).addTo(map);
-      syncBorders();
+      syncLayers();
     });
-    map.on("zoomend", syncBorders);
+    map.on("zoomend", syncLayers);
+    map.on("zoom", syncLayers);
+    syncLayers();
+
 
     map.on("click", (e: L.LeafletMouseEvent) => {
       pickRef.current?.({ lat: e.latlng.lat, lng: ((e.latlng.lng + 540) % 360) - 180 });

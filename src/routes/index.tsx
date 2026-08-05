@@ -534,9 +534,9 @@ const MODES: {
   },
   {
     id: "country",
-    label: "Four countries",
-    hint: "Multiple choice",
-    blurb: "Name the country from four flags. Scored simply: how many you get right.",
+    label: "Multiple choice",
+    hint: "Pick the country",
+    blurb: "Name the country from a shortlist of flags. Scored simply: how many you get right.",
     Icon: Flag,
   },
 ];
@@ -568,6 +568,7 @@ function Home({
 }) {
   const [level, setLevel] = useState(LEVELS[0]!.id);
   const [mode, setMode] = useState<GameMode>("pin");
+  const [optionCount, setOptionCount] = useState(4);
   const active = LEVELS.find((l) => l.id === level)!;
   const drops = active.drops;
   const activeMode = MODES.find((m) => m.id === mode)!;
@@ -659,8 +660,42 @@ function Home({
             })}
           </div>
 
+          {mode === "country" ? (
+            <div className="mt-5 sm:mt-8">
+              <StepLabel n="02" title="How many options" value={`${optionCount} countries`} />
+              <div className="grid grid-cols-3 gap-2.5">
+                {[4, 6, 8].map((n) => {
+                  const on = optionCount === n;
+                  return (
+                    <button
+                      key={n}
+                      onClick={() => setOptionCount(n)}
+                      aria-pressed={on}
+                      className={`flex h-14 flex-col items-center justify-center rounded-lg border transition-colors ${
+                        on
+                          ? "border-primary/60 bg-secondary"
+                          : "border-border bg-surface-raised/30 hover:border-foreground/25"
+                      }`}
+                    >
+                      <span
+                        className={`font-display text-lg font-semibold tabular-nums ${
+                          on ? "text-foreground" : "text-muted-foreground"
+                        }`}
+                      >
+                        {n}
+                      </span>
+                      <span className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+                        {n === 4 ? "Classic" : n === 6 ? "Tighter" : "Brutal"}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
+
           <div className="mt-5 sm:mt-8">
-            <StepLabel n="02" title="How long you play" value={`${drops} drops`} />
+            <StepLabel n={mode === "country" ? "03" : "02"} title="How long you play" value={`${drops} drops`} />
             <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface-raised/30">
               {LEVELS.map((l) => {
                 const on = level === l.id;
@@ -765,6 +800,8 @@ function RoundResultOverlay({
   correctCount,
   answered,
   totalRounds,
+  onExplain,
+  dossierReady,
 }: {
   result: RoundResult;
   isLast: boolean;
@@ -772,6 +809,8 @@ function RoundResultOverlay({
   correctCount: number;
   answered: number;
   totalRounds: number;
+  onExplain: () => void;
+  dossierReady: boolean;
 }) {
   const isCountry = result.mode === "country";
   const animatedScore = useCountUp(result.score);
@@ -896,7 +935,25 @@ function RoundResultOverlay({
               ))}
             </div>
           </div>
-          <div className="px-5 pb-5 sm:px-6">
+
+          <div className="px-5 pt-4 sm:px-6">
+            <button
+              onClick={onExplain}
+              className="group flex w-full items-center gap-3 rounded-lg border border-primary/35 bg-primary/[0.06] px-4 py-3.5 text-left transition hover:border-primary/60 hover:bg-primary/[0.1]"
+            >
+              <Sparkles className="h-4 w-4 shrink-0 text-primary" />
+              <span className="min-w-0">
+                <span className="block font-display text-sm font-medium text-foreground">
+                  Why was it here?
+                </span>
+                <span className="block text-[11px] text-muted-foreground">
+                  {dossierReady ? "Read the field dossier" : "Building the evidence report…"}
+                </span>
+              </span>
+              <ArrowRight className="ml-auto h-4 w-4 shrink-0 text-primary transition-transform group-hover:translate-x-0.5" />
+            </button>
+          </div>
+          <div className="px-5 pb-5 pt-3 sm:px-6">
             <button
               onClick={onNext}
               className="group flex w-full items-center justify-center gap-2 rounded-md bg-primary py-3.5 font-display text-sm font-semibold text-primary-foreground transition hover:brightness-105"
@@ -984,6 +1041,25 @@ function RoundResultOverlay({
             </p>
           </div>
         </div>
+
+
+          <div className="px-5 pt-4 sm:px-6">
+            <button
+              onClick={onExplain}
+              className="group flex w-full items-center gap-3 rounded-lg border border-primary/35 bg-primary/[0.06] px-4 py-3.5 text-left transition hover:border-primary/60 hover:bg-primary/[0.1]"
+            >
+              <Sparkles className="h-4 w-4 shrink-0 text-primary" />
+              <span className="min-w-0">
+                <span className="block font-display text-sm font-medium text-foreground">
+                  Why was it here?
+                </span>
+                <span className="block text-[11px] text-muted-foreground">
+                  {dossierReady ? "Read the field dossier" : "Building the evidence report…"}
+                </span>
+              </span>
+              <ArrowRight className="ml-auto h-4 w-4 shrink-0 text-primary transition-transform group-hover:translate-x-0.5" />
+            </button>
+          </div>
 
         {/* Score footer */}
         <div>

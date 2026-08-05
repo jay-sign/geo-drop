@@ -150,14 +150,22 @@ export default function WorldMap({
       doubleClickZoom: mode === "guess",
 
     });
+    map.createPane("streetPane");
+    const streetPane = map.getPane("streetPane");
+    if (streetPane) streetPane.style.zIndex = "210";
+    map.createPane("atlasPane");
+    const atlasPane = map.getPane("atlasPane");
+    if (atlasPane) atlasPane.style.zIndex = "220";
+
     // Two-layer basemap. NatGeo's atlas raster gives the saturated relief and
     // strong political fills we want at world/continent zoom, but it thins out
-    // (and eventually has no tiles) when you push in close. CARTO Voyager runs
-    // underneath with real street-level data all the way to z19, so once NatGeo
-    // stops being useful we simply fade it away and the detailed sheet shows.
+    // (and eventually has no tiles) when you push in close. CARTO Voyager has
+    // real street-level data through z19. The explicit panes prevent an empty,
+    // transparent atlas tile from masking the detailed layer in some browsers.
     L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
       subdomains: "abcd",
-      maxZoom: 20,
+      pane: "streetPane",
+      maxZoom: 19,
       maxNativeZoom: 19,
       keepBuffer: 4,
       updateWhenIdle: false,
@@ -168,7 +176,8 @@ export default function WorldMap({
     const atlas = L.tileLayer(
       "https://server.arcgisonline.com/ArcGIS/rest/services/NatGeo_World_Map/MapServer/tile/{z}/{y}/{x}",
       {
-        maxZoom: 20,
+        pane: "atlasPane",
+        maxZoom: 12,
         maxNativeZoom: 12,
         noWrap: false,
         keepBuffer: 4,
@@ -182,10 +191,20 @@ export default function WorldMap({
     // guesser needs them. Overlay our own ink hairlines below z5 and fade them
     // out once the raster's own borders take over.
     let borders: L.GeoJSON | null = null;
+    let atlasVisible = true;
     const syncLayers = () => {
       const z = map.getZoom();
-      // Full atlas up to z11, dissolve across z11→z13, pure Voyager beyond.
-      atlas.setOpacity(z <= 11 ? 1 : z >= 13 ? 0 : 1 - (z - 11) / 2);
+      // Fully remove the finite atlas beyond its useful range. Merely setting
+      // opacity to zero can leave its blank tile canvas composited above the
+      // street map on high-DPI/mobile browsers.
+      if (z >= 12 && atlasVisible) {
+        map.removeLayer(atlas);
+        atlasVisible = false;
+      } else if (z < 12 && !atlasVisible) {
+        atlas.addTo(map);
+        atlasVisible = true;
+      }
+      if (atlasVisible) atlas.setOpacity(z <= 11 ? 1 : 12 - z);
       if (!borders) return;
       borders.setStyle({ opacity: z < 5 ? 0.75 : 0, weight: z < 3 ? 0.9 : 1.1 });
     };

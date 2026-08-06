@@ -950,10 +950,10 @@ function RoundResultOverlay({
               <Sparkles className="h-4 w-4 shrink-0 text-primary" />
               <span className="min-w-0">
                 <span className="block font-display text-sm font-medium text-foreground">
-                  Why was it here?
+                  What gave it away?
                 </span>
                 <span className="block text-[11px] text-muted-foreground">
-                  {dossierReady ? "Read the field dossier" : "Building the evidence report…"}
+                  {dossierReady ? "Clues from your panorama" : "Reading the panorama…"}
                 </span>
               </span>
               <ArrowRight className="ml-auto h-4 w-4 shrink-0 text-primary transition-transform group-hover:translate-x-0.5" />
@@ -1057,10 +1057,10 @@ function RoundResultOverlay({
               <Sparkles className="h-4 w-4 shrink-0 text-primary" />
               <span className="min-w-0">
                 <span className="block font-display text-sm font-medium text-foreground">
-                  Why was it here?
+                  What gave it away?
                 </span>
                 <span className="block text-[11px] text-muted-foreground">
-                  {dossierReady ? "Read the field dossier" : "Building the evidence report…"}
+                  {dossierReady ? "Clues from your panorama" : "Reading the panorama…"}
                 </span>
               </span>
               <ArrowRight className="ml-auto h-4 w-4 shrink-0 text-primary transition-transform group-hover:translate-x-0.5" />

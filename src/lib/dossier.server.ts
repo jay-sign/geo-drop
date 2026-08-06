@@ -95,7 +95,8 @@ async function panoramaViews(panoId: string): Promise<string[]> {
       ? 2 ** zoom
       : Math.max(1, Math.ceil(size[0] / meta.tileSize));
     const rows = Math.max(1, Math.ceil(size[1] / meta.tileSize));
-    const y = rows > 1 ? 1 : 0; // horizon row
+    // The horizon sits at half the pyramid height; that's the row worth reading.
+    const y = Math.min(rows - 1, Math.floor(size[1] / 2 / meta.tileSize));
     const wanted = Array.from({ length: Math.min(cols, 4) }, (_, i) =>
       Math.round((i * cols) / Math.min(cols, 4)),
     );

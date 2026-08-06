@@ -474,7 +474,7 @@ function Game() {
             }`}
           >
             <button
-              onClick={submitGuess}
+              onClick={() => void submitGuess()}
               disabled={!guess}
               className="h-11 w-full rounded-md bg-primary font-display text-sm font-semibold tracking-[0.03em] text-primary-foreground transition-colors hover:brightness-105 disabled:cursor-not-allowed disabled:bg-transparent disabled:font-medium disabled:text-muted-foreground/80"
             >

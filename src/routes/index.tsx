@@ -50,6 +50,7 @@ type GameMode = "pin" | "country";
 type RoundResult = {
   mode: GameMode;
   actual: { lat: number; lng: number };
+  panoId?: string;
   guess?: { lat: number; lng: number };
   distanceKm?: number;
   pickedCountry?: Country | null;
@@ -216,6 +217,7 @@ function Game() {
       {
         mode: "pin",
         actual,
+        panoId: pano.panoId,
         guess,
         distanceKm: detail.distanceKm,
         score: detail.score,
@@ -237,6 +239,7 @@ function Game() {
       {
         mode: "country",
         actual: { lat: pano.lat, lng: pano.lng },
+        panoId: pano.panoId,
         pickedCountry: picked,
         correct,
         separationKm,
@@ -286,6 +289,7 @@ function Game() {
           lng: current.actual.lng,
           countryName: current.country?.name ?? null,
           countryCode: current.country?.code ?? null,
+          panoId: current.panoId ?? null,
         }
       : null,
   );

@@ -16,6 +16,7 @@ import {
   nearestCountry,
   type Country,
 } from "@/lib/countries";
+import { countryAtPoint } from "@/lib/borders";
 import { nextDrop } from "@/lib/drops";
 import DossierOverlay, { useDossier } from "@/components/Dossier";
 import type { PanoData, PanoLink } from "@/lib/streetview-types";
@@ -199,10 +200,11 @@ function Game() {
     void loadNextRound();
   };
 
-  const submitGuess = () => {
+  const submitGuess = async () => {
     if (!guess || !pano) return;
     const actual = { lat: pano.lat, lng: pano.lng };
-    const guessCountry = nearestCountry(guess);
+    // Real borders, not nearest centroid: a pin in Punjab is India, not Pakistan.
+    const guessCountry = (await countryAtPoint(guess)) ?? nearestCountry(guess);
     const detail = scoreGuess({
       guess,
       actual,
@@ -472,7 +474,7 @@ function Game() {
             }`}
           >
             <button
-              onClick={submitGuess}
+              onClick={() => void submitGuess()}
               disabled={!guess}
               className="h-11 w-full rounded-md bg-primary font-display text-sm font-semibold tracking-[0.03em] text-primary-foreground transition-colors hover:brightness-105 disabled:cursor-not-allowed disabled:bg-transparent disabled:font-medium disabled:text-muted-foreground/80"
             >

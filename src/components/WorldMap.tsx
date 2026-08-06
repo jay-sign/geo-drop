@@ -16,15 +16,8 @@ type Props = {
   onPick?: (p: LatLng) => void;
 };
 
-/** Natural Earth 110m country outlines, fetched once and shared per session. */
-const BORDERS_URL = "https://cdn.jsdelivr.net/gh/johan/world.geo.json@master/countries.geo.json";
-let bordersPromise: Promise<GeoJSON.GeoJsonObject | null> | null = null;
-function loadBorders(): Promise<GeoJSON.GeoJsonObject | null> {
-  bordersPromise ??= fetch(BORDERS_URL)
-    .then((r) => (r.ok ? (r.json() as Promise<GeoJSON.GeoJsonObject>) : null))
-    .catch(() => null);
-  return bordersPromise;
-}
+import { loadBorders } from "@/lib/borders";
+
 
 const esc = (s: string) => s.replace(/[<>&"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -123,6 +116,8 @@ export default function WorldMap({
   const mapRef = useRef<L.Map | null>(null);
   const layerRef = useRef<L.LayerGroup | null>(null);
   const pickRef = useRef(onPick);
+  /** Longitude of the last click, on the exact world copy it happened in. */
+  const rawLngRef = useRef<number | null>(null);
   pickRef.current = onPick;
 
   useEffect(() => {
@@ -210,7 +205,7 @@ export default function WorldMap({
     };
     loadBorders().then((geo) => {
       if (!mapRef.current || !geo) return;
-      borders = L.geoJSON(geo, {
+      borders = L.geoJSON(geo as unknown as GeoJSON.GeoJsonObject, {
         interactive: false,
         pane: "overlayPane",
         style: { color: "#1e2b35", weight: 0.9, opacity: 0.75, fill: false, lineJoin: "round" },
@@ -223,7 +218,10 @@ export default function WorldMap({
 
 
     map.on("click", (e: L.LeafletMouseEvent) => {
-      pickRef.current?.({ lat: e.latlng.lat, lng: ((e.latlng.lng + 540) % 360) - 180 });
+      // Keep the exact world copy the player clicked on so the pin lands under
+      // the cursor, while reporting a canonical [-180,180) longitude upstream.
+      rawLngRef.current = e.latlng.lng;
+      pickRef.current?.({ lat: e.latlng.lat, lng: ((((e.latlng.lng + 180) % 360) + 360) % 360) - 180 });
     });
     layerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
@@ -260,12 +258,20 @@ export default function WorldMap({
     if (!map || !layer) return;
     layer.clearLayers();
 
-    // Draw the guess on the world copy nearest the answer so the pins and the
-    // trail between them always agree with each other.
+    // Draw the guess on the world copy the player is actually looking at: the
+    // copy they clicked in guess mode, or the copy nearest the answer in result
+    // mode, so pin and trail never jump to the other side of the world.
     let guessLng = guess?.lng ?? 0;
-    if (guess && actual) {
-      while (guessLng - actual.lng > 180) guessLng -= 360;
-      while (actual.lng - guessLng > 180) guessLng += 360;
+    if (guess) {
+      const raw = rawLngRef.current;
+      const anchor =
+        mode === "result" && actual
+          ? actual.lng
+          : raw !== null && Math.abs((((raw - guess.lng) % 360) + 360) % 360) % 360 < 0.001
+            ? raw
+            : map.getCenter().lng;
+      while (guessLng - anchor > 180) guessLng -= 360;
+      while (anchor - guessLng > 180) guessLng += 360;
     }
 
     if (mode === "result" && guess && actual) {

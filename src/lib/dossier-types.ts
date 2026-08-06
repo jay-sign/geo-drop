@@ -20,4 +20,6 @@ export type Dossier = {
   giveaway: string;
   clues: DossierClue[];
   facts: { label: string; value: string }[];
+  /** True when the clues were read off the player's actual panorama imagery. */
+  fromImagery?: boolean;
 };

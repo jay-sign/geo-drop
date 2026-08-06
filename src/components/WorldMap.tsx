@@ -203,7 +203,7 @@ export default function WorldMap({
     };
     loadBorders().then((geo) => {
       if (!mapRef.current || !geo) return;
-      borders = L.geoJSON(geo, {
+      borders = L.geoJSON(geo as unknown as GeoJSON.GeoJsonObject, {
         interactive: false,
         pane: "overlayPane",
         style: { color: "#1e2b35", weight: 0.9, opacity: 0.75, fill: false, lineJoin: "round" },
@@ -216,7 +216,10 @@ export default function WorldMap({
 
 
     map.on("click", (e: L.LeafletMouseEvent) => {
-      pickRef.current?.({ lat: e.latlng.lat, lng: ((e.latlng.lng + 540) % 360) - 180 });
+      // Keep the exact world copy the player clicked on so the pin lands under
+      // the cursor, while reporting a canonical [-180,180) longitude upstream.
+      rawLngRef.current = e.latlng.lng;
+      pickRef.current?.({ lat: e.latlng.lat, lng: ((((e.latlng.lng + 180) % 360) + 360) % 360) - 180 });
     });
     layerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;

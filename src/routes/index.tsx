@@ -16,6 +16,7 @@ import {
   nearestCountry,
   type Country,
 } from "@/lib/countries";
+import { countryAtPoint } from "@/lib/borders";
 import { nextDrop } from "@/lib/drops";
 import DossierOverlay, { useDossier } from "@/components/Dossier";
 import type { PanoData, PanoLink } from "@/lib/streetview-types";

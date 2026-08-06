@@ -1,17 +1,22 @@
 /**
- * "Why here" dossier: after a guess is locked in, we explain what actually
- * gives this location away — the road furniture, script, plates, vegetation and
- * cultural tells a good player would have read off the panorama.
+ * "Why here" dossier — GeoGuessr-style *metas*.
  *
- * Two steps: a best-effort reverse geocode for real place names, then a single
- * Lovable AI call that turns coordinates + place into readable field evidence.
+ * Real GeoGuessr players don't read essays: they read a handful of hard tells
+ * off the actual photo (bollard shape, plate colour, pole type, script). So we
+ * do the same — we send the model the player's own panorama tiles and ask for
+ * a few very short, image-grounded observations rather than country trivia.
  */
 
 import type { Dossier, DossierClue } from "./dossier-types";
+import { fetchTile, getPanoMetadata } from "./streetview.server";
 
 export type { Dossier, DossierClue };
 
-type Place = { locality?: string | undefined; region?: string | undefined; country?: string | undefined };
+type Place = {
+  locality?: string | undefined;
+  region?: string | undefined;
+  country?: string | undefined;
+};
 
 async function reverseGeocode(lat: number, lng: number): Promise<Place> {
   try {
@@ -64,13 +69,58 @@ function parseJson(text: string): unknown {
   }
 }
 
+function toBase64(buf: ArrayBuffer): string {
+  const bytes = new Uint8Array(buf);
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(bin);
+}
+
+/**
+ * Grab the actual imagery the player looked at: the four horizon-facing tiles
+ * of the zoom-2 pyramid (roughly N/E/S/W), which is where every readable meta
+ * lives. Small enough to send inline, sharp enough to read a number plate.
+ */
+async function panoramaViews(panoId: string): Promise<string[]> {
+  try {
+    const meta = await getPanoMetadata(panoId);
+    if (!meta) return [];
+    const zoom = Math.min(2, meta.zoomSizes.length - 1);
+    if (zoom < 0) return [];
+    const size = meta.zoomSizes[zoom];
+    if (!size) return [];
+    const cols = meta.powerOfTwoPyramid
+      ? 2 ** zoom
+      : Math.max(1, Math.ceil(size[0] / meta.tileSize));
+    const rows = Math.max(1, Math.ceil(size[1] / meta.tileSize));
+    const y = rows > 1 ? 1 : 0; // horizon row
+    const wanted = Array.from({ length: Math.min(cols, 4) }, (_, i) =>
+      Math.round((i * cols) / Math.min(cols, 4)),
+    );
+    const tiles = await Promise.all(
+      wanted.map((x) => fetchTile(panoId, x, y, zoom).catch(() => null)),
+    );
+    return tiles
+      .filter((t): t is { body: ArrayBuffer; ok: boolean } => !!t && t.ok)
+      .map((t) => `data:image/jpeg;base64,${toBase64(t.body)}`);
+  } catch {
+    return [];
+  }
+}
+
 export async function buildDossier(input: {
   lat: number;
   lng: number;
   countryName: string | null;
   countryCode: string | null;
+  panoId: string | null;
 }): Promise<Dossier> {
-  const place = await reverseGeocode(input.lat, input.lng);
+  const [place, images] = await Promise.all([
+    reverseGeocode(input.lat, input.lng),
+    input.panoId ? panoramaViews(input.panoId) : Promise.resolve([]),
+  ]);
   const country = place.country || input.countryName || "an unknown country";
   const where = [place.locality, place.region, country].filter(Boolean).join(", ");
 
@@ -78,32 +128,37 @@ export async function buildDossier(input: {
   const fallback: Dossier = {
     place: place.locality || place.region || country,
     region: where,
-    headline: `You were in ${country}`,
-    summary: `This drop sits at ${input.lat.toFixed(3)}, ${input.lng.toFixed(3)} — ${where}.`,
+    headline: country,
+    summary: "",
     giveaway: "",
     clues: [],
     facts: [],
   };
   if (!key) return fallback;
 
-  const prompt = `You are a world-class GeoGuessr coach writing a short field dossier for a location a player just guessed.
+  const prompt = `You are a top-tier GeoGuessr player calling out the metas for a round.
 
-Location: latitude ${input.lat.toFixed(5)}, longitude ${input.lng.toFixed(5)}
-Place: ${where}${input.countryCode ? ` (ISO ${input.countryCode})` : ""}
+${images.length ? `The attached photos are the ACTUAL Street View panorama the player saw (views around the horizon). Base every clue on what is VISIBLE in those photos — name the object you can see. Never invent a detail that is not in the images.` : `No imagery is available; keep clues to hard, region-specific metas.`}
 
-Write the evidence that identifies this exact place from a street-level 360° photo. Be concrete and specific to this country/region — never generic. Prefer tells a player can literally see: driving side, road line colours and markings, bollard and guardrail styles, licence-plate colour/format, common car models and their origin, utility pole material and shape, road-sign shapes/fonts/language and script, house numbering, roof and wall materials, vegetation and soil colour, terrain, climate cues, sun position for hemisphere, and regional culture markers. Where a tell narrows it further than the country (a state, province or a specific stretch of road), say so.
+Ground truth: ${where}${input.countryCode ? ` (ISO ${input.countryCode})` : ""}, at ${input.lat.toFixed(4)}, ${input.lng.toFixed(4)}.
 
-Return ONLY strict JSON in this shape:
+Write like a player talking, not an encyclopedia. Extremely short. No filler, no "this suggests", no restating the country name in every line.
+
+Return ONLY strict JSON:
 {
-  "headline": "under 60 chars, punchy, e.g. 'Red soil and left-hand traffic: Kenya'",
-  "summary": "2-3 sentences, warm and confident, explaining how the region reads at a glance",
-  "giveaway": "one sentence: the single most decisive tell here",
+  "headline": "max 6 words, the call, e.g. 'Bollards and red soil: Kenya'",
+  "giveaway": "max 18 words: the single decisive thing visible here",
   "clues": [
-    { "kind": "road|sign|vehicle|nature|architecture|utility|culture|climate", "title": "3-5 words", "detail": "1-2 sentences, specific" }
+    { "kind": "road|sign|vehicle|nature|architecture|utility|culture|climate",
+      "title": "2-4 words naming the object seen",
+      "detail": "max 14 words: what it looks like and what it narrows it to" }
   ],
-  "facts": [ { "label": "2-3 words e.g. 'Drives on'", "value": "short, e.g. 'Left'" } ]
+  "facts": [ { "label": "1-2 words", "value": "1-3 words" } ]
 }
-Give exactly 6 clues spanning different kinds, and 4 facts (include driving side, language/script, plate style, and one regional fact).`;
+Exactly 5 clues of different kinds, all tied to something in the photos. Exactly 4 facts (driving side, script/language, plate style, region).`;
+
+  const content: unknown[] = [{ type: "text", text: prompt }];
+  for (const url of images) content.push({ type: "image_url", image_url: { url } });
 
   try {
     const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
@@ -111,13 +166,11 @@ Give exactly 6 clues spanning different kinds, and 4 facts (include driving side
       headers: { "Content-Type": "application/json", "Lovable-API-Key": key },
       body: JSON.stringify({
         model: "google/gemini-3.6-flash",
-        messages: [{ role: "user", content: prompt }],
+        messages: [{ role: "user", content }],
         response_format: { type: "json_object" },
       }),
       signal: AbortSignal.timeout(60000),
     });
-    if (res.status === 429) throw new Error("rate-limited");
-    if (res.status === 402) throw new Error("credits");
     if (!res.ok) throw new Error(`gateway ${res.status}`);
     const json = (await res.json()) as {
       choices?: { message?: { content?: string } }[];
@@ -130,7 +183,7 @@ Give exactly 6 clues spanning different kinds, and 4 facts (include driving side
     const clues = Array.isArray(parsed.clues)
       ? parsed.clues
           .filter((c) => c && typeof c.title === "string" && typeof c.detail === "string")
-          .slice(0, 8)
+          .slice(0, 6)
           .map((c) => ({
             kind: (KINDS as readonly string[]).includes(String(c.kind))
               ? (c.kind as DossierClue["kind"])
@@ -142,18 +195,19 @@ Give exactly 6 clues spanning different kinds, and 4 facts (include driving side
     const facts = Array.isArray(parsed.facts)
       ? parsed.facts
           .filter((f) => f && typeof f.label === "string" && typeof f.value === "string")
-          .slice(0, 6)
+          .slice(0, 4)
           .map((f) => ({ label: String(f.label), value: String(f.value) }))
       : [];
 
     return {
       place: place.locality || place.region || country,
       region: where,
-      headline: String(parsed.headline || fallback.headline).slice(0, 120),
-      summary: String(parsed.summary || fallback.summary),
+      headline: String(parsed.headline || fallback.headline).slice(0, 80),
+      summary: "",
       giveaway: String(parsed.giveaway || ""),
       clues,
       facts,
+      fromImagery: images.length > 0,
     };
   } catch {
     return fallback;

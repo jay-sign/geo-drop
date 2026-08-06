@@ -256,12 +256,20 @@ export default function WorldMap({
     if (!map || !layer) return;
     layer.clearLayers();
 
-    // Draw the guess on the world copy nearest the answer so the pins and the
-    // trail between them always agree with each other.
+    // Draw the guess on the world copy the player is actually looking at: the
+    // copy they clicked in guess mode, or the copy nearest the answer in result
+    // mode, so pin and trail never jump to the other side of the world.
     let guessLng = guess?.lng ?? 0;
-    if (guess && actual) {
-      while (guessLng - actual.lng > 180) guessLng -= 360;
-      while (actual.lng - guessLng > 180) guessLng += 360;
+    if (guess) {
+      const raw = rawLngRef.current;
+      const anchor =
+        mode === "result" && actual
+          ? actual.lng
+          : raw !== null && Math.abs((((raw - guess.lng) % 360) + 360) % 360) % 360 < 0.001
+            ? raw
+            : map.getCenter().lng;
+      while (guessLng - anchor > 180) guessLng -= 360;
+      while (anchor - guessLng > 180) guessLng += 360;
     }
 
     if (mode === "result" && guess && actual) {

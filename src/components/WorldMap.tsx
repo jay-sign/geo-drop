@@ -16,15 +16,8 @@ type Props = {
   onPick?: (p: LatLng) => void;
 };
 
-/** Natural Earth 110m country outlines, fetched once and shared per session. */
-const BORDERS_URL = "https://cdn.jsdelivr.net/gh/johan/world.geo.json@master/countries.geo.json";
-let bordersPromise: Promise<GeoJSON.GeoJsonObject | null> | null = null;
-function loadBorders(): Promise<GeoJSON.GeoJsonObject | null> {
-  bordersPromise ??= fetch(BORDERS_URL)
-    .then((r) => (r.ok ? (r.json() as Promise<GeoJSON.GeoJsonObject>) : null))
-    .catch(() => null);
-  return bordersPromise;
-}
+import { loadBorders } from "@/lib/borders";
+
 
 const esc = (s: string) => s.replace(/[<>&"]/g, (c) => `&#${c.charCodeAt(0)};`);
 

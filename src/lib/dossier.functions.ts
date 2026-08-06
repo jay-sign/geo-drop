@@ -6,6 +6,7 @@ const Input = z.object({
   lng: z.number(),
   countryName: z.string().nullable(),
   countryCode: z.string().nullable(),
+  panoId: z.string().nullable().default(null),
 });
 
 export const getDossier = createServerFn({ method: "POST" })

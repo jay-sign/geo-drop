@@ -44,10 +44,11 @@ export function useDossier(input: {
   lng: number;
   countryName: string | null;
   countryCode: string | null;
+  panoId: string | null;
 } | null) {
   const [data, setData] = useState<Dossier | null>(null);
   const [failed, setFailed] = useState(false);
-  const key = input ? `${input.lat.toFixed(5)},${input.lng.toFixed(5)}` : null;
+  const key = input ? `${input.panoId ?? ""}:${input.lat.toFixed(5)},${input.lng.toFixed(5)}` : null;
   const lastKey = useRef<string | null>(null);
 
   useEffect(() => {

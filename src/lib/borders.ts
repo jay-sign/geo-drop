@@ -60,6 +60,29 @@ function hitsFeature(f: Feature, x: number, y: number): boolean {
   return false;
 }
 
+/** Natural Earth names that differ from our ISO-style country list. */
+const ALIASES: Record<string, string> = {
+  "the bahamas": "Bahamas",
+  brunei: "Brunei Darussalam",
+  "ivory coast": "Côte d'Ivoire",
+  "democratic republic of the congo": "Congo DRC",
+  "republic of the congo": "Congo",
+  "northern cyprus": "Cyprus",
+  "guinea bissau": "Guinea-Bissau",
+  macedonia: "North Macedonia",
+  russia: "Russian Federation",
+  "republic of serbia": "Serbia",
+  swaziland: "Eswatini",
+  "east timor": "Timor-Leste",
+  "united republic of tanzania": "Tanzania",
+  "united states of america": "United States",
+};
+
+function toCountry(name: string | undefined): Country | null {
+  if (!name) return null;
+  return countryByName(ALIASES[name.toLowerCase()] ?? name);
+}
+
 /**
  * Resolve which country a coordinate falls inside. Async because the outline
  * set is fetched lazily; resolves instantly on every call after the first.

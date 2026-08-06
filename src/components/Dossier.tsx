@@ -44,10 +44,11 @@ export function useDossier(input: {
   lng: number;
   countryName: string | null;
   countryCode: string | null;
+  panoId: string | null;
 } | null) {
   const [data, setData] = useState<Dossier | null>(null);
   const [failed, setFailed] = useState(false);
-  const key = input ? `${input.lat.toFixed(5)},${input.lng.toFixed(5)}` : null;
+  const key = input ? `${input.panoId ?? ""}:${input.lat.toFixed(5)},${input.lng.toFixed(5)}` : null;
   const lastKey = useRef<string | null>(null);
 
   useEffect(() => {
@@ -81,36 +82,30 @@ export function useDossier(input: {
   return { dossier: data, failed };
 }
 
-function ClueCard({ clue, index }: { clue: DossierClue; index: number }) {
+function ClueRow({ clue, index }: { clue: DossierClue; index: number }) {
   const Icon = ICONS[clue.kind] ?? Landmark;
   return (
-    <article
-      className="gd-rise group relative flex gap-4 rounded-xl border border-border bg-surface-raised/40 p-4 transition-colors hover:border-primary/45 sm:p-5"
-      style={{ animationDelay: `${80 + index * 55}ms` }}
+    <li
+      className="gd-rise flex items-start gap-3 border-b border-border/70 py-3 last:border-b-0"
+      style={{ animationDelay: `${60 + index * 45}ms` }}
     >
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-primary transition-colors group-hover:border-primary/50">
-        <Icon className="h-[18px] w-[18px]" />
+      <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-card text-primary">
+        <Icon className="h-[15px] w-[15px]" />
       </span>
       <div className="min-w-0">
-        <p className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
-          {KIND_LABEL[clue.kind]}
-        </p>
-        <h3 className="mt-1 font-display text-base font-medium leading-snug text-foreground sm:text-lg">
+        <p className="text-[13px] font-medium leading-snug text-foreground sm:text-sm">
           {clue.title}
-        </h3>
-        <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground sm:text-sm">
-          {clue.detail}
+          <span className="ml-2 text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+            {KIND_LABEL[clue.kind]}
+          </span>
         </p>
+        <p className="mt-0.5 text-[12.5px] leading-snug text-muted-foreground">{clue.detail}</p>
       </div>
-    </article>
+    </li>
   );
 }
 
-function SkeletonLine({ w }: { w: string }) {
-  return <span className="block h-3 rounded-full bg-foreground/10" style={{ width: w }} />;
-}
-
-/** Full-screen evidence report: why this place could only be this place. */
+/** Compact meta card: the few things in this photo that give the place away. */
 export default function DossierOverlay({
   dossier,
   failed,
@@ -140,142 +135,97 @@ export default function DossierOverlay({
   const loading = !dossier && !failed;
 
   return (
-    <div className="fixed inset-0 z-[1200] overflow-y-auto overscroll-contain bg-surface-deep">
-      <div aria-hidden className="graticule pointer-events-none fixed inset-0 opacity-40" />
+    <div
+      className="fixed inset-0 z-[1200] flex items-center justify-center bg-surface-deep/85 p-3 backdrop-blur-sm sm:p-6"
+      onClick={onClose}
+    >
       <div
-        aria-hidden
-        className="pointer-events-none fixed inset-0"
-        style={{
-          background:
-            "radial-gradient(75rem 45rem at 8% -12%, var(--surface-raised), transparent 70%)",
-          opacity: 0.85,
-        }}
-      />
-
-      <div className="relative mx-auto w-full max-w-5xl px-4 pb-28 pt-4 sm:px-8 sm:pt-6">
-        <div className="flex items-center justify-between gap-3">
-          <span className="flex items-center gap-2.5 text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
-            <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-            Field dossier
-          </span>
+        onClick={(e) => e.stopPropagation()}
+        className="gd-rise flex max-h-full w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-hud"
+      >
+        <div className="flex items-center gap-2.5 border-b border-border px-5 py-3.5">
+          {flag ? (
+            <img
+              src={flag}
+              alt=""
+              className="h-4 w-6 rounded-[2px] object-cover ring-1 ring-border"
+            />
+          ) : null}
+          <p className="min-w-0 truncate text-[13px] text-muted-foreground">
+            {dossier?.region || place}
+          </p>
           <button
             onClick={onClose}
-            className="inline-flex h-10 items-center gap-2 rounded-md border border-border px-3.5 text-[13px] text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground"
+            aria-label="Close"
+            className="ml-auto flex h-7 w-7 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground"
           >
-            <X className="h-4 w-4" />
-            Close
+            <X className="h-3.5 w-3.5" />
           </button>
         </div>
 
-        <header className="mt-8 border-b border-border pb-8 sm:mt-12">
-          <div className="flex items-center gap-3">
-            {flag ? (
-              <img
-                src={flag}
-                alt=""
-                className="h-7 w-[2.6rem] rounded-[3px] object-cover ring-1 ring-border"
-              />
-            ) : null}
-            <p className="min-w-0 truncate text-sm text-muted-foreground">
-              {dossier?.region || place}
-            </p>
-            <span className="ml-auto hidden shrink-0 text-[11px] tabular-nums text-muted-foreground sm:block">
-              {coords}
-            </span>
-          </div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+          <p className="text-[10px] uppercase tracking-[0.24em] text-primary">
+            {dossier?.fromImagery ? "Read off your panorama" : "Metas"}
+          </p>
 
           {loading ? (
-            <div className="mt-6 space-y-4">
-              <div className="gd-shimmer h-10 w-4/5 rounded-lg bg-foreground/10 sm:h-14" />
-              <div className="gd-shimmer h-10 w-2/5 rounded-lg bg-foreground/10 sm:h-14" />
-              <div className="mt-6 space-y-2.5">
-                <SkeletonLine w="92%" />
-                <SkeletonLine w="80%" />
-              </div>
-              <p className="pt-2 text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
-                Reading the evidence…
-              </p>
-            </div>
-          ) : (
-            <>
-              <h1 className="gd-rise mt-6 text-balance-tight font-display text-[clamp(1.9rem,6vw,3.6rem)] font-semibold leading-[1.04]">
-                {dossier?.headline ?? `You were in ${place}`}
-              </h1>
-              {dossier?.summary ? (
-                <p
-                  className="gd-rise mt-5 max-w-2xl text-balance-tight text-[15px] leading-relaxed text-muted-foreground sm:text-base"
-                  style={{ animationDelay: "60ms" }}
-                >
-                  {dossier.summary}
-                </p>
-              ) : null}
-            </>
-          )}
-        </header>
-
-        {dossier?.giveaway ? (
-          <section
-            className="gd-rise mt-8 rounded-xl border border-primary/35 bg-primary/[0.06] p-5 sm:p-7"
-            style={{ animationDelay: "100ms" }}
-          >
-            <p className="text-[10px] uppercase tracking-[0.24em] text-primary">
-              The dead giveaway
-            </p>
-            <p className="mt-3 font-display text-lg leading-snug text-foreground sm:text-2xl">
-              {dossier.giveaway}
-            </p>
-          </section>
-        ) : null}
-
-        {dossier?.facts?.length ? (
-          <section className="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-4">
-            {dossier.facts.map((f) => (
-              <div key={f.label} className="bg-card px-4 py-4 sm:px-5">
-                <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-                  {f.label}
-                </p>
-                <p className="mt-1.5 font-display text-base font-medium leading-tight text-foreground sm:text-lg">
-                  {f.value}
-                </p>
-              </div>
-            ))}
-          </section>
-        ) : null}
-
-        {loading ? (
-          <div className="mt-10 grid gap-3 sm:grid-cols-2">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div
-                key={i}
-                className="gd-shimmer h-28 rounded-xl border border-border bg-surface-raised/40"
-              />
-            ))}
-          </div>
-        ) : dossier?.clues.length ? (
-          <>
-            <p className="mt-12 border-b border-border pb-3 text-[10px] uppercase tracking-[0.24em] text-muted-foreground">
-              What gave it away
-            </p>
-            <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              {dossier.clues.map((c, i) => (
-                <ClueCard key={`${c.title}-${i}`} clue={c} index={i} />
+            <div className="mt-3 space-y-3">
+              <div className="gd-shimmer h-6 w-3/4 rounded-md bg-foreground/10" />
+              <div className="gd-shimmer h-12 rounded-lg bg-foreground/10" />
+              {Array.from({ length: 5 }).map((_, i) => (
+                <div key={i} className="gd-shimmer h-9 rounded-md bg-foreground/[0.07]" />
               ))}
             </div>
-          </>
-        ) : failed ? (
-          <p className="mt-10 text-sm text-muted-foreground">
-            The evidence report couldn&apos;t be built for this drop. Try the next one.
-          </p>
-        ) : null}
-      </div>
+          ) : failed && !dossier?.clues.length && !dossier?.giveaway ? (
+            <p className="mt-3 text-sm text-muted-foreground">
+              No clues could be read for this drop.
+            </p>
+          ) : (
+            <>
+              <h2 className="mt-2 font-display text-xl font-semibold leading-tight sm:text-2xl">
+                {dossier?.headline ?? place}
+              </h2>
 
-      <div className="pointer-events-none sticky bottom-0 z-10 flex justify-center bg-gradient-to-t from-surface-deep via-surface-deep/90 to-transparent px-4 pb-5 pt-10">
-        <button
-          onClick={onClose}
-          className="pointer-events-auto h-12 rounded-md bg-primary px-8 font-display text-sm font-semibold tracking-[0.03em] text-primary-foreground shadow-hud transition hover:brightness-105"
-        >
-          Back to result
-        </button>
+              {dossier?.giveaway ? (
+                <p className="mt-3 rounded-lg border border-primary/35 bg-primary/[0.06] px-4 py-3 text-[13.5px] leading-snug text-foreground">
+                  {dossier.giveaway}
+                </p>
+              ) : null}
+
+              {dossier?.clues.length ? (
+                <ul className="mt-3">
+                  {dossier.clues.map((c, i) => (
+                    <ClueRow key={`${c.title}-${i}`} clue={c} index={i} />
+                  ))}
+                </ul>
+              ) : null}
+
+              {dossier?.facts?.length ? (
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {dossier.facts.map((f) => (
+                    <span
+                      key={f.label}
+                      className="rounded-md border border-border bg-surface-raised/50 px-2.5 py-1 text-[11.5px] text-muted-foreground"
+                    >
+                      {f.label}: <span className="text-foreground">{f.value}</span>
+                    </span>
+                  ))}
+                </div>
+              ) : null}
+
+              <p className="mt-3 text-[11px] tabular-nums text-muted-foreground">{coords}</p>
+            </>
+          )}
+        </div>
+
+        <div className="border-t border-border p-3">
+          <button
+            onClick={onClose}
+            className="h-11 w-full rounded-lg bg-primary font-display text-sm font-semibold text-primary-foreground transition hover:brightness-105"
+          >
+            Back to result
+          </button>
+        </div>
       </div>
     </div>
   );

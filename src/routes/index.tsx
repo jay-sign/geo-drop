@@ -200,10 +200,11 @@ function Game() {
     void loadNextRound();
   };
 
-  const submitGuess = () => {
+  const submitGuess = async () => {
     if (!guess || !pano) return;
     const actual = { lat: pano.lat, lng: pano.lng };
-    const guessCountry = nearestCountry(guess);
+    // Real borders, not nearest centroid: a pin in Punjab is India, not Pakistan.
+    const guessCountry = (await countryAtPoint(guess)) ?? nearestCountry(guess);
     const detail = scoreGuess({
       guess,
       actual,

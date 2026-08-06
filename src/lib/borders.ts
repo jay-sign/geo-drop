@@ -96,7 +96,7 @@ export async function countryAtPoint(point: {
   if (geo?.features) {
     for (const f of geo.features) {
       if (!hitsFeature(f, lng, point.lat)) continue;
-      const match = countryByName(f.properties?.name);
+      const match = toCountry(f.properties?.name);
       if (match) return match;
     }
   }

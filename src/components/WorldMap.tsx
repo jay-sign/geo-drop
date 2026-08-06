@@ -116,6 +116,8 @@ export default function WorldMap({
   const mapRef = useRef<L.Map | null>(null);
   const layerRef = useRef<L.LayerGroup | null>(null);
   const pickRef = useRef(onPick);
+  /** Longitude of the last click, on the exact world copy it happened in. */
+  const rawLngRef = useRef<number | null>(null);
   pickRef.current = onPick;
 
   useEffect(() => {

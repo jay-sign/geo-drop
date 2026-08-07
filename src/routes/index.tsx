@@ -346,33 +346,31 @@ function Game() {
       <div className="pointer-events-none absolute left-0 right-0 top-0 z-[600] flex items-start justify-between gap-2 p-3 sm:p-5">
         <button
           onClick={() => setPhase("home")}
-          className="group pointer-events-auto inline-flex h-10 shrink-0 items-center gap-2 rounded-md border border-hud-border bg-hud/75 pl-2.5 pr-3.5 text-[13px] font-medium tracking-[0.02em] text-hud-foreground/80 shadow-hud backdrop-blur-xl transition-colors hover:border-foreground/20 hover:bg-hud/90 hover:text-hud-foreground sm:h-11 sm:pl-3 sm:pr-4"
+          className="gd-press gd-paper gd-border gd-pop group pointer-events-auto inline-flex h-11 shrink-0 items-center gap-2 rounded-2xl border-2 pl-3 pr-4 font-display text-[14px] font-extrabold"
           aria-label="Exit game"
         >
-          <X className="h-4 w-4 text-muted-foreground transition-colors group-hover:text-hud-foreground" />
-          Exit
+          <X className="gd-ink h-4 w-4 opacity-70" />
+          <span className="gd-ink">Exit</span>
         </button>
 
-        <div className="flex shrink-0 items-stretch gap-px overflow-hidden rounded-md border border-hud-border bg-hud/75 shadow-hud backdrop-blur-xl">
-          <div className="px-3 py-1.5 sm:px-4 sm:py-2">
-            <div className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground sm:text-[10px]">Drop</div>
-            <div className="mt-1 font-display text-base font-medium tabular-nums leading-none text-hud-foreground sm:mt-1.5 sm:text-lg">
+        <div className="gd-paper gd-border gd-pop flex shrink-0 items-stretch overflow-hidden rounded-2xl border-2">
+          <div className="px-3.5 py-2">
+            <div className="gd-ink text-[10px] font-bold opacity-55">Drop</div>
+            <div className="gd-ink mt-0.5 font-display text-lg font-extrabold tabular-nums leading-none">
               {String(roundIndex + 1).padStart(2, "0")}
-              <span className="text-sm text-muted-foreground">
-                /{String(totalRounds).padStart(2, "0")}
-              </span>
+              <span className="text-sm opacity-50">/{String(totalRounds).padStart(2, "0")}</span>
             </div>
           </div>
-          <div className="w-px bg-hud-border" />
-          <div className="px-3 py-1.5 text-right sm:px-4 sm:py-2">
-            <div className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground sm:text-[10px]">
+          <div className="w-0.5 bg-[var(--line)]" />
+          <div className="px-3.5 py-2 text-right">
+            <div className="gd-ink text-[10px] font-bold opacity-55">
               {mode === "country" ? "Correct" : "Score"}
             </div>
-            <div className="mt-1 font-display text-base font-medium tabular-nums leading-none text-primary sm:mt-1.5 sm:text-lg">
+            <div className="gd-sun mt-0.5 font-display text-lg font-extrabold tabular-nums leading-none">
               {mode === "country" ? (
                 <>
                   {totalScore}
-                  <span className="text-sm text-muted-foreground">/{results.length}</span>
+                  <span className="gd-ink text-sm opacity-50">/{results.length}</span>
                 </>
               ) : (
                 totalScore.toLocaleString()
@@ -382,6 +380,7 @@ function Game() {
 
         </div>
       </div>
+
 
 
 

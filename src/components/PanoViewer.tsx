@@ -641,7 +641,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
           <button
             key={link.panoId}
             onClick={() => move(link)}
-            className="group gd-press absolute z-10 -translate-x-1/2 -translate-y-1/2 border-0 bg-transparent p-0"
+            className="group absolute z-10 -translate-x-1/2 -translate-y-1/2 border-0 bg-transparent p-0"
             style={{
               left: `${50 + x * 50}%`,
               top: `${Math.max(10, Math.min(90, horizonTop + 15 - depth * 6))}%`,
@@ -650,21 +650,21 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
             aria-label={link.street ? `Move along ${link.street}` : "Move here"}
           >
             <span
-              className={`gd-chev-float flex items-center justify-center rounded-full border-2 transition-all duration-200 ${
+              className={`flex items-center justify-center rounded-full border-2 ${
                 isSelected
-                  ? "gd-on h-12 w-12 group-hover:scale-105"
-                  : "gd-paper-2 gd-border h-11 w-11 group-hover:gd-on group-hover:scale-105"
+                  ? "gd-on h-12 w-12"
+                  : "gd-paper-2 gd-border h-11 w-11 group-hover:gd-on"
               }`}
               style={{ boxShadow: isSelected ? "0 4px 0 0 #120d00" : "0 3px 0 0 rgba(0,0,0,0.5)" }}
             >
               <NavChevron
-                className={`h-6 w-6 transition-colors ${
+                className={`h-6 w-6 ${
                   isSelected ? "text-[#1a1300]" : "text-white/90 group-hover:text-[#1a1300]"
                 }`}
               />
             </span>
             {link.street ? (
-              <span className="gd-chip pointer-events-none absolute left-1/2 top-full mt-2 -translate-x-1/2 whitespace-nowrap rounded-full border-2 gd-border gd-paper-2 px-2.5 py-0.5 text-[10px] font-medium tracking-tight text-white/90 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+              <span className="gd-chip pointer-events-none absolute left-1/2 top-full mt-2 -translate-x-1/2 whitespace-nowrap rounded-full border-2 gd-border gd-paper-2 px-2.5 py-0.5 text-[10px] font-medium tracking-tight text-white/90 opacity-0 group-hover:opacity-100">
                 {link.street}
               </span>
             ) : null}

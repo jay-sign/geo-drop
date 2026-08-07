@@ -159,6 +159,8 @@ function Game() {
     setPhase("loading");
     setDossierOpen(false);
     setGuess(null);
+    setOptionsOpen(true);
+
     setError(null);
     setMapExpanded(false);
     setMapPinned(false);

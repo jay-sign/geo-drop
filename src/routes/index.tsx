@@ -147,6 +147,39 @@ function Game() {
   // The answer tray can eat a lot of the panorama on small screens, so the
   // player can fold it down to a slim bar and pull it back up at any time.
   const [optionsOpen, setOptionsOpen] = useState(true);
+  // The "Move forward" pill and transient notices are centred at the bottom of
+  // the panorama — exactly where the country option tray lives. Instead of a
+  // hardcoded offset (which overlaps when the tray is tall and floats when it's
+  // short), measure the tray's real height and feed it to PanoViewer so the pill
+  // always rests a fixed gap above the tray, whatever its state or option count.
+  const trayRef = useRef<HTMLElement | null>(null);
+  const [panoInsetPx, setPanoInsetPx] = useState(0);
+  useEffect(() => {
+    if (mode !== "country") {
+      setPanoInsetPx(0);
+      return;
+    }
+    const el = trayRef.current;
+    if (!el) return;
+    const measure = () => {
+      const rect = el.getBoundingClientRect();
+      // Distance from the viewport bottom to the tray's top edge.
+      const fromBottom = window.innerHeight - rect.top;
+      // The pill sits at `1.5rem + inset`. We want that to equal
+      // `fromBottom + 12px` (tray top + a small gap), so inset = fromBottom - 12.
+      setPanoInsetPx(Math.max(0, fromBottom - 12));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    window.addEventListener("resize", measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+    // `phase` is needed so the effect re-runs after the tray mounts (the tray
+    // only renders once phase === "playing", which lags behind the mode change).
+  }, [mode, optionsOpen, options.length, phase]);
 
   const [dossierOpen, setDossierOpen] = useState(false);
   const optionCountRef = useRef(4);
@@ -330,8 +363,8 @@ function Game() {
     <main
       className="fixed inset-0 overflow-hidden bg-surface-deep"
       style={
-        mode === "country"
-          ? ({ "--pano-bottom-inset": "6.5rem" } as CSSProperties)
+        mode === "country" && panoInsetPx > 0
+          ? ({ "--pano-bottom-inset": `${panoInsetPx}px` } as CSSProperties)
           : undefined
       }
     >
@@ -388,7 +421,9 @@ function Game() {
 
 
       {phase === "playing" && mode === "country" ? (
-        <section className="gd-paper gd-border gd-pop-lg absolute bottom-3 left-1/2 z-[500] w-[calc(100vw-1.5rem)] max-w-[44rem] sm:bottom-5 -translate-x-1/2 overflow-hidden rounded-[24px] border-2">
+        <section
+          ref={trayRef}
+          className="gd-paper gd-border gd-pop-lg absolute bottom-3 left-1/2 z-[500] w-[calc(100vw-1.5rem)] max-w-[44rem] sm:bottom-5 -translate-x-1/2 overflow-hidden rounded-[24px] border-2">
           <button
             type="button"
             onClick={() => setOptionsOpen((v) => !v)}

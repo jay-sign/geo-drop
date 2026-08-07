@@ -653,6 +653,7 @@ function Home({
   const [mode, setMode] = useState<GameMode>("pin");
   const [optionCount, setOptionCount] = useState(4);
   const active = LEVELS.find((l) => l.id === level)!;
+  const drops = active.drops;
 
   return (
     <main
@@ -661,28 +662,9 @@ function Home({
     >
       <div className="gd-veil pointer-events-none absolute inset-0" />
 
-      <header className="relative z-10 flex shrink-0 items-center gap-3 px-4 py-4 sm:px-8">
-        <span className="gd-border gd-ink gd-paper flex items-center gap-2 rounded-full border px-3 py-1.5">
-          <Globe2 className="h-4 w-4 text-[var(--sun)]" />
-          <span className="font-display text-[13px] font-extrabold tracking-tight">Geo Drop</span>
-        </span>
-        <span
-          key={tick}
-          className="gd-rise gd-border gd-ink gd-paper ml-auto hidden items-center gap-2 rounded-full border px-3 py-1.5 text-[12px] font-semibold opacity-90 sm:flex"
-        >
-          <span>{now.c}</span>
-          {now.p}
-        </span>
-      </header>
-
       <div className="relative z-10 flex min-h-0 flex-1 items-center px-4 pb-6 sm:px-10">
         <div className="w-full max-w-[30rem]">
-          <span className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.28em] text-[var(--sun)]">
-            <span className="h-px w-6 bg-[var(--sun)]" />
-            Somewhere, tonight
-          </span>
-
-          <h1 className="gd-ink mt-3 font-display text-[clamp(2.1rem,6.4vw,3.25rem)] font-extrabold leading-[0.94] tracking-tight">
+          <h1 className="gd-ink font-display text-[clamp(2.1rem,6.4vw,3.25rem)] font-extrabold leading-[0.94] tracking-tight">
             Guess where
             <br />
             in the world

@@ -299,7 +299,7 @@ function Game() {
       actual,
       guessCountry,
       actualCountry: origin,
-      spanKm: scopeGeo?.spanKm,
+      ...(scopeGeo ? { spanKm: scopeGeo.spanKm } : {}),
     });
     setResults((r) => [
       ...r,

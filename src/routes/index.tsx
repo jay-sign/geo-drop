@@ -704,26 +704,20 @@ function Home({
               </div>
             ) : null}
 
-            <div className="mt-2.5">
-              <p className="gd-ink mb-1.5 text-[11px] font-bold opacity-55">Trip length</p>
-              <div className="grid grid-cols-3 gap-2.5">
-                {LEVELS.map((l) => (
-                  <Chunky
-                    key={l.id}
-                    on={level === l.id}
-                    onClick={() => setLevel(l.id)}
-                    className="text-center"
-                  >
-                    <span className="block font-display text-[15px] font-extrabold leading-none">
-                      {l.label}
-                    </span>
-                    <span className="mt-1.5 block font-display text-lg font-extrabold leading-none tabular-nums">
-                      {l.drops}
-                    </span>
-                    <span className="mt-0.5 block text-[10px] font-bold opacity-60">{l.tag}</span>
-                  </Chunky>
-                ))}
-              </div>
+            <div className="mt-2.5 grid grid-cols-3 gap-2.5">
+              {LEVELS.map((l) => (
+                <Chunky
+                  key={l.id}
+                  on={level === l.id}
+                  onClick={() => setLevel(l.id)}
+                  className="text-center"
+                >
+                  <span className="block font-display text-xl font-extrabold leading-none tabular-nums">
+                    {l.drops}
+                  </span>
+                  <span className="mt-1 block text-[12px] font-bold opacity-80">{l.label}</span>
+                </Chunky>
+              ))}
             </div>
 
             <button

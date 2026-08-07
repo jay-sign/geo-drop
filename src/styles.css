@@ -284,17 +284,28 @@
   }
 }
 
-/* ── Cozy cartoon home scene ─────────────────────────────────────────────── */
+/* ── Cozy illustrated home scene ─────────────────────────────────────────── */
 .gd-home {
-  --sky-1: oklch(0.34 0.08 300);
-  --sky-2: oklch(0.52 0.13 25);
-  --sky-3: oklch(0.78 0.14 62);
-  --sun: oklch(0.9 0.14 78);
-  --ink: oklch(0.27 0.05 45);
-  --paper: oklch(0.965 0.022 82);
-  --paper-2: oklch(0.93 0.03 78);
-  background: linear-gradient(to bottom, var(--sky-1) 0%, var(--sky-2) 58%, var(--sky-3) 100%);
+  --sun: oklch(0.86 0.11 82);
+  --ink: oklch(0.31 0.045 55);
+  --paper: oklch(0.973 0.017 85);
+  --paper-2: oklch(0.94 0.026 82);
+  background-color: oklch(0.93 0.03 90);
+  background-size: cover;
+  background-position: center;
 }
+
+/* Soft parchment veil so the illustrated map never fights the UI */
+.gd-veil {
+  background:
+    radial-gradient(
+      120% 90% at 50% 45%,
+      color-mix(in oklab, var(--paper) 62%, transparent) 0%,
+      color-mix(in oklab, var(--paper) 30%, transparent) 45%,
+      color-mix(in oklab, oklch(0.5 0.05 60) 26%, transparent) 100%
+    );
+}
+
 
 .gd-ink {
   color: var(--ink);

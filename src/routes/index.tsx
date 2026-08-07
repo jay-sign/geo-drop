@@ -1,28 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ClientOnly } from "@tanstack/react-router";
-import {
-  Suspense,
-  lazy,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-} from "react";
-import {
-  ArrowRight,
-  Check,
-  ChevronUp,
-  Flag,
-  Globe2,
-  MapPin,
-  Minimize2,
-  Sparkles,
-  Trophy,
-  X,
-} from "lucide-react";
+import { Suspense, lazy, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { ArrowRight, Check, ChevronUp, Flag, Globe2, MapPin, Minimize2, Sparkles, Trophy, X } from "lucide-react";
 import { LoadingSurface, MapLoadingSurface } from "@/components/Loader";
-import { BAND_LABEL, formatDistance, haversineKm, scoreGuess, type GuessScore } from "@/lib/geo";
+import {
+  BAND_LABEL,
+  formatDistance,
+  scoreGuess,
+  type GuessScore,
+} from "@/lib/geo";
 import {
   buildCountryOptions,
   countrySeparationKm,
@@ -30,20 +16,8 @@ import {
   nearestCountry,
   type Country,
 } from "@/lib/countries";
-import { countryAtPoint, type ScopeGeometry } from "@/lib/borders";
-import { nextDrop, type DropScope } from "@/lib/drops";
-import {
-  WORLD_SCOPE,
-  questionKind,
-  scopeCountries,
-  scopeGeometry,
-  scopeKey,
-  scopeLabel,
-  scopeShortLabel,
-  type Scope,
-} from "@/lib/scope";
-import { buildCityQuestion, type Place } from "@/lib/places";
-import ScopePicker from "@/components/ScopePicker";
+import { countryAtPoint } from "@/lib/borders";
+import { nextDrop } from "@/lib/drops";
 import DossierOverlay, { useDossier } from "@/components/Dossier";
 import type { PanoData, PanoLink } from "@/lib/streetview-types";
 
@@ -62,8 +36,7 @@ export const Route = createFileRoute("/")({
       { property: "og:title", content: "Geo Drop — Guess Where in the World You Are" },
       {
         property: "og:description",
-        content:
-          "A 360° street-level geography game: explore a random panorama, drop your pin, and score up to 5,000 points per round.",
+        content: "A 360° street-level geography game: explore a random panorama, drop your pin, and score up to 5,000 points per round.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -74,13 +47,8 @@ export const Route = createFileRoute("/")({
 
 type Phase = "home" | "loading" | "playing" | "round-result" | "summary";
 type GameMode = "pin" | "country";
-type QuestionKind = "country" | "city";
 type RoundResult = {
   mode: GameMode;
-  /** Multiple choice asks for the country, or the nearest city on tight boards. */
-  question?: QuestionKind;
-  cityAnswer?: Place | null;
-  pickedCity?: Place | null;
   actual: { lat: number; lng: number };
   panoId?: string;
   guess?: { lat: number; lng: number };
@@ -178,23 +146,14 @@ function Game() {
   // player can fold it down to a slim bar and pull it back up at any time.
   const [optionsOpen, setOptionsOpen] = useState(true);
 
-  const [scope, setScope] = useState<Scope>(WORLD_SCOPE);
-  const [scopeGeo, setScopeGeo] = useState<ScopeGeometry | null>(null);
-  const [question, setQuestion] = useState<QuestionKind>("country");
-  const [cityOptions, setCityOptions] = useState<Place[]>([]);
-  const cityAnswerRef = useRef<Place | null>(null);
-
   const [dossierOpen, setDossierOpen] = useState(false);
-  const scopeRef = useRef<Scope>(WORLD_SCOPE);
-  const dropScopeRef = useRef<DropScope | null>(null);
-  const questionRef = useRef<QuestionKind>("country");
   const optionCountRef = useRef(4);
   const modeRef = useRef<GameMode>("pin");
   const navigationRequestRef = useRef(0);
   const seenRef = useRef<Set<string>>(new Set());
   // The next drop is sampled while the player is reading their result, so the
   // hand-off between drops has no visible wait.
-  const pendingRef = useRef<{ key: string; promise: ReturnType<typeof nextDrop> } | null>(null);
+  const pendingRef = useRef<ReturnType<typeof nextDrop> | null>(null);
 
   const loadNextRound = useCallback(async () => {
     setPhase("loading");
@@ -208,73 +167,35 @@ function Game() {
     clearHoverTimer();
     // Sampling can come up empty on a bad batch; retry before ever showing the
     // player an error, so one Play click always starts a game.
-    const key = scopeKey(scopeRef.current);
-    const warmed = pendingRef.current?.key === key ? pendingRef.current.promise : null;
-    let drop = await (warmed ?? nextDrop(seenRef.current, dropScopeRef.current));
+    let drop = await (pendingRef.current ?? nextDrop(seenRef.current));
     pendingRef.current = null;
     for (let attempt = 0; !drop && attempt < 2; attempt++) {
-      drop = await nextDrop(seenRef.current, dropScopeRef.current);
+      drop = await nextDrop(seenRef.current);
     }
     if (!drop) {
-      setError(
-        scopeRef.current.kind === "world"
-          ? "Couldn't reach Street View just now. Check your connection and try again."
-          : "No Street View drops turned up in that area. Try a wider selection.",
-      );
+      setError("Couldn't reach Street View just now. Check your connection and try again.");
       setPhase("home");
       return;
     }
     setOrigin(drop.country);
     setPano(drop.pano);
-    setCityOptions([]);
-    cityAnswerRef.current = null;
-
-    if (modeRef.current === "country") {
-      const pool = scopeCountries(scopeRef.current);
-      let asked: QuestionKind = questionRef.current;
-      if (asked === "city") {
-        const q = await buildCityQuestion(
-          { lat: drop.pano.lat, lng: drop.pano.lng },
-          pool.map((c) => c.code),
-          optionCountRef.current,
-        );
-        if (q) {
-          setCityOptions(q.options);
-          cityAnswerRef.current = q.answer;
-        } else {
-          // A board with too few known towns falls back to naming the country.
-          asked = "country";
-        }
-      }
-      if (asked === "country" && drop.country) {
-        setOptions(buildCountryOptions(drop.country, optionCountRef.current, pool));
-      }
-      setQuestion(asked);
+    if (modeRef.current === "country" && drop.country) {
+      setOptions(buildCountryOptions(drop.country, optionCountRef.current));
     }
     setPhase("playing");
   }, []);
 
   const prefetchNext = () => {
-    const key = scopeKey(scopeRef.current);
-    if (pendingRef.current?.key === key) return;
-    pendingRef.current = { key, promise: nextDrop(seenRef.current, dropScopeRef.current) };
+    if (!pendingRef.current) pendingRef.current = nextDrop(seenRef.current);
   };
 
   // Warm a drop while the player is still choosing settings, so Play is instant.
   useEffect(() => {
-    // Only the world board can be warmed blind; a scoped game warms once its
-    // outlines are resolved in startGame.
-    if (phase === "home" && !pendingRef.current && scopeRef.current.kind === "world")
-      prefetchNext();
+    if (phase === "home" && !pendingRef.current) prefetchNext();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
-  const startGame = async (
-    rounds: number,
-    nextMode: GameMode,
-    count = 4,
-    nextScope: Scope = WORLD_SCOPE,
-  ) => {
-    setPhase("loading");
+  const startGame = (rounds: number, nextMode: GameMode, count = 4) => {
     setTotalRounds(rounds);
     setMode(nextMode);
     modeRef.current = nextMode;
@@ -283,24 +204,7 @@ function Game() {
     setRoundIndex(0);
     setResults([]);
     seenRef.current = new Set();
-
-    setScope(nextScope);
-    scopeRef.current = nextScope;
-    const geo = await scopeGeometry(nextScope);
-    setScopeGeo(geo);
-    const list = scopeCountries(nextScope);
-    dropScopeRef.current = geo
-      ? {
-          geometry: geo,
-          codes: new Set(list.map((c) => c.code)),
-          label: scopeLabel(nextScope),
-        }
-      : null;
-    const asked = questionKind(nextScope);
-    questionRef.current = asked;
-    setQuestion(asked);
-    if (pendingRef.current?.key !== scopeKey(nextScope)) pendingRef.current = null;
-    await loadNextRound();
+    void loadNextRound();
   };
 
   const submitGuess = async () => {
@@ -313,7 +217,6 @@ function Game() {
       actual,
       guessCountry,
       actualCountry: origin,
-      ...(scopeGeo ? { spanKm: scopeGeo.spanKm } : {}),
     });
     setResults((r) => [
       ...r,
@@ -343,7 +246,6 @@ function Game() {
         mode: "country",
         actual: { lat: pano.lat, lng: pano.lng },
         panoId: pano.panoId,
-        question: "country",
         pickedCountry: picked,
         correct,
         separationKm,
@@ -356,28 +258,6 @@ function Game() {
     prefetchNext();
   };
 
-  const submitCity = (picked: Place) => {
-    const answer = cityAnswerRef.current;
-    if (!pano || !answer) return;
-    const correct = picked.name === answer.name && picked.lat === answer.lat;
-    setResults((r) => [
-      ...r,
-      {
-        mode: "country",
-        question: "city",
-        actual: { lat: pano.lat, lng: pano.lng },
-        panoId: pano.panoId,
-        cityAnswer: answer,
-        pickedCity: picked,
-        correct,
-        separationKm: haversineKm(picked, answer),
-        score: correct ? 1 : 0,
-        country: origin,
-      },
-    ]);
-    setPhase("round-result");
-    prefetchNext();
-  };
 
   const nextRound = () => {
     if (roundIndex + 1 >= totalRounds) {
@@ -439,7 +319,7 @@ function Game() {
         totalRounds={totalRounds}
         totalScore={totalScore}
         onHome={() => setPhase("home")}
-        onReplay={() => void startGame(totalRounds, mode, optionCount, scope)}
+        onReplay={() => startGame(totalRounds, mode, optionCount)}
       />
     );
   }
@@ -448,7 +328,9 @@ function Game() {
     <main
       className="fixed inset-0 overflow-hidden bg-surface-deep"
       style={
-        mode === "country" ? ({ "--pano-bottom-inset": "6.5rem" } as CSSProperties) : undefined
+        mode === "country"
+          ? ({ "--pano-bottom-inset": "6.5rem" } as CSSProperties)
+          : undefined
       }
     >
       {pano ? (
@@ -469,20 +351,9 @@ function Game() {
           Exit
         </button>
 
-        {scope.kind !== "world" ? (
-          <div className="pointer-events-none hidden min-w-0 items-center gap-2 self-center rounded-md border border-hud-border bg-hud/70 px-3 py-2 shadow-hud backdrop-blur-xl sm:flex">
-            <Globe2 className="h-3.5 w-3.5 shrink-0 text-primary" />
-            <span className="truncate text-[11px] tracking-[0.02em] text-hud-foreground/85">
-              {scopeShortLabel(scope)}
-            </span>
-          </div>
-        ) : null}
-
         <div className="flex shrink-0 items-stretch gap-px overflow-hidden rounded-md border border-hud-border bg-hud/75 shadow-hud backdrop-blur-xl">
           <div className="px-3 py-1.5 sm:px-4 sm:py-2">
-            <div className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground sm:text-[10px]">
-              Drop
-            </div>
+            <div className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground sm:text-[10px]">Drop</div>
             <div className="mt-1 font-display text-base font-medium tabular-nums leading-none text-hud-foreground sm:mt-1.5 sm:text-lg">
               {String(roundIndex + 1).padStart(2, "0")}
               <span className="text-sm text-muted-foreground">
@@ -506,8 +377,14 @@ function Game() {
               )}
             </div>
           </div>
+
         </div>
       </div>
+
+
+
+
+
 
       {phase === "playing" && mode === "country" ? (
         <section className="absolute bottom-3 left-1/2 z-[500] w-[calc(100vw-1.5rem)] max-w-[44rem] sm:bottom-5 -translate-x-1/2 overflow-hidden rounded-md border border-hud-border bg-hud/80 shadow-hud backdrop-blur-xl">
@@ -520,12 +397,10 @@ function Game() {
               optionsOpen ? "border-b border-hud-border" : ""
             }`}
           >
-            <span className="min-w-0 flex-1 truncate">
-              {question === "city" ? "Which town are you nearest to?" : "Which country is this?"}
-            </span>
+            <span className="min-w-0 flex-1 truncate">Which country is this?</span>
             {/* Folded away, a row of flags keeps the answers glanceable so the
                 bar still reads as "your options live here". */}
-            {!optionsOpen && question === "country" ? (
+            {!optionsOpen ? (
               <span className="flex shrink-0 items-center -space-x-1.5">
                 {options.slice(0, 5).map((c) => {
                   const flag = flagUrl(c.code);
@@ -541,9 +416,7 @@ function Game() {
               </span>
             ) : null}
             <span className="shrink-0 normal-case tracking-normal text-[11px] text-muted-foreground/80">
-              {optionsOpen
-                ? "Hide"
-                : `${(question === "city" ? cityOptions : options).length} options`}
+              {optionsOpen ? "Hide" : `${options.length} options`}
             </span>
             <ChevronUp
               className={`h-4 w-4 shrink-0 transition-transform duration-300 ${
@@ -560,51 +433,35 @@ function Game() {
             <div className="min-h-0 overflow-hidden">
               <div
                 className={`grid grid-cols-2 gap-2 p-3 ${
-                  (question === "city" ? cityOptions : options).length % 3 === 0
-                    ? "sm:grid-cols-3"
-                    : "sm:grid-cols-4"
+                  options.length % 3 === 0 ? "sm:grid-cols-3" : "sm:grid-cols-4"
                 }`}
               >
-                {question === "city"
-                  ? cityOptions.map((c) => (
-                      <button
-                        key={`${c.name}-${c.lat}`}
-                        onClick={() => submitCity(c)}
-                        tabIndex={optionsOpen ? 0 : -1}
-                        className="group flex h-12 items-center gap-2.5 rounded-md border border-hud-border px-3 text-left text-sm font-medium text-hud-foreground/90 transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground"
-                      >
-                        <MapPin className="h-3.5 w-3.5 shrink-0 text-primary transition-colors group-hover:text-primary-foreground" />
-                        <span className="min-w-0 truncate">{c.name}</span>
-                      </button>
-                    ))
-                  : null}
-                {question === "city"
-                  ? null
-                  : options.map((c) => {
-                      const flag = flagUrl(c.code);
-                      return (
-                        <button
-                          key={c.code}
-                          onClick={() => submitCountry(c)}
-                          tabIndex={optionsOpen ? 0 : -1}
-                          className="group flex h-12 items-center gap-2.5 rounded-md border border-hud-border px-3 text-left text-sm font-medium text-hud-foreground/90 transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground"
-                        >
-                          {flag ? (
-                            <img
-                              src={flag}
-                              alt={c.name}
-                              loading="lazy"
-                              className="h-4 w-6 shrink-0 rounded-[2px] object-cover ring-1 ring-hud-border"
-                            />
-                          ) : null}
-                          <span className="min-w-0 truncate">{c.name}</span>
-                        </button>
-                      );
-                    })}
+                {options.map((c) => {
+                  const flag = flagUrl(c.code);
+                  return (
+                    <button
+                      key={c.code}
+                      onClick={() => submitCountry(c)}
+                      tabIndex={optionsOpen ? 0 : -1}
+                      className="group flex h-12 items-center gap-2.5 rounded-md border border-hud-border px-3 text-left text-sm font-medium text-hud-foreground/90 transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground"
+                    >
+                      {flag ? (
+                        <img
+                          src={flag}
+                          alt={c.name}
+                          loading="lazy"
+                          className="h-4 w-6 shrink-0 rounded-[2px] object-cover ring-1 ring-hud-border"
+                        />
+                      ) : null}
+                      <span className="min-w-0 truncate">{c.name}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
         </section>
+
       ) : null}
 
       {phase === "playing" && mode === "pin" ? (
@@ -631,10 +488,11 @@ function Game() {
               : "h-28 w-28 rounded-full sm:h-32 sm:w-32"
           }`}
         >
+
           <div className="relative min-h-0 flex-1">
             <ClientOnly fallback={<MapLoadingSurface />}>
               <Suspense fallback={<MapLoadingSurface />}>
-                <WorldMap mode="guess" guess={guess} onPick={setGuess} focus={scopeGeo} />
+                <WorldMap mode="guess" guess={guess} onPick={setGuess} />
               </Suspense>
             </ClientOnly>
             {!mapExpanded ? (
@@ -679,10 +537,13 @@ function Game() {
         </section>
       ) : null}
 
+
+
+
+
       {phase === "round-result" && current ? (
         <RoundResultOverlay
           result={current}
-          focus={scopeGeo}
           isLast={roundIndex + 1 >= totalRounds}
           onNext={nextRound}
           correctCount={totalScore}
@@ -703,6 +564,7 @@ function Game() {
           onClose={() => setDossierOpen(false)}
         />
       ) : null}
+
     </main>
   );
 }
@@ -735,21 +597,9 @@ const MODES: {
 ];
 
 const LEVELS: { id: string; drops: number; label: string; tag: string; blurb: string }[] = [
-  {
-    id: "wander",
-    drops: 10,
-    label: "Wander",
-    tag: "Short",
-    blurb: "A quick trip around the globe.",
-  },
+  { id: "wander", drops: 10, label: "Wander", tag: "Short", blurb: "A quick trip around the globe." },
   { id: "voyage", drops: 25, label: "Voyage", tag: "Medium", blurb: "The long way round." },
-  {
-    id: "odyssey",
-    drops: 50,
-    label: "Odyssey",
-    tag: "Marathon",
-    blurb: "Fifty streets. No shortcuts.",
-  },
+  { id: "odyssey", drops: 50, label: "Odyssey", tag: "Marathon", blurb: "Fifty streets. No shortcuts." },
 ];
 
 function StepLabel({ n, title, value }: { n: string; title: string; value: string }) {
@@ -769,29 +619,11 @@ function Home({
   onStart,
 }: {
   error: string | null;
-  onStart: (rounds: number, mode: GameMode, optionCount: number, scope: Scope) => void;
+  onStart: (rounds: number, mode: GameMode, optionCount: number) => void;
 }) {
   const [level, setLevel] = useState(LEVELS[0]!.id);
   const [mode, setMode] = useState<GameMode>("pin");
   const [optionCount, setOptionCount] = useState(4);
-  const [scope, setScope] = useState<Scope>(WORLD_SCOPE);
-  const [geometry, setGeometry] = useState<ScopeGeometry | null>(null);
-
-  // Resolve the outlines for the preview map as soon as a board is picked, so
-  // the player sees the shape of their game before pressing play.
-  useEffect(() => {
-    let alive = true;
-    if (scope.kind === "world") {
-      setGeometry(null);
-      return;
-    }
-    void scopeGeometry(scope).then((g) => {
-      if (alive) setGeometry(g);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [scope]);
   const active = LEVELS.find((l) => l.id === level)!;
   const drops = active.drops;
   const activeMode = MODES.find((m) => m.id === mode)!;
@@ -825,14 +657,15 @@ function Home({
             You are dropped on a random street. Look around, walk the road, then make the call.
           </p>
 
+
           <div className="mt-8 hidden max-w-sm gap-6 border-t border-border pt-5 lg:flex">
             {[
               { k: "Drops", v: String(drops) },
               { k: "Mode", v: activeMode.label },
-              { k: "Board", v: scopeShortLabel(scope) },
               mode === "country"
                 ? { k: "Scoring", v: `0–${drops} correct` }
                 : { k: "Max score", v: (drops * 5000).toLocaleString() },
+
             ].map((s) => (
               <div key={s.k}>
                 <p className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
@@ -864,9 +697,7 @@ function Home({
                   }`}
                 >
                   <span className="flex items-center gap-2.5">
-                    <Icon
-                      className={`h-4 w-4 shrink-0 ${on ? "text-primary" : "text-muted-foreground"}`}
-                    />
+                    <Icon className={`h-4 w-4 shrink-0 ${on ? "text-primary" : "text-muted-foreground"}`} />
                     <span
                       className={`min-w-0 truncate font-display text-sm font-medium sm:text-base ${
                         on ? "text-foreground" : "text-muted-foreground"
@@ -884,18 +715,9 @@ function Home({
             })}
           </div>
 
-          <div className="mt-5 sm:mt-8">
-            <StepLabel n="02" title="Where you're dropped" value={scopeShortLabel(scope)} />
-            <ScopePicker scope={scope} onChange={setScope} geometry={geometry} />
-          </div>
-
           {mode === "country" ? (
             <div className="mt-5 sm:mt-8">
-              <StepLabel
-                n="03"
-                title="How many options"
-                value={`${optionCount} ${questionKind(scope) === "city" ? "towns" : "countries"}`}
-              />
+              <StepLabel n="02" title="How many options" value={`${optionCount} countries`} />
               <div className="grid grid-cols-3 gap-2.5">
                 {[4, 6, 8].map((n) => {
                   const on = optionCount === n;
@@ -928,11 +750,7 @@ function Home({
           ) : null}
 
           <div className="mt-5 sm:mt-8">
-            <StepLabel
-              n={mode === "country" ? "04" : "03"}
-              title="How long you play"
-              value={`${drops} drops`}
-            />
+            <StepLabel n={mode === "country" ? "03" : "02"} title="How long you play" value={`${drops} drops`} />
             <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface-raised/30">
               {LEVELS.map((l) => {
                 const on = level === l.id;
@@ -979,7 +797,7 @@ function Home({
           </div>
 
           <button
-            onClick={() => onStart(drops, mode, optionCount, scope)}
+            onClick={() => onStart(drops, mode, optionCount)}
             className="mt-5 flex h-14 w-full shrink-0 items-center justify-between rounded-lg bg-primary px-5 font-display text-lg font-semibold tracking-[0.02em] text-primary-foreground shadow-hud transition hover:brightness-105 active:scale-[0.995] sm:mt-6 sm:h-16 sm:px-6 sm:text-xl"
           >
             <span>Play</span>
@@ -997,6 +815,10 @@ function Home({
     </main>
   );
 }
+
+
+
+
 
 function ScoreBar({ score }: { score: number }) {
   return (
@@ -1028,7 +850,6 @@ function useCountUp(target: number, ms = 700) {
 
 function RoundResultOverlay({
   result,
-  focus,
   isLast,
   onNext,
   correctCount,
@@ -1038,7 +859,6 @@ function RoundResultOverlay({
   dossierReady,
 }: {
   result: RoundResult;
-  focus: ScopeGeometry | null;
   isLast: boolean;
   onNext: () => void;
   correctCount: number;
@@ -1051,10 +871,7 @@ function RoundResultOverlay({
   const animatedScore = useCountUp(result.score);
   const pickedFlag = flagUrl(result.pickedCountry?.code);
   const actualFlag = flagUrl(result.country?.code);
-  const isCity = result.question === "city";
-  const answerName = isCity
-    ? (result.cityAnswer?.name ?? "Unknown")
-    : (result.country?.name ?? "Unknown");
+  const answerName = result.country?.name ?? "Unknown";
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -1109,21 +926,7 @@ function RoundResultOverlay({
             )}
 
             <p className="mt-5 font-display text-2xl font-medium leading-tight">{answerName}</p>
-            {isCity ? (
-              <p className="mt-1.5 text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
-                Nearest town{result.country ? ` · ${result.country.name}` : ""}
-              </p>
-            ) : null}
-            {isCity && !correct && result.pickedCity ? (
-              <p className="mt-3 inline-flex items-center gap-2 text-[12px] text-muted-foreground">
-                <MapPin className="h-3 w-3 text-muted-foreground" />
-                You picked <span className="text-foreground/80">{result.pickedCity.name}</span>
-                {result.separationKm ? (
-                  <span>· {formatDistance(result.separationKm)} away</span>
-                ) : null}
-              </p>
-            ) : null}
-            {!isCity && !correct && result.pickedCountry ? (
+            {!correct && result.pickedCountry ? (
               <p className="mt-2 inline-flex items-center gap-2 text-[12px] text-muted-foreground">
                 You picked
                 {pickedFlag ? (
@@ -1151,8 +954,8 @@ function RoundResultOverlay({
                   actual={result.actual}
                   actualLabel={answerName}
                   actualFlag={actualFlag}
-                  focus={focus}
                 />
+
               </Suspense>
             </ClientOnly>
           </div>
@@ -1165,7 +968,9 @@ function RoundResultOverlay({
               </p>
               <p className="mt-1.5 font-display text-3xl font-medium tabular-nums leading-none">
                 {correctCount}
-                <span className="ml-1 text-sm font-normal text-muted-foreground">/ {answered}</span>
+                <span className="ml-1 text-sm font-normal text-muted-foreground">
+                  / {answered}
+                </span>
               </p>
             </div>
             <div className="flex items-center gap-1.5">
@@ -1258,7 +1063,6 @@ function RoundResultOverlay({
                 guessLabel={result.pickedCountry?.name ?? "Your guess"}
                 guessFlag={pickedFlag}
                 distanceLabel={formatDistance(result.distanceKm ?? 0)}
-                focus={focus}
               />
             </Suspense>
           </ClientOnly>
@@ -1270,6 +1074,7 @@ function RoundResultOverlay({
               <span className="h-2.5 w-1.5 rounded-[2px] bg-[#2fbf71]" /> You were here
             </span>
           </div>
+
         </div>
 
         {/* Readouts */}
@@ -1283,30 +1088,33 @@ function RoundResultOverlay({
             </p>
           </div>
           <div className="px-5 py-4 sm:px-6">
-            <p className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">Verdict</p>
+            <p className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+              Verdict
+            </p>
             <p className="mt-1.5 font-display text-2xl font-medium leading-none sm:text-3xl">
               {detail ? BAND_LABEL[detail.band] : "Result"}
             </p>
           </div>
         </div>
 
-        <div className="px-5 pt-4 sm:px-6">
-          <button
-            onClick={onExplain}
-            className="group flex w-full items-center gap-3 rounded-lg border border-primary/35 bg-primary/[0.06] px-4 py-3.5 text-left transition hover:border-primary/60 hover:bg-primary/[0.1]"
-          >
-            <Sparkles className="h-4 w-4 shrink-0 text-primary" />
-            <span className="min-w-0">
-              <span className="block font-display text-sm font-medium text-foreground">
-                What gave it away?
+
+          <div className="px-5 pt-4 sm:px-6">
+            <button
+              onClick={onExplain}
+              className="group flex w-full items-center gap-3 rounded-lg border border-primary/35 bg-primary/[0.06] px-4 py-3.5 text-left transition hover:border-primary/60 hover:bg-primary/[0.1]"
+            >
+              <Sparkles className="h-4 w-4 shrink-0 text-primary" />
+              <span className="min-w-0">
+                <span className="block font-display text-sm font-medium text-foreground">
+                  What gave it away?
+                </span>
+                <span className="block text-[11px] text-muted-foreground">
+                  {dossierReady ? "Clues from your panorama" : "Reading the panorama…"}
+                </span>
               </span>
-              <span className="block text-[11px] text-muted-foreground">
-                {dossierReady ? "Clues from your panorama" : "Reading the panorama…"}
-              </span>
-            </span>
-            <ArrowRight className="ml-auto h-4 w-4 shrink-0 text-primary transition-transform group-hover:translate-x-0.5" />
-          </button>
-        </div>
+              <ArrowRight className="ml-auto h-4 w-4 shrink-0 text-primary transition-transform group-hover:translate-x-0.5" />
+            </button>
+          </div>
 
         {/* Score footer */}
         <div>
@@ -1338,6 +1146,9 @@ function RoundResultOverlay({
   );
 }
 
+
+
+
 function Summary({
   results,
   totalRounds,
@@ -1361,7 +1172,9 @@ function Summary({
             <Trophy className="h-3.5 w-3.5 text-primary" />
             <span className="text-[10px] uppercase tracking-[0.28em]">Game complete</span>
           </span>
-          <span className="text-[10px] uppercase tracking-[0.22em]">{totalRounds} drops</span>
+          <span className="text-[10px] uppercase tracking-[0.22em]">
+            {totalRounds} drops
+          </span>
         </div>
 
         <div className="mt-6 flex items-end justify-between border-b border-border pb-5">
@@ -1419,6 +1232,7 @@ function Summary({
           ))}
         </ul>
 
+
         <div className="mt-7 flex gap-2">
           <button
             onClick={onReplay}
@@ -1436,4 +1250,6 @@ function Summary({
       </div>
     </main>
   );
+
+
 }

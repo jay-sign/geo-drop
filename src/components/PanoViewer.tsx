@@ -635,7 +635,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
             const ndcY = zc > 0.01 ? yc / zc / tanV : 99;
             // Perspective scale, normalised so a straight-ahead arrow reads at 1.
             const refDepth = Math.hypot(ground, EYE_HEIGHT);
-            const scale = Math.max(0.55, Math.min(1.25, (refDepth * 0.78) / Math.max(zc, 1)));
+            const scale = Math.max(0.72, Math.min(1.55, (refDepth * 0.92) / Math.max(zc, 1)));
             // Soft edge fade instead of a hard pop as the arrow leaves the frame.
             const edge = Math.max(Math.abs(ndcX), Math.abs(ndcY) * 0.75);
             const opacity = edge <= 0.78 ? 1 : Math.max(0, 1 - (edge - 0.78) / 0.3);
@@ -661,9 +661,9 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
 
       {arrows.map(({ link, delta, ndcX, ndcY, scale, opacity }) => {
         const isSelected = selectedRoute?.link.panoId === link.panoId;
-        // Lie the chevron down on the tarmac: tilt away from the viewer, and yaw it so it
+        // Lie the decal down on the tarmac: tilt away from the viewer, and yaw it so it
         // points down its own road rather than straight at the camera.
-        const tilt = Math.max(38, Math.min(68, 62 - pitch * 0.9));
+        const tilt = Math.max(34, Math.min(64, 58 - pitch * 0.9));
         return (
           <button
             key={link.panoId}
@@ -673,7 +673,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
               left: `${50 + ndcX * 50}%`,
               top: `${50 - ndcY * 50}%`,
               opacity,
-              perspective: "420px",
+              perspective: "700px",
               transform: `translate(-50%, -50%) scale(${scale.toFixed(3)})`,
               willChange: "transform, opacity, left, top",
             }}
@@ -681,28 +681,22 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
             aria-label={link.street ? `Move along ${link.street}` : "Move here"}
           >
             <span
-              className={`flex items-center justify-center rounded-full border-2 ${
-                isSelected ? "gd-on h-12 w-12" : "gd-paper-2 gd-border h-11 w-11 group-hover:gd-on"
-              }`}
+              className="block"
               style={{
                 transform: `rotateX(${tilt}deg) rotateZ(${(delta * 0.5).toFixed(1)}deg)`,
                 transformStyle: "preserve-3d",
-                boxShadow: isSelected ? "0 4px 0 0 #120d00" : "0 3px 0 0 rgba(0,0,0,0.5)",
               }}
             >
-              <NavChevron
-                className={`h-6 w-6 ${
-                  isSelected ? "text-[#1a1300]" : "text-white/90 group-hover:text-[#1a1300]"
-                }`}
-              />
+              <GroundArrow selected={isSelected} />
             </span>
             {link.street ? (
-              <span className="pointer-events-none absolute left-1/2 top-full mt-2 -translate-x-1/2 whitespace-nowrap rounded-full border-2 gd-border gd-paper-2 px-2.5 py-0.5 text-[10px] font-medium tracking-tight text-white/90 opacity-0 group-hover:pointer-events-auto group-hover:opacity-100">
+              <span className="pointer-events-none absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap rounded-full border-2 gd-border gd-paper-2 px-2.5 py-0.5 text-[10px] font-medium tracking-tight text-white/90 opacity-0 group-hover:pointer-events-auto group-hover:opacity-100">
                 {link.street}
               </span>
             ) : null}
           </button>
         );
+
       })}
 
 

@@ -284,16 +284,31 @@
   }
 }
 
-/* ── Cozy cartoon home scene ─────────────────────────────────────────────── */
+/* ── Cozy painted-map home scene ─────────────────────────────────────────── */
 .gd-home {
-  --sky-1: oklch(0.34 0.08 300);
-  --sky-2: oklch(0.52 0.13 25);
-  --sky-3: oklch(0.78 0.14 62);
   --sun: oklch(0.9 0.14 78);
   --ink: oklch(0.27 0.05 45);
   --paper: oklch(0.965 0.022 82);
   --paper-2: oklch(0.93 0.03 78);
-  background: linear-gradient(to bottom, var(--sky-1) 0%, var(--sky-2) 58%, var(--sky-3) 100%);
+}
+
+/* Full-bleed painted world-map background */
+.gd-home-bg {
+  background-size: cover;
+  background-position: center;
+  background-image: var(--bg-desktop, none);
+}
+@media (max-width: 640px) {
+  .gd-home-bg {
+    background-image: var(--bg-mobile, none);
+  }
+}
+
+/* Readability overlay: soft vignette + top/bottom darken for legibility */
+.gd-home-overlay {
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 48%, transparent 0%, transparent 38%, oklch(0.18 0.04 280 / 0.35) 80%, oklch(0.16 0.04 280 / 0.55) 100%),
+    linear-gradient(to bottom, oklch(0.16 0.04 280 / 0.45) 0%, transparent 18%, transparent 82%, oklch(0.16 0.04 280 / 0.5) 100%);
 }
 
 .gd-ink {
@@ -314,7 +329,9 @@
   box-shadow: 0 4px 0 0 var(--ink);
 }
 .gd-pop-lg {
-  box-shadow: 0 8px 0 0 color-mix(in oklab, var(--ink) 85%, transparent);
+  box-shadow:
+    0 24px 60px -12px oklch(0.12 0.04 280 / 0.5),
+    0 8px 0 0 color-mix(in oklab, var(--ink) 85%, transparent);
 }
 .gd-press {
   transition:

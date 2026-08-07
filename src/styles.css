@@ -350,7 +350,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gd-cloud,
   .gd-bob,
   .gd-spin-slow {
     animation: none;

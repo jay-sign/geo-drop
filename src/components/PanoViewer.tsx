@@ -30,7 +30,7 @@ const BASE_ZOOM = 1;
 const MAX_ZOOM = 4;
 /** A road must be this close to screen centre before forward movement can select it. */
 const FORWARD_CONE = 24;
-const ARROW_VISIBILITY = 82;
+
 
 const imageCache = new Map<string, HTMLImageElement>();
 const CACHE_LIMIT = 400;

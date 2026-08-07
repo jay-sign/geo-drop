@@ -14,10 +14,11 @@ type Props = {
   guessFlag?: string | null | undefined;
   distanceLabel?: string | undefined;
   onPick?: (p: LatLng) => void;
+  /** Restrict the board to a set of countries: frame, mask and lock to them. */
+  focus?: ScopeGeometry | null | undefined;
 };
 
-import { loadBorders } from "@/lib/borders";
-
+import { loadBorders, nearLng, type ScopeGeometry } from "@/lib/borders";
 
 const esc = (s: string) => s.replace(/[<>&"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -88,7 +89,6 @@ function actualPin(label?: string | undefined, flag?: string | null | undefined)
   });
 }
 
-
 /** Small readout that rides the middle of the guess → answer trail. */
 function distancePin(text: string) {
   return L.divIcon({
@@ -97,9 +97,6 @@ function distancePin(text: string) {
     html: `<div class="gd-chip" style="position:absolute;left:0;top:0;transform:translate(-50%,-50%);background:rgba(12,16,22,.92);color:#fff;font:600 11px/1.3 ui-sans-serif,system-ui;font-variant-numeric:tabular-nums;padding:4px 9px;border-radius:999px;white-space:nowrap;border:1px solid rgba(242,193,78,.55);box-shadow:0 5px 14px rgba(0,0,0,.4)">${esc(text)}</div>`,
   });
 }
-
-
-
 
 export default function WorldMap({
   mode,
@@ -111,14 +108,19 @@ export default function WorldMap({
   guessFlag,
   distanceLabel,
   onPick,
+  focus,
 }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layerRef = useRef<L.LayerGroup | null>(null);
+  const focusLayerRef = useRef<L.LayerGroup | null>(null);
   const pickRef = useRef(onPick);
   /** Longitude of the last click, on the exact world copy it happened in. */
   const rawLngRef = useRef<number | null>(null);
   pickRef.current = onPick;
+  const focusKey = focus
+    ? `${focus.shapes.map((s) => s.code).join(",")}|${focus.picks.length}`
+    : "";
 
   useEffect(() => {
     if (!el.current || mapRef.current) return;
@@ -143,7 +145,6 @@ export default function WorldMap({
       inertiaDeceleration: 2600,
       easeLinearity: 0.28,
       doubleClickZoom: mode === "guess",
-
     });
     map.createPane("streetPane");
     const streetPane = map.getPane("streetPane");
@@ -151,6 +152,14 @@ export default function WorldMap({
     map.createPane("atlasPane");
     const atlasPane = map.getPane("atlasPane");
     if (atlasPane) atlasPane.style.zIndex = "220";
+    // The scope mask sits above every tile layer but below borders and pins,
+    // and must never intercept a click meant for the board.
+    map.createPane("maskPane");
+    const maskPane = map.getPane("maskPane");
+    if (maskPane) {
+      maskPane.style.zIndex = "390";
+      maskPane.style.pointerEvents = "none";
+    }
 
     // Two-layer basemap. NatGeo's atlas raster gives the saturated relief and
     // strong political fills we want at world/continent zoom, but it thins out
@@ -216,16 +225,17 @@ export default function WorldMap({
     map.on("zoom", syncLayers);
     syncLayers();
 
-
     map.on("click", (e: L.LeafletMouseEvent) => {
       // Keep the exact world copy the player clicked on so the pin lands under
       // the cursor, while reporting a canonical [-180,180) longitude upstream.
       rawLngRef.current = e.latlng.lng;
-      pickRef.current?.({ lat: e.latlng.lat, lng: ((((e.latlng.lng + 180) % 360) + 360) % 360) - 180 });
+      pickRef.current?.({
+        lat: e.latlng.lat,
+        lng: ((((e.latlng.lng + 180) % 360) + 360) % 360) - 180,
+      });
     });
     layerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
-
 
     // The container animates (minimap ⇄ expanded). Leaflet only paints tiles for
     // the size it knows about, so keep it in sync or you get half-loaded maps.
@@ -251,6 +261,84 @@ export default function WorldMap({
       mapRef.current = null;
     };
   }, [mode]);
+
+  // Scoped play: frame the board on the chosen countries, dim everything else
+  // and lock panning to the region, so the map itself states the rules.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (focusLayerRef.current) {
+      map.removeLayer(focusLayerRef.current);
+      focusLayerRef.current = null;
+    }
+    if (!focus || !focus.picks.length) {
+      map.setMaxBounds(null as unknown as L.LatLngBoundsExpression);
+      map.setMinZoom(1);
+      return;
+    }
+
+    const group = L.layerGroup().addTo(map);
+    focusLayerRef.current = group;
+    const ref = focus.ref;
+    const rings: [number, number][][] = [];
+    for (const shape of focus.shapes) {
+      for (const poly of shape.polys) {
+        const outer = poly[0];
+        if (!outer || outer.length < 4) continue;
+        rings.push(outer.map(([x, y]) => [y, nearLng(x, ref)] as [number, number]));
+      }
+    }
+
+    // One big rectangle with the selected countries punched out of it: the
+    // played area keeps full colour, the rest of the world recedes.
+    const veil: [number, number][] = [
+      [-89.9, ref - 200],
+      [89.9, ref - 200],
+      [89.9, ref + 200],
+      [-89.9, ref + 200],
+    ];
+    L.polygon([veil, ...rings], {
+      pane: "maskPane",
+      stroke: false,
+      fillColor: "#070b11",
+      fillOpacity: 0.66,
+      interactive: false,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } as any).addTo(group);
+
+    for (const ring of rings) {
+      L.polyline(ring, {
+        pane: "maskPane",
+        color: "#f2c14e",
+        weight: 7,
+        opacity: 0.14,
+        interactive: false,
+        lineJoin: "round",
+      }).addTo(group);
+      L.polyline(ring, {
+        pane: "maskPane",
+        color: "#f7d68a",
+        weight: 1.5,
+        opacity: 0.9,
+        interactive: false,
+        lineJoin: "round",
+      }).addTo(group);
+    }
+
+    const bounds = L.latLngBounds(focus.bounds[0], focus.bounds[1]).pad(0.12);
+    map.invalidateSize({ animate: false });
+    map.fitBounds(bounds, { animate: false });
+    map.setMinZoom(Math.max(1, map.getBoundsZoom(bounds) - 0.5));
+    map.setMaxBounds(bounds.pad(0.35));
+
+    return () => {
+      if (focusLayerRef.current) {
+        map.removeLayer(focusLayerRef.current);
+        focusLayerRef.current = null;
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusKey, mode]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -279,7 +367,8 @@ export default function WorldMap({
     // pins (and the trail between them) disappear. Draw the whole set on the
     // neighbouring world copies as well: whichever copy is on screen, the
     // markers and the line between them are always right there.
-    const COPIES = [-720, -360, 0, 360, 720];
+    // A scoped board is locked to one region, so there is no other copy to reach.
+    const COPIES = focus && focus.picks.length ? [0] : [-720, -360, 0, 360, 720];
 
     for (const o of COPIES) {
       const gLng = guessLng + o;
@@ -336,16 +425,22 @@ export default function WorldMap({
         map.setView([actual.lat, actual.lng], 4, { animate: false });
       });
     }
-  }, [guess, actual, mode, actualLabel, actualFlag, guessLabel, guessFlag, distanceLabel]);
-
-
-
+  }, [
+    guess,
+    actual,
+    mode,
+    actualLabel,
+    actualFlag,
+    guessLabel,
+    guessFlag,
+    distanceLabel,
+    focusKey,
+  ]);
 
   return (
     <div
       ref={el}
       className="h-full w-full [&_.leaflet-container]:bg-[#9fc2dd] [&_.leaflet-tile]:saturate-[1.06] [&_.leaflet-tile]:contrast-[1.04] [&_.leaflet-tile]:brightness-[.99]"
-
     />
   );
 }

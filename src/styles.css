@@ -284,25 +284,26 @@
   }
 }
 
-/* ── Cozy illustrated home scene ─────────────────────────────────────────── */
+/* ── Cozy illustrated home scene (dusk / dark) ───────────────────────────── */
 .gd-home {
-  --sun: oklch(0.86 0.11 82);
-  --ink: oklch(0.31 0.045 55);
-  --paper: oklch(0.973 0.017 85);
-  --paper-2: oklch(0.94 0.026 82);
-  background-color: oklch(0.93 0.03 90);
+  --sun: oklch(0.66 0.13 62);
+  --ink: oklch(0.93 0.025 85);
+  --edge: oklch(0.19 0.03 240);
+  --paper: oklch(0.27 0.035 230);
+  --paper-2: oklch(0.33 0.04 230);
+  background-color: oklch(0.2 0.03 235);
   background-size: cover;
   background-position: center;
 }
 
-/* Soft parchment veil so the illustrated map never fights the UI */
+/* Deep dusk veil so the illustrated map never fights the UI */
 .gd-veil {
   background:
     radial-gradient(
       120% 90% at 50% 45%,
-      color-mix(in oklab, var(--paper) 62%, transparent) 0%,
-      color-mix(in oklab, var(--paper) 30%, transparent) 45%,
-      color-mix(in oklab, oklch(0.5 0.05 60) 26%, transparent) 100%
+      color-mix(in oklab, oklch(0.2 0.03 235) 42%, transparent) 0%,
+      color-mix(in oklab, oklch(0.16 0.03 240) 62%, transparent) 55%,
+      color-mix(in oklab, oklch(0.1 0.025 245) 88%, transparent) 100%
     );
 }
 
@@ -317,15 +318,17 @@
   background: var(--paper-2);
 }
 .gd-border {
-  border-color: var(--ink);
+  border-color: color-mix(in oklab, var(--ink) 32%, transparent);
 }
 
 /* Chunky "sticker" depth used by cards and buttons */
 .gd-pop {
-  box-shadow: 0 4px 0 0 var(--ink);
+  box-shadow: 0 4px 0 0 var(--edge);
 }
 .gd-pop-lg {
-  box-shadow: 0 8px 0 0 color-mix(in oklab, var(--ink) 85%, transparent);
+  box-shadow:
+    0 10px 0 0 var(--edge),
+    0 22px 45px -18px oklch(0 0 0 / 0.7);
 }
 .gd-press {
   transition:
@@ -334,7 +337,7 @@
 }
 .gd-press:active {
   transform: translateY(4px);
-  box-shadow: 0 0 0 0 var(--ink);
+  box-shadow: 0 0 0 0 var(--edge);
 }
 
 

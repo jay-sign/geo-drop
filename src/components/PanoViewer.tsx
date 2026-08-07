@@ -30,7 +30,7 @@ const BASE_ZOOM = 1;
 const MAX_ZOOM = 4;
 /** A road must be this close to screen centre before forward movement can select it. */
 const FORWARD_CONE = 24;
-const ARROW_VISIBILITY = 82;
+
 
 const imageCache = new Map<string, HTMLImageElement>();
 const CACHE_LIMIT = 400;
@@ -595,14 +595,20 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
     };
   }, [fov, pano]);
 
-  // Place arrows with the real perspective projection so they sit exactly on the road
-  // they lead down, instead of drifting as you turn. `fov` is the HORIZONTAL field of
-  // view (Street View's model): the vertical one follows from the viewport aspect.
+  // Arrows are anchored to the ROAD SURFACE, not the screen: each one is a point on the
+  // ground plane a few metres down the road, run through the same perspective projection
+  // the panorama camera uses. That means they slide, shrink and tilt exactly like painted
+  // road markings as you look around — never snapping to a new spot.
   const hFovRad = (fov * Math.PI) / 180;
   const vFovRad = 2 * Math.atan(Math.tan(hFovRad / 2) / aspect);
-  const halfPlane = Math.tan(hFovRad / 2);
+  const tanH = Math.tan(hFovRad / 2);
+  const tanV = Math.tan(vFovRad / 2);
   const pitchRad = (pitch * Math.PI) / 180;
-  const horizonTop = 50 + (Math.tan(pitchRad) / Math.tan(vFovRad / 2)) * 50;
+  const cosP = Math.cos(pitchRad);
+  const sinP = Math.sin(pitchRad);
+
+  /** Eye height above the road, in metres (Street View camera rig height). */
+  const EYE_HEIGHT = 2.6;
 
   const projectedLinks = pano.links.map((link) => {
     const delta = ((link.heading - yaw + 540) % 360) - 180;
@@ -611,16 +617,34 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
   const selectedRoute = projectedLinks
     .filter(({ delta }) => Math.abs(delta) <= FORWARD_CONE)
     .sort((a, b) => Math.abs(a.delta) - Math.abs(b.delta))[0];
-  const arrows = !navigationPending && displayedPanoId === pano.panoId ? projectedLinks
-    .map((link) => {
-      return {
-        link: link.link,
-        delta: link.delta,
-        x: Math.tan((link.delta * Math.PI) / 180) / (Math.cos(pitchRad) * halfPlane),
-        depth: Math.max(0, Math.min(1, (link.link.distanceMeters - 3) / 32)),
-      };
-    })
-    .filter((a) => Math.abs(a.delta) < ARROW_VISIBILITY && Math.abs(a.x) <= 0.92) : [];
+
+  const arrows =
+    !navigationPending && displayedPanoId === pano.panoId
+      ? projectedLinks
+          .map(({ link, delta }) => {
+            // Ground point: `ground` metres down the road, EYE_HEIGHT below the camera.
+            const ground = Math.max(6, Math.min(13, link.distanceMeters * 0.75));
+            const rad = (delta * Math.PI) / 180;
+            const x = ground * Math.sin(rad);
+            const z = ground * Math.cos(rad);
+            const y = -EYE_HEIGHT;
+            // Rotate into camera space (camera pitched up by `pitch`).
+            const zc = y * sinP + z * cosP;
+            const yc = y * cosP - z * sinP;
+            const ndcX = zc > 0.01 ? x / zc / tanH : 99;
+            const ndcY = zc > 0.01 ? yc / zc / tanV : 99;
+            // Perspective scale, normalised so a straight-ahead arrow reads at 1.
+            const refDepth = Math.hypot(ground, EYE_HEIGHT);
+            const scale = Math.max(0.55, Math.min(1.25, (refDepth * 0.78) / Math.max(zc, 1)));
+            // Soft edge fade instead of a hard pop as the arrow leaves the frame.
+            const edge = Math.max(Math.abs(ndcX), Math.abs(ndcY) * 0.75);
+            const opacity = edge <= 0.78 ? 1 : Math.max(0, 1 - (edge - 0.78) / 0.3);
+            return { link, delta, ndcX, ndcY, zc, scale, opacity };
+          })
+          .filter((a) => a.zc > 0.5 && a.opacity > 0.02 && Math.abs(a.ndcX) < 1.15)
+          .sort((a, b) => b.zc - a.zc)
+      : [];
+
   const leftLink = projectedLinks
     .filter(({ delta }) => delta < -45)
     .sort((a, b) => Math.abs(a.delta) - Math.abs(b.delta))[0];
@@ -635,27 +659,36 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
 
 
 
-      {arrows.map(({ link, x, depth }) => {
+      {arrows.map(({ link, delta, ndcX, ndcY, scale, opacity }) => {
         const isSelected = selectedRoute?.link.panoId === link.panoId;
+        // Lie the chevron down on the tarmac: tilt away from the viewer, and yaw it so it
+        // points down its own road rather than straight at the camera.
+        const tilt = Math.max(38, Math.min(68, 62 - pitch * 0.9));
         return (
           <button
             key={link.panoId}
             onClick={() => move(link)}
-            className="group absolute z-10 -translate-x-1/2 -translate-y-1/2 border-0 bg-transparent p-0"
+            className="group absolute z-10 border-0 bg-transparent p-0"
             style={{
-              left: `${50 + x * 50}%`,
-              top: `${Math.max(10, Math.min(90, horizonTop + 15 - depth * 6))}%`,
+              left: `${50 + ndcX * 50}%`,
+              top: `${50 - ndcY * 50}%`,
+              opacity,
+              perspective: "420px",
+              transform: `translate(-50%, -50%) scale(${scale.toFixed(3)})`,
+              willChange: "transform, opacity, left, top",
             }}
             title=""
             aria-label={link.street ? `Move along ${link.street}` : "Move here"}
           >
             <span
               className={`flex items-center justify-center rounded-full border-2 ${
-                isSelected
-                  ? "gd-on h-12 w-12"
-                  : "gd-paper-2 gd-border h-11 w-11 group-hover:gd-on"
+                isSelected ? "gd-on h-12 w-12" : "gd-paper-2 gd-border h-11 w-11 group-hover:gd-on"
               }`}
-              style={{ boxShadow: isSelected ? "0 4px 0 0 #120d00" : "0 3px 0 0 rgba(0,0,0,0.5)" }}
+              style={{
+                transform: `rotateX(${tilt}deg) rotateZ(${(delta * 0.5).toFixed(1)}deg)`,
+                transformStyle: "preserve-3d",
+                boxShadow: isSelected ? "0 4px 0 0 #120d00" : "0 3px 0 0 rgba(0,0,0,0.5)",
+              }}
             >
               <NavChevron
                 className={`h-6 w-6 ${
@@ -671,6 +704,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
           </button>
         );
       })}
+
 
       {!navigationPending && displayedPanoId === pano.panoId && selectedRoute ? (
         <button

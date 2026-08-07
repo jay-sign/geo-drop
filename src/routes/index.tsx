@@ -584,14 +584,14 @@ const MODES: {
     id: "pin",
     label: "Map pin",
     hint: "Precision",
-    blurb: "Pin the spot on the world map. The closer you land, the more you score.",
+    blurb: "Pin the spot. The closer you land, the more you score.",
     Icon: MapPin,
   },
   {
     id: "country",
     label: "Multiple choice",
-    hint: "Pick the country",
-    blurb: "Name the country from a shortlist of flags. Scored simply: how many you get right.",
+    hint: "Flags",
+    blurb: "Name the country from a shortlist of flags.",
     Icon: Flag,
   },
 ];
@@ -602,14 +602,28 @@ const LEVELS: { id: string; drops: number; label: string; tag: string; blurb: st
   { id: "odyssey", drops: 50, label: "Odyssey", tag: "Marathon", blurb: "Fifty streets. No shortcuts." },
 ];
 
-function StepLabel({ n, title, value }: { n: string; title: string; value: string }) {
+/** Real coordinates that cycle in the dispatch header — quiet proof of life. */
+const TICKER: { c: string; p: string }[] = [
+  { c: "35.0116° N, 135.7681° E", p: "Kyoto" },
+  { c: "13.7563° N, 100.5018° E", p: "Bangkok" },
+  { c: "64.1466° N, 21.9426° W", p: "Reykjavík" },
+  { c: "33.9249° S, 18.4241° E", p: "Cape Town" },
+  { c: "19.4326° N, 99.1332° W", p: "Mexico City" },
+  { c: "45.4642° N, 9.1900° E", p: "Milan" },
+  { c: "27.7172° N, 85.3240° E", p: "Kathmandu" },
+  { c: "43.6532° N, 79.3832° W", p: "Toronto" },
+];
+
+function FieldLabel({ children, right }: { children: React.ReactNode; right?: React.ReactNode }) {
   return (
-    <div className="mb-3 flex items-baseline gap-3 border-b border-border pb-2.5">
-      <span className="font-display text-[11px] tabular-nums text-primary">{n}</span>
-      <span className="text-[11px] uppercase tracking-[0.24em] text-foreground">{title}</span>
-      <span className="ml-auto text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
-        {value}
+    <div className="flex items-center gap-2.5">
+      <span className="text-[10px] uppercase tracking-[0.26em] text-muted-foreground">
+        {children}
       </span>
+      <span className="h-px flex-1 bg-border" />
+      {right ? (
+        <span className="text-[10px] uppercase tracking-[0.18em] text-primary/85">{right}</span>
+      ) : null}
     </div>
   );
 }
@@ -624,192 +638,223 @@ function Home({
   const [level, setLevel] = useState(LEVELS[0]!.id);
   const [mode, setMode] = useState<GameMode>("pin");
   const [optionCount, setOptionCount] = useState(4);
+  const [tick, setTick] = useState(0);
   const active = LEVELS.find((l) => l.id === level)!;
   const drops = active.drops;
   const activeMode = MODES.find((m) => m.id === mode)!;
 
+  useEffect(() => {
+    const id = setInterval(() => setTick((t) => (t + 1) % TICKER.length), 3200);
+    return () => clearInterval(id);
+  }, []);
+  const now = TICKER[tick]!;
+
   return (
-    <main className="fixed inset-0 flex flex-col overflow-hidden px-4 py-4 sm:px-8 sm:py-5 lg:px-10 lg:py-3">
-      <div aria-hidden className="graticule pointer-events-none absolute inset-0 opacity-50" />
+    <main className="fixed inset-0 flex flex-col overflow-hidden">
+      {/* Atmosphere: graticule, horizon glow, and two slow meridian arcs. */}
+      <div aria-hidden className="graticule pointer-events-none absolute inset-0 opacity-40" />
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            "radial-gradient(70rem 42rem at 12% -10%, var(--surface-raised), transparent 72%)",
-          opacity: 0.8,
+            "radial-gradient(58rem 34rem at 78% 108%, color-mix(in oklab, var(--primary) 12%, transparent), transparent 70%), radial-gradient(64rem 40rem at 8% -12%, var(--surface-raised), transparent 72%)",
         }}
       />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -right-[26rem] top-1/2 h-[52rem] w-[52rem] -translate-y-1/2 rounded-full border border-foreground/[0.07]"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -right-[20rem] top-1/2 h-[38rem] w-[38rem] -translate-y-1/2 rounded-full border border-primary/[0.10]"
+      />
 
-      <header className="relative flex shrink-0 items-center gap-2.5 text-muted-foreground">
-        <Globe2 className="h-3.5 w-3.5 text-primary" />
-        <span className="text-[10px] uppercase tracking-[0.32em] text-foreground">Geo Drop</span>
+      <header className="relative z-10 flex shrink-0 items-center gap-3 px-5 py-4 sm:px-8">
+        <span className="flex h-6 w-6 items-center justify-center rounded-[7px] bg-primary/15 ring-1 ring-primary/35">
+          <Globe2 className="h-3.5 w-3.5 text-primary" />
+        </span>
+        <span className="font-display text-[13px] font-semibold tracking-[0.16em] text-foreground">
+          GEO&nbsp;DROP
+        </span>
+        <span className="ml-auto hidden text-[10px] uppercase tracking-[0.24em] text-muted-foreground sm:block">
+          Street-level field game
+        </span>
       </header>
 
-      <div className="relative mx-auto grid min-h-0 w-full max-w-6xl flex-1 content-center items-center gap-6 overflow-hidden py-3 lg:grid-cols-2 lg:gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20 lg:py-0">
-        <div className="shrink-0">
-          <h1 className="text-balance-tight font-display text-[clamp(1.75rem,5.2vw,3.5rem)] font-semibold leading-[1.05]">
-            Guess where
-            <br className="hidden lg:block" /> in the world
-            <br className="hidden lg:block" /> you are.
-          </h1>
-          <p className="mt-4 hidden max-w-sm text-balance-tight text-sm leading-relaxed text-muted-foreground lg:block">
-            You are dropped on a random street. Look around, walk the road, then make the call.
-          </p>
+      <div className="relative z-10 flex min-h-0 flex-1 items-center justify-center px-4 pb-4 sm:px-8 sm:pb-6">
+        <div className="relative grid max-h-full w-full max-w-5xl overflow-hidden rounded-2xl border border-border bg-card/70 shadow-hud backdrop-blur-sm lg:grid-cols-[1.02fr_1fr]">
+          {/* Ticket perforation between the two panes */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute left-1/2 hidden h-full border-l border-dashed border-border lg:block"
+            style={{ left: "50.5%" }}
+          />
 
+          {/* ── Left pane: the dispatch ─────────────────────────────── */}
+          <section className="relative flex min-w-0 flex-col justify-between gap-6 px-5 py-6 sm:px-8 sm:py-8">
+            <div className="flex items-center gap-3">
+              <span className="text-[10px] uppercase tracking-[0.26em] text-muted-foreground">
+                Dispatch № {String(drops).padStart(3, "0")}
+              </span>
+              <span className="h-px flex-1 bg-border" />
+              <span
+                key={tick}
+                className="gd-rise hidden text-[10px] tabular-nums tracking-[0.08em] text-primary/85 sm:block"
+              >
+                {now.c}
+              </span>
+            </div>
 
-          <div className="mt-6 hidden max-w-sm gap-6 border-t border-border pt-4 lg:flex">
-            {[
-              { k: "Drops", v: String(drops) },
-              { k: "Mode", v: activeMode.label },
-              mode === "country"
-                ? { k: "Scoring", v: `0–${drops} correct` }
-                : { k: "Max score", v: (drops * 5000).toLocaleString() },
+            <div>
+              <h1 className="text-balance-tight font-display text-[clamp(2rem,5.4vw,3.4rem)] font-semibold leading-[0.98]">
+                Guess where
+                <br />
+                in the world
+                <br />
+                <span className="text-primary">you are.</span>
+              </h1>
+              <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted-foreground">
+                You land on a random street somewhere on Earth. Read the signs, follow the road, then
+                make the call — no labels, no help.
+              </p>
+            </div>
 
-            ].map((s) => (
-              <div key={s.k}>
-                <p className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
-                  {s.k}
-                </p>
-                <p className="mt-1 font-display text-base font-medium tabular-nums text-foreground">
-                  {s.v}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
+            <div className="grid grid-cols-3 gap-4 border-t border-border pt-4">
+              {[
+                { k: "Drops", v: String(drops) },
+                { k: "Mode", v: activeMode.hint },
+                mode === "country"
+                  ? { k: "Best", v: `${drops}/${drops}` }
+                  : { k: "Best", v: (drops * 5000).toLocaleString() },
+              ].map((s) => (
+                <div key={s.k} className="min-w-0">
+                  <p className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+                    {s.k}
+                  </p>
+                  <p className="mt-1 truncate font-display text-base font-medium tabular-nums text-foreground">
+                    {s.v}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
 
-        <div className="flex min-h-0 w-full flex-col">
-          <StepLabel n="01" title="How you answer" value={activeMode.hint} />
-          <div className="grid grid-cols-2 gap-2.5">
-            {MODES.map((m) => {
-              const on = mode === m.id;
-              const Icon = m.Icon;
-              return (
-                <button
-                  key={m.id}
-                  onClick={() => setMode(m.id)}
-                  aria-pressed={on}
-                  className={`flex h-full flex-col rounded-lg border px-3 py-3 text-left transition-colors sm:px-4 sm:py-3.5 ${
-                    on
-                      ? "border-primary/60 bg-secondary"
-                      : "border-border bg-surface-raised/30 hover:border-foreground/25"
-                  }`}
-                >
-                  <span className="flex items-center gap-2.5">
-                    <Icon className={`h-4 w-4 shrink-0 ${on ? "text-primary" : "text-muted-foreground"}`} />
-                    <span
-                      className={`min-w-0 truncate font-display text-sm font-medium sm:text-base ${
-                        on ? "text-foreground" : "text-muted-foreground"
-                      }`}
-                    >
-                      {m.label}
-                    </span>
-                    {on ? <Check className="ml-auto h-3.5 w-3.5 shrink-0 text-primary" /> : null}
-                  </span>
-                  <span className="mt-1.5 hidden text-xs leading-relaxed text-muted-foreground sm:block">
-                    {m.blurb}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          {mode === "country" ? (
-            <div className="mt-4 sm:mt-5">
-              <StepLabel n="02" title="How many options" value={`${optionCount} countries`} />
-              <div className="grid grid-cols-3 gap-2.5">
-                {[4, 6, 8].map((n) => {
-                  const on = optionCount === n;
+          {/* ── Right pane: the stub you tear off ───────────────────── */}
+          <section className="relative flex min-w-0 flex-col gap-4 border-t border-border bg-surface-raised/25 px-5 py-6 sm:px-8 sm:py-8 lg:border-l-0 lg:border-t-0">
+            <div className="space-y-2.5">
+              <FieldLabel right={activeMode.label}>Answer with</FieldLabel>
+              <div className="grid grid-cols-2 gap-2.5">
+                {MODES.map((m) => {
+                  const on = mode === m.id;
+                  const Icon = m.Icon;
                   return (
                     <button
-                      key={n}
-                      onClick={() => setOptionCount(n)}
+                      key={m.id}
+                      onClick={() => setMode(m.id)}
                       aria-pressed={on}
-                      className={`flex h-14 flex-col items-center justify-center rounded-lg border transition-colors ${
+                      className={`group relative flex flex-col rounded-xl border px-3.5 py-3 text-left transition-all duration-200 ${
                         on
-                          ? "border-primary/60 bg-secondary"
-                          : "border-border bg-surface-raised/30 hover:border-foreground/25"
+                          ? "border-primary/55 bg-primary/[0.10] shadow-soft"
+                          : "border-border bg-background/25 hover:border-foreground/25 hover:bg-background/40"
                       }`}
                     >
-                      <span
-                        className={`font-display text-lg font-semibold tabular-nums ${
-                          on ? "text-foreground" : "text-muted-foreground"
-                        }`}
-                      >
-                        {n}
+                      <span className="flex items-center gap-2">
+                        <Icon
+                          className={`h-4 w-4 shrink-0 transition-colors ${on ? "text-primary" : "text-muted-foreground"}`}
+                        />
+                        <span
+                          className={`min-w-0 whitespace-normal break-words font-display text-[13px] font-medium leading-tight sm:text-sm ${on ? "text-foreground" : "text-muted-foreground"}`}
+                        >
+                          {m.label}
+                        </span>
                       </span>
-                      <span className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
-                        {n === 4 ? "Classic" : n === 6 ? "Tighter" : "Brutal"}
+                      <span className="mt-1.5 hidden text-xs leading-snug text-muted-foreground sm:block">
+                        {m.blurb}
                       </span>
                     </button>
                   );
                 })}
               </div>
             </div>
-          ) : null}
 
-          <div className="mt-4 sm:mt-5">
-            <StepLabel n={mode === "country" ? "03" : "02"} title="How long you play" value={`${drops} drops`} />
-            <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface-raised/30">
-              {LEVELS.map((l) => {
-                const on = level === l.id;
-                return (
-                  <button
-                    key={l.id}
-                    onClick={() => setLevel(l.id)}
-                    aria-pressed={on}
-                    className={`flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors sm:gap-4 sm:px-4 sm:py-3.5 ${
-                      on ? "bg-secondary" : "hover:bg-secondary/50"
-                    }`}
-                  >
-                    <span
-                      className={`flex h-8 w-10 shrink-0 items-center justify-center rounded-md border font-display text-sm font-semibold tabular-nums sm:h-9 sm:w-11 sm:text-base ${
+            {mode === "country" ? (
+              <div className="space-y-2.5">
+                <FieldLabel right={`${optionCount} flags`}>Choices per drop</FieldLabel>
+                <div className="grid grid-cols-3 gap-2.5">
+                  {[4, 6, 8].map((n) => {
+                    const on = optionCount === n;
+                    return (
+                      <button
+                        key={n}
+                        onClick={() => setOptionCount(n)}
+                        aria-pressed={on}
+                        className={`flex h-[52px] flex-col items-center justify-center rounded-xl border transition-all duration-200 ${
+                          on
+                            ? "border-primary/55 bg-primary/[0.10]"
+                            : "border-border bg-background/25 hover:border-foreground/25"
+                        }`}
+                      >
+                        <span
+                          className={`font-display text-lg font-semibold leading-none tabular-nums ${on ? "text-foreground" : "text-muted-foreground"}`}
+                        >
+                          {n}
+                        </span>
+                        <span className="mt-1 text-[9px] uppercase tracking-[0.18em] text-muted-foreground">
+                          {n === 4 ? "Classic" : n === 6 ? "Tighter" : "Brutal"}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
+
+            <div className="space-y-2.5">
+              <FieldLabel right={`${drops} drops`}>Expedition length</FieldLabel>
+              <div className="grid grid-cols-3 gap-2.5">
+                {LEVELS.map((l) => {
+                  const on = level === l.id;
+                  return (
+                    <button
+                      key={l.id}
+                      onClick={() => setLevel(l.id)}
+                      aria-pressed={on}
+                      className={`relative flex flex-col items-start justify-center rounded-xl border px-3 py-3 text-left transition-all duration-200 ${
                         on
-                          ? "border-primary/60 bg-primary text-primary-foreground"
-                          : "border-border text-muted-foreground"
+                          ? "border-primary/55 bg-primary/[0.10] shadow-soft"
+                          : "border-border bg-background/25 hover:border-foreground/25 hover:bg-background/40"
                       }`}
                     >
-                      {l.drops}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-baseline gap-2">
-                        <span
-                          className={`font-display text-sm font-medium sm:text-base ${
-                            on ? "text-foreground" : "text-muted-foreground"
-                          }`}
-                        >
-                          {l.label}
-                        </span>
-                        <span className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-                          {l.tag}
-                        </span>
+                      <span
+                        className={`font-display text-2xl font-semibold leading-none tabular-nums ${on ? "text-primary" : "text-muted-foreground"}`}
+                      >
+                        {l.drops}
                       </span>
-                      <span className="mt-0.5 hidden truncate text-xs text-muted-foreground sm:block">
-                        {l.blurb}
+                      <span
+                        className={`mt-1.5 truncate text-[11px] font-medium ${on ? "text-foreground" : "text-muted-foreground"}`}
+                      >
+                        {l.label}
                       </span>
-                    </span>
-                    {on ? <Check className="h-4 w-4 shrink-0 text-primary" /> : null}
-                  </button>
-                );
-              })}
+                      <span className="text-[9px] uppercase tracking-[0.18em] text-muted-foreground">
+                        {l.tag}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
 
-          <button
-            onClick={() => onStart(drops, mode, optionCount)}
-            className="mt-4 flex h-14 w-full shrink-0 items-center justify-between rounded-lg bg-primary px-5 font-display text-lg font-semibold tracking-[0.02em] text-primary-foreground shadow-hud transition hover:brightness-105 active:scale-[0.995] sm:mt-5 sm:px-6 sm:text-xl"
-          >
-            <span>Play</span>
-            <span className="flex items-center gap-3 text-[10px] font-medium uppercase tracking-[0.2em] opacity-80 sm:text-[11px]">
-              <span className="hidden sm:inline">
-                {active.label} · {activeMode.label}
-              </span>
-              <ArrowRight className="h-5 w-5 opacity-100" />
-            </span>
-          </button>
+            <button
+              onClick={() => onStart(drops, mode, optionCount)}
+              className="group mt-auto flex h-14 w-full shrink-0 items-center justify-between rounded-xl bg-primary px-5 font-display text-lg font-semibold text-primary-foreground shadow-hud transition hover:brightness-105 active:scale-[0.995] sm:px-6"
+            >
+              <span>Drop me somewhere</span>
+              <ArrowRight className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1" />
+            </button>
 
-          {error ? <p className="mt-3 text-xs text-destructive">{error}</p> : null}
+            {error ? <p className="text-xs text-destructive">{error}</p> : null}
+          </section>
         </div>
       </div>
     </main>

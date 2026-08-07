@@ -623,7 +623,8 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       ? projectedLinks
           .map(({ link, delta }) => {
             // Ground point: `ground` metres down the road, EYE_HEIGHT below the camera.
-            const ground = Math.max(6, Math.min(13, link.distanceMeters * 0.75));
+            // Closer anchor = larger, more legible marker that still tracks the road.
+            const ground = Math.max(4.2, Math.min(8, link.distanceMeters * 0.6));
             const rad = (delta * Math.PI) / 180;
             const x = ground * Math.sin(rad);
             const z = ground * Math.cos(rad);
@@ -635,7 +636,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
             const ndcY = zc > 0.01 ? yc / zc / tanV : 99;
             // Perspective scale, normalised so a straight-ahead arrow reads at 1.
             const refDepth = Math.hypot(ground, EYE_HEIGHT);
-            const scale = Math.max(0.55, Math.min(1.25, (refDepth * 0.78) / Math.max(zc, 1)));
+            const scale = Math.max(0.7, Math.min(1.8, (refDepth * 0.86) / Math.max(zc, 1)));
             // Soft edge fade instead of a hard pop as the arrow leaves the frame.
             const edge = Math.max(Math.abs(ndcX), Math.abs(ndcY) * 0.75);
             const opacity = edge <= 0.78 ? 1 : Math.max(0, 1 - (edge - 0.78) / 0.3);
@@ -643,6 +644,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
           })
           .filter((a) => a.zc > 0.5 && a.opacity > 0.02 && Math.abs(a.ndcX) < 1.15)
           .sort((a, b) => b.zc - a.zc)
+
       : [];
 
   const leftLink = projectedLinks

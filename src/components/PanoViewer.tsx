@@ -19,6 +19,37 @@ function NavChevron({ className }: { className?: string }) {
   );
 }
 
+/**
+ * Road decal: a chunky arrow painted on the tarmac. Rendered flat so the parent's 3D
+ * tilt makes it read as part of the street rather than a floating UI button.
+ */
+function GroundArrow({ selected }: { selected: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 120 128"
+      className={`h-[78px] w-[74px] drop-shadow-[0_6px_10px_rgba(0,0,0,0.55)] ${
+        selected ? "gd-arrow-on" : "gd-arrow-off"
+      }`}
+      aria-hidden
+    >
+      {/* contact shadow puddle so the decal feels grounded */}
+      <ellipse cx="60" cy="112" rx="40" ry="10" className="gd-arrow-shadow" />
+      <path
+        d="M60 8 L108 62 L84 62 L84 104 Q84 110 78 110 L42 110 Q36 110 36 104 L36 62 L12 62 Z"
+        className="gd-arrow-body"
+        strokeWidth="6"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M60 26 L92 62 L60 62 Z"
+        className="gd-arrow-gloss"
+      />
+    </svg>
+  );
+}
+
+
+
 type Props = {
   pano: PanoData;
   onNavigate: (link: PanoLink) => Promise<boolean>;

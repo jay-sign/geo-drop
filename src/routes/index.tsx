@@ -411,13 +411,13 @@ function Game() {
                       key={c.code}
                       src={flag}
                       alt=""
-                      className="h-3.5 w-5 rounded-[2px] object-cover ring-1 ring-hud-border"
+                      className="h-4 w-6 rounded-[4px] border border-[var(--line)] object-cover"
                     />
                   ) : null;
                 })}
               </span>
             ) : null}
-            <span className="shrink-0 normal-case tracking-normal text-[11px] text-muted-foreground/80">
+            <span className="shrink-0 text-[12px] font-bold opacity-55">
               {optionsOpen ? "Hide" : `${options.length} options`}
             </span>
             <ChevronUp
@@ -434,7 +434,7 @@ function Game() {
           >
             <div className="min-h-0 overflow-hidden">
               <div
-                className={`grid grid-cols-2 gap-2 p-3 ${
+                className={`grid grid-cols-2 gap-2.5 p-3 ${
                   options.length % 3 === 0 ? "sm:grid-cols-3" : "sm:grid-cols-4"
                 }`}
               >
@@ -445,18 +445,19 @@ function Game() {
                       key={c.code}
                       onClick={() => submitCountry(c)}
                       tabIndex={optionsOpen ? 0 : -1}
-                      className="group flex h-12 items-center gap-2.5 rounded-md border border-hud-border px-3 text-left text-sm font-medium text-hud-foreground/90 transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground"
+                      className="gd-press gd-paper-2 gd-border gd-pop gd-ink flex h-12 items-center gap-2.5 rounded-2xl border-2 px-3 text-left text-sm font-bold hover:border-[var(--sun)]"
                     >
                       {flag ? (
                         <img
                           src={flag}
                           alt={c.name}
                           loading="lazy"
-                          className="h-4 w-6 shrink-0 rounded-[2px] object-cover ring-1 ring-hud-border"
+                          className="h-4 w-6 shrink-0 rounded-[4px] border border-[var(--line)] object-cover"
                         />
                       ) : null}
                       <span className="min-w-0 truncate">{c.name}</span>
                     </button>
+
                   );
                 })}
               </div>

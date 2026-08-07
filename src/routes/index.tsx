@@ -646,7 +646,7 @@ function Home({
         <span className="text-[10px] uppercase tracking-[0.32em] text-foreground">Geo Drop</span>
       </header>
 
-      <div className="relative mx-auto grid min-h-0 w-full max-w-6xl flex-1 content-center items-center gap-5 overflow-y-auto overscroll-contain py-4 lg:grid-cols-2 lg:gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20 lg:py-8">
+      <div className="relative mx-auto grid min-h-0 w-full max-w-6xl flex-1 content-center items-center gap-4 overflow-hidden py-3 lg:grid-cols-2 lg:gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20 lg:py-8">
         <div className="shrink-0">
           <h1 className="text-balance-tight font-display text-[clamp(1.75rem,5.2vw,3.5rem)] font-semibold leading-[1.05]">
             Guess where

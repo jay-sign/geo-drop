@@ -15,6 +15,9 @@ export function haversineKm(
 
 export const MAX_DROP_SCORE = 5000;
 
+/** Diagonal of the whole globe, the reference span for the score curve. */
+export const WORLD_SPAN_KM = 20000;
+
 /**
  * Distance-to-score anchors. Interpolated logarithmically between points, which
  * gives a steep, meaningful curve for street- and city-level precision and a
@@ -37,7 +40,17 @@ const CURVE: [km: number, score: number][] = [
 const SAME_COUNTRY_FLOOR = 3000;
 const SAME_CONTINENT_FLOOR = 1200;
 
-export function distanceScore(distanceKm: number): number {
+/**
+ * `scale` compresses the curve for scoped games: inside one country the whole
+ * playable board is a few hundred kilometres wide, so a 300 km miss has to hurt
+ * as much as a 6,000 km miss does on the world board.
+ */
+export function distanceScore(distanceKm: number, scale = 1): number {
+  const effective = distanceKm / Math.max(0.01, scale);
+  return rawScore(effective);
+}
+
+function rawScore(distanceKm: number): number {
   if (distanceKm <= CURVE[0]![0]) return MAX_DROP_SCORE;
   for (let i = 1; i < CURVE.length; i++) {
     const [d1, s1] = CURVE[i]!;
@@ -87,9 +100,12 @@ export function scoreGuess(input: {
   actual: { lat: number; lng: number };
   guessCountry?: CountryLike;
   actualCountry?: CountryLike;
+  /** Diagonal of the playable area in km; defaults to the whole globe. */
+  spanKm?: number;
 }): GuessScore {
   const distanceKm = haversineKm(input.guess, input.actual);
-  const distance = distanceScore(distanceKm);
+  const scale = Math.min(1, Math.max(0.015, (input.spanKm ?? WORLD_SPAN_KM) / WORLD_SPAN_KM));
+  const distance = distanceScore(distanceKm, scale);
 
   const sameCountry =
     !!input.guessCountry && !!input.actualCountry && input.guessCountry.code === input.actualCountry.code;
@@ -98,16 +114,31 @@ export function scoreGuess(input: {
     !!input.actualCountry &&
     input.guessCountry.continent === input.actualCountry.continent;
 
-  const floor = sameCountry ? SAME_COUNTRY_FLOOR : sameContinent ? SAME_CONTINENT_FLOOR : 0;
-  const floorReason = sameCountry ? "country" : sameContinent ? "continent" : null;
+  // Credit for "right country" only means something when the game spans more
+  // than one; inside a single-country scope it would hand out a free 3,000.
+  const countryFloorApplies = scale > 0.32;
+  const continentFloorApplies = scale > 0.75;
+  const floor =
+    sameCountry && countryFloorApplies
+      ? SAME_COUNTRY_FLOOR
+      : sameContinent && continentFloorApplies
+        ? SAME_CONTINENT_FLOOR
+        : 0;
+  const floorReason =
+    sameCountry && countryFloorApplies
+      ? "country"
+      : sameContinent && continentFloorApplies
+        ? "continent"
+        : null;
   const score = Math.max(distance, floor);
 
+  const banded = distanceKm / scale;
   const band: ScoreBand =
-    distanceKm <= 0.15
+    banded <= 0.15
       ? "pinpoint"
-      : distanceKm <= 1
+      : banded <= 1
         ? "street"
-        : distanceKm <= 25
+        : banded <= 25
           ? "city"
           : sameCountry
             ? "country"

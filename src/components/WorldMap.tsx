@@ -14,9 +14,12 @@ type Props = {
   guessFlag?: string | null | undefined;
   distanceLabel?: string | undefined;
   onPick?: (p: LatLng) => void;
+  /** Restrict the board to a set of countries: frame, mask and lock to them. */
+  focus?: ScopeGeometry | null | undefined;
 };
 
-import { loadBorders } from "@/lib/borders";
+import { loadBorders, nearLng, type ScopeGeometry } from "@/lib/borders";
+
 
 
 const esc = (s: string) => s.replace(/[<>&"]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -111,14 +114,18 @@ export default function WorldMap({
   guessFlag,
   distanceLabel,
   onPick,
+  focus,
 }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layerRef = useRef<L.LayerGroup | null>(null);
+  const focusLayerRef = useRef<L.LayerGroup | null>(null);
   const pickRef = useRef(onPick);
   /** Longitude of the last click, on the exact world copy it happened in. */
   const rawLngRef = useRef<number | null>(null);
   pickRef.current = onPick;
+  const focusKey = focus ? `${focus.shapes.map((s) => s.code).join(",")}|${focus.picks.length}` : "";
+
 
   useEffect(() => {
     if (!el.current || mapRef.current) return;
@@ -151,6 +158,15 @@ export default function WorldMap({
     map.createPane("atlasPane");
     const atlasPane = map.getPane("atlasPane");
     if (atlasPane) atlasPane.style.zIndex = "220";
+    // The scope mask sits above every tile layer but below borders and pins,
+    // and must never intercept a click meant for the board.
+    map.createPane("maskPane");
+    const maskPane = map.getPane("maskPane");
+    if (maskPane) {
+      maskPane.style.zIndex = "390";
+      maskPane.style.pointerEvents = "none";
+    }
+
 
     // Two-layer basemap. NatGeo's atlas raster gives the saturated relief and
     // strong political fills we want at world/continent zoom, but it thins out

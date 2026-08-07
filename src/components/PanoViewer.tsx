@@ -646,7 +646,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
               left: `${50 + x * 50}%`,
               top: `${Math.max(10, Math.min(90, horizonTop + 15 - depth * 6))}%`,
             }}
-            title={link.street ?? "Move here"}
+            title=""
             aria-label={link.street ? `Move along ${link.street}` : "Move here"}
           >
             <span
@@ -664,7 +664,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
               />
             </span>
             {link.street ? (
-              <span className="gd-chip pointer-events-none absolute left-1/2 top-full mt-2 -translate-x-1/2 whitespace-nowrap rounded-full border-2 gd-border gd-paper-2 px-2.5 py-0.5 text-[10px] font-medium tracking-tight text-white/90 opacity-0 group-hover:opacity-100">
+              <span className="pointer-events-none absolute left-1/2 top-full mt-2 -translate-x-1/2 whitespace-nowrap rounded-full border-2 gd-border gd-paper-2 px-2.5 py-0.5 text-[10px] font-medium tracking-tight text-white/90 opacity-0 group-hover:opacity-100">
                 {link.street}
               </span>
             ) : null}

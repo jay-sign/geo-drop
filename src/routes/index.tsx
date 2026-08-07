@@ -631,10 +631,10 @@ function Chunky({
     <button
       onClick={onClick}
       aria-pressed={on}
-      className={`gd-press rounded-2xl border px-3 py-2.5 text-left ${
+      className={`gd-press rounded-2xl border-2 px-3 py-2.5 text-left ${
         on
-          ? "gd-on gd-glow border-transparent"
-          : "gd-border gd-ink gd-paper-2 hover:-translate-y-0.5 hover:border-[color-mix(in_oklab,var(--sun)_45%,transparent)]"
+          ? "gd-on gd-glow"
+          : "gd-border gd-ink gd-paper-2 gd-pop hover:border-[var(--sun)]"
       } ${className}`}
     >
       {children}
@@ -685,7 +685,7 @@ function Home({
 
       <div className="relative z-10 flex min-h-0 flex-1 items-center px-4 pb-6 sm:px-10">
         <div className="w-full max-w-[30rem]">
-          <span className="gd-ink flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.28em] opacity-55">
+          <span className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.28em] text-[var(--sun)]">
             <span className="h-px w-6 bg-[var(--sun)]" />
             Somewhere, tonight
           </span>
@@ -698,12 +698,13 @@ function Home({
             <span className="text-[var(--sun)]">you are.</span>
           </h1>
 
-          <p className="gd-ink mt-3 max-w-sm text-sm font-medium leading-relaxed opacity-65">
+          <p className="gd-ink mt-3 max-w-sm text-sm font-medium leading-relaxed opacity-80">
             A random street, somewhere in the world. Look around, follow the road, and take your
             best guess.
           </p>
 
-          <div className="gd-paper gd-border gd-pop-lg mt-6 rounded-[26px] border p-4 sm:p-5">
+          <div className="gd-paper gd-border gd-pop-lg mt-6 rounded-[26px] border-2 p-4 sm:p-5">
+
             <div className="grid gap-2.5 sm:grid-cols-2">
               {MODES.map((m) => {
                 const on = mode === m.id;
@@ -756,7 +757,7 @@ function Home({
 
             <button
               onClick={() => onStart(drops, mode, optionCount)}
-              className="gd-press gd-on gd-glow group mt-3.5 flex h-14 w-full items-center justify-center gap-3 rounded-2xl border font-display text-lg font-extrabold sm:text-xl"
+              className="gd-press gd-on gd-glow group mt-3.5 flex h-14 w-full items-center justify-center gap-3 rounded-2xl border-2 font-display text-lg font-extrabold sm:text-xl"
             >
               Drop me somewhere
               <ArrowRight className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1" />

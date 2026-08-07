@@ -284,14 +284,13 @@
   }
 }
 
-/* ── Night-road home scene (dark, warm, cozy) ────────────────────────────── */
+/* ── Night-road home scene (dark glass + cozy cartoon) ───────────────────── */
 .gd-home {
-  /* warm sodium-lamp amber, borrowed straight from the artwork */
-  --sun: oklch(0.81 0.13 74);
-  --ink: oklch(0.94 0.018 82);
-  --paper: oklch(0.19 0.014 68 / 0.74);
-  --paper-2: oklch(0.26 0.017 70 / 0.55);
-  --line: oklch(0.94 0.02 82 / 0.16);
+  --sun: #f6a828; /* honest, saturated amber */
+  --ink: #fff6e8;
+  --paper: rgba(22, 18, 14, 0.72);
+  --paper-2: rgba(46, 38, 30, 0.6);
+  --line: rgba(255, 240, 218, 0.24);
   background-color: #000;
   background-size: cover;
   background-position: center bottom;
@@ -299,9 +298,13 @@
 
 /* Darkens the sky behind the copy and keeps the lit roadside readable */
 .gd-veil {
-  background:
-    linear-gradient(to bottom, oklch(0 0 0 / 0.82) 0%, oklch(0 0 0 / 0.42) 46%, oklch(0 0 0 / 0.1) 72%, oklch(0 0 0 / 0.55) 100%),
-    radial-gradient(90% 70% at 50% 85%, oklch(0.81 0.13 74 / 0.1) 0%, transparent 70%);
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.82) 0%,
+    rgba(0, 0, 0, 0.4) 46%,
+    rgba(0, 0, 0, 0.08) 72%,
+    rgba(0, 0, 0, 0.55) 100%
+  );
 }
 
 .gd-ink {
@@ -309,46 +312,44 @@
 }
 .gd-paper {
   background: var(--paper);
-  backdrop-filter: blur(14px) saturate(1.1);
+  backdrop-filter: blur(16px) saturate(1.15);
 }
 .gd-paper-2 {
   background: var(--paper-2);
+  backdrop-filter: blur(8px);
 }
 .gd-border {
   border-color: var(--line);
 }
 
-/* Selected / primary: warm lamp glow on near-black type */
+/* Selected / primary: solid amber, chunky cartoon edge, no glow */
 .gd-on {
   background: var(--sun);
-  color: oklch(0.22 0.04 62);
-  border-color: color-mix(in oklab, var(--sun) 70%, white);
+  color: #241704;
+  border-color: #241704;
 }
 
+/* Cartoon offset shadows instead of soft blooms */
 .gd-pop {
-  box-shadow:
-    0 14px 34px -18px oklch(0 0 0 / 0.9),
-    inset 0 1px 0 0 oklch(1 0 0 / 0.06);
+  box-shadow: 0 3px 0 0 rgba(0, 0, 0, 0.55);
 }
 .gd-pop-lg {
-  box-shadow:
-    0 30px 70px -30px oklch(0 0 0 / 0.95),
-    inset 0 1px 0 0 oklch(1 0 0 / 0.07);
+  box-shadow: 0 6px 0 0 rgba(0, 0, 0, 0.5);
 }
 .gd-glow {
-  box-shadow:
-    0 12px 32px -12px color-mix(in oklab, var(--sun) 55%, transparent),
-    inset 0 1px 0 0 oklch(1 0 0 / 0.18);
+  box-shadow: 0 4px 0 0 #7a4a08;
 }
 .gd-press {
   transition:
-    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 140ms cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 140ms ease;
+    transform 120ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 120ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 120ms ease;
 }
 .gd-press:active {
-  transform: translateY(2px) scale(0.995);
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 0 #7a4a08;
 }
+
 
 
 

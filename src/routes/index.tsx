@@ -757,7 +757,7 @@ function Home({
 
             <button
               onClick={() => onStart(drops, mode, optionCount)}
-              className="gd-press gd-on gd-glow group mt-3.5 flex h-14 w-full items-center justify-center gap-3 rounded-2xl border font-display text-lg font-extrabold sm:text-xl"
+              className="gd-press gd-on gd-glow group mt-3.5 flex h-14 w-full items-center justify-center gap-3 rounded-2xl border-2 font-display text-lg font-extrabold sm:text-xl"
             >
               Drop me somewhere
               <ArrowRight className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1" />

@@ -27,9 +27,10 @@ function GroundArrow({ selected }: { selected: boolean }) {
   return (
     <svg
       viewBox="0 0 120 128"
-      className={`h-[78px] w-[74px] drop-shadow-[0_6px_10px_rgba(0,0,0,0.55)] ${
-        selected ? "gd-arrow-on" : "gd-arrow-off"
-      }`}
+      width={78}
+      height={83}
+      style={{ display: "block", filter: "drop-shadow(0 6px 10px rgba(0,0,0,0.55))" }}
+      className={selected ? "gd-arrow-on" : "gd-arrow-off"}
       aria-hidden
     >
       {/* contact shadow puddle so the decal feels grounded */}

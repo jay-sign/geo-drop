@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ClientOnly } from "@tanstack/react-router";
 import { Suspense, lazy, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import { ArrowRight, Check, Flag, Globe2, MapPin, Minimize2, Sparkles, Trophy, X } from "lucide-react";
+import { ArrowRight, Check, ChevronUp, Flag, Globe2, MapPin, Minimize2, Sparkles, Trophy, X } from "lucide-react";
 import { LoadingSurface, MapLoadingSurface } from "@/components/Loader";
 import {
   BAND_LABEL,
@@ -142,6 +142,10 @@ function Game() {
   const [mode, setMode] = useState<GameMode>("pin");
   const [optionCount, setOptionCount] = useState(4);
   const [options, setOptions] = useState<Country[]>([]);
+  // The answer tray can eat a lot of the panorama on small screens, so the
+  // player can fold it down to a slim bar and pull it back up at any time.
+  const [optionsOpen, setOptionsOpen] = useState(true);
+
   const [dossierOpen, setDossierOpen] = useState(false);
   const optionCountRef = useRef(4);
   const modeRef = useRef<GameMode>("pin");
@@ -155,6 +159,8 @@ function Game() {
     setPhase("loading");
     setDossierOpen(false);
     setGuess(null);
+    setOptionsOpen(true);
+
     setError(null);
     setMapExpanded(false);
     setMapPinned(false);
@@ -382,37 +388,80 @@ function Game() {
 
       {phase === "playing" && mode === "country" ? (
         <section className="absolute bottom-3 left-1/2 z-[500] w-[calc(100vw-1.5rem)] max-w-[44rem] sm:bottom-5 -translate-x-1/2 overflow-hidden rounded-md border border-hud-border bg-hud/80 shadow-hud backdrop-blur-xl">
-          <div className="border-b border-hud-border px-4 py-2.5 text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
-            Which country is this?
-          </div>
-          <div
-            className={`grid grid-cols-2 gap-2 p-3 ${
-              options.length % 3 === 0 ? "sm:grid-cols-3" : "sm:grid-cols-4"
+          <button
+            type="button"
+            onClick={() => setOptionsOpen((v) => !v)}
+            aria-expanded={optionsOpen}
+            aria-controls="answer-tray"
+            className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-[10px] uppercase tracking-[0.22em] text-muted-foreground transition-colors hover:text-hud-foreground ${
+              optionsOpen ? "border-b border-hud-border" : ""
             }`}
           >
-            {options.map((c) => {
-              const flag = flagUrl(c.code);
-              return (
-                <button
-                  key={c.code}
-                  onClick={() => submitCountry(c)}
-                  className="group flex h-12 items-center gap-2.5 rounded-md border border-hud-border px-3 text-left text-sm font-medium text-hud-foreground/90 transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground"
-                >
-                  {flag ? (
+            <span className="min-w-0 flex-1 truncate">Which country is this?</span>
+            {/* Folded away, a row of flags keeps the answers glanceable so the
+                bar still reads as "your options live here". */}
+            {!optionsOpen ? (
+              <span className="flex shrink-0 items-center -space-x-1.5">
+                {options.slice(0, 5).map((c) => {
+                  const flag = flagUrl(c.code);
+                  return flag ? (
                     <img
+                      key={c.code}
                       src={flag}
-                      alt={c.name}
-                      loading="lazy"
-                      className="h-4 w-6 shrink-0 rounded-[2px] object-cover ring-1 ring-hud-border"
+                      alt=""
+                      className="h-3.5 w-5 rounded-[2px] object-cover ring-1 ring-hud-border"
                     />
-                  ) : null}
-                  <span className="min-w-0 truncate">{c.name}</span>
-                </button>
-              );
-            })}
+                  ) : null;
+                })}
+              </span>
+            ) : null}
+            <span className="shrink-0 normal-case tracking-normal text-[11px] text-muted-foreground/80">
+              {optionsOpen ? "Hide" : `${options.length} options`}
+            </span>
+            <ChevronUp
+              className={`h-4 w-4 shrink-0 transition-transform duration-300 ${
+                optionsOpen ? "rotate-180" : ""
+              }`}
+            />
+          </button>
+          <div
+            id="answer-tray"
+            className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
+              optionsOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+            }`}
+          >
+            <div className="min-h-0 overflow-hidden">
+              <div
+                className={`grid grid-cols-2 gap-2 p-3 ${
+                  options.length % 3 === 0 ? "sm:grid-cols-3" : "sm:grid-cols-4"
+                }`}
+              >
+                {options.map((c) => {
+                  const flag = flagUrl(c.code);
+                  return (
+                    <button
+                      key={c.code}
+                      onClick={() => submitCountry(c)}
+                      tabIndex={optionsOpen ? 0 : -1}
+                      className="group flex h-12 items-center gap-2.5 rounded-md border border-hud-border px-3 text-left text-sm font-medium text-hud-foreground/90 transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground"
+                    >
+                      {flag ? (
+                        <img
+                          src={flag}
+                          alt={c.name}
+                          loading="lazy"
+                          className="h-4 w-6 shrink-0 rounded-[2px] object-cover ring-1 ring-hud-border"
+                        />
+                      ) : null}
+                      <span className="min-w-0 truncate">{c.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
-
         </section>
+
       ) : null}
 
       {phase === "playing" && mode === "pin" ? (

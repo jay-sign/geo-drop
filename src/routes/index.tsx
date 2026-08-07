@@ -695,11 +695,9 @@ function Home({
             {/* inner hairline gives the card a printed-card feel */}
             <div className="rounded-[24px] border-[1.5px] border-dashed border-[color-mix(in_oklab,var(--ink)_28%,transparent)] px-4 py-5 sm:px-7 sm:py-6">
               <h1 className="gd-ink font-display text-[clamp(1.9rem,6vw,3rem)] font-extrabold leading-[0.95] tracking-tight">
-                Guess where
+                Where on Earth
                 <br />
-                in the world
-                <br />
-                you are.
+                did we drop you?
               </h1>
               <p className="gd-ink mt-2 max-w-md text-sm font-medium opacity-70">
                 A random street, somewhere in the world. Look around, follow the road, and take your

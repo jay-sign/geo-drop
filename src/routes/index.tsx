@@ -590,7 +590,7 @@ const MODES: {
   {
     id: "country",
     label: "Multiple choice",
-    hint: "Pick the country",
+    hint: "Flags",
     blurb: "Name the country from a shortlist of flags.",
     Icon: Flag,
   },
@@ -764,7 +764,7 @@ function Home({
                           className={`h-4 w-4 shrink-0 transition-colors ${on ? "text-primary" : "text-muted-foreground"}`}
                         />
                         <span
-                          className={`min-w-0 font-display text-[13px] font-medium leading-tight sm:text-sm ${on ? "text-foreground" : "text-muted-foreground"}`}
+                          className={`min-w-0 whitespace-normal break-words font-display text-[13px] font-medium leading-tight sm:text-sm ${on ? "text-foreground" : "text-muted-foreground"}`}
                         >
                           {m.label}
                         </span>

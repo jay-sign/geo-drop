@@ -290,16 +290,17 @@
 
 /* ── Cozy cartoon system (used app-wide) ─────────────────────────────────── */
 :root {
-  --sun: #ffd95c; /* banana yellow */
-  --sun-deep: #f2c02f;
-  --sun-shadow: #8a6410;
-  --ink: #fff6e8;
-  --paper: rgba(24, 20, 15, 0.74);
-  --paper-2: rgba(52, 44, 34, 0.6);
-  --line: rgba(255, 240, 218, 0.24);
-  --leaf: #7fd18a;
+  --sun: #ffcb1f; /* vivid golden yellow */
+  --sun-deep: #f0b400;
+  --sun-shadow: #6b4a00;
+  --ink: #f5f5f4;
+  --paper: rgba(14, 14, 15, 0.8);
+  --paper-2: rgba(38, 38, 40, 0.62);
+  --line: rgba(255, 255, 255, 0.16);
+  --leaf: #6ede8a;
   --berry: #ff7a66;
 }
+
 
 .gd-home {
   background-color: #000;

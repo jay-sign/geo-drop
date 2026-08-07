@@ -268,6 +268,86 @@ export default function WorldMap({
     };
   }, [mode]);
 
+  // Scoped play: frame the board on the chosen countries, dim everything else
+  // and lock panning to the region, so the map itself states the rules.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (focusLayerRef.current) {
+      map.removeLayer(focusLayerRef.current);
+      focusLayerRef.current = null;
+    }
+    if (!focus || !focus.picks.length) {
+      map.setMaxBounds(null as unknown as L.LatLngBoundsExpression);
+      map.setMinZoom(1);
+      return;
+    }
+
+    const group = L.layerGroup().addTo(map);
+    focusLayerRef.current = group;
+    const ref = focus.ref;
+    const rings: [number, number][][] = [];
+    for (const shape of focus.shapes) {
+      for (const poly of shape.polys) {
+        const outer = poly[0];
+        if (!outer || outer.length < 4) continue;
+        rings.push(outer.map(([x, y]) => [y, nearLng(x, ref)] as [number, number]));
+      }
+    }
+
+    // One big rectangle with the selected countries punched out of it: the
+    // played area keeps full colour, the rest of the world recedes.
+    const veil: [number, number][] = [
+      [-89.9, ref - 200],
+      [89.9, ref - 200],
+      [89.9, ref + 200],
+      [-89.9, ref + 200],
+    ];
+    L.polygon([veil, ...rings], {
+      pane: "maskPane",
+      stroke: false,
+      fillColor: "#070b11",
+      fillOpacity: 0.66,
+      interactive: false,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } as any).addTo(group);
+
+    for (const ring of rings) {
+      L.polyline(ring, {
+        pane: "maskPane",
+        color: "#f2c14e",
+        weight: 7,
+        opacity: 0.14,
+        interactive: false,
+        lineJoin: "round",
+      }).addTo(group);
+      L.polyline(ring, {
+        pane: "maskPane",
+        color: "#f7d68a",
+        weight: 1.5,
+        opacity: 0.9,
+        interactive: false,
+        lineJoin: "round",
+      }).addTo(group);
+    }
+
+    const bounds = L.latLngBounds(focus.bounds[0], focus.bounds[1]).pad(0.12);
+    map.invalidateSize({ animate: false });
+    map.fitBounds(bounds, { animate: false });
+    map.setMinZoom(Math.max(1, map.getBoundsZoom(bounds) - 0.5));
+    map.setMaxBounds(bounds.pad(0.35));
+
+    return () => {
+      if (focusLayerRef.current) {
+        map.removeLayer(focusLayerRef.current);
+        focusLayerRef.current = null;
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusKey, mode]);
+
+
+
   useEffect(() => {
     const map = mapRef.current;
     const layer = layerRef.current;

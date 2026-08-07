@@ -388,16 +388,17 @@ function Game() {
 
 
       {phase === "playing" && mode === "country" ? (
-        <section className="absolute bottom-3 left-1/2 z-[500] w-[calc(100vw-1.5rem)] max-w-[44rem] sm:bottom-5 -translate-x-1/2 overflow-hidden rounded-md border border-hud-border bg-hud/80 shadow-hud backdrop-blur-xl">
+        <section className="gd-paper gd-border gd-pop-lg absolute bottom-3 left-1/2 z-[500] w-[calc(100vw-1.5rem)] max-w-[44rem] sm:bottom-5 -translate-x-1/2 overflow-hidden rounded-[24px] border-2">
           <button
             type="button"
             onClick={() => setOptionsOpen((v) => !v)}
             aria-expanded={optionsOpen}
             aria-controls="answer-tray"
-            className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-[10px] uppercase tracking-[0.22em] text-muted-foreground transition-colors hover:text-hud-foreground ${
-              optionsOpen ? "border-b border-hud-border" : ""
+            className={`gd-ink flex w-full items-center gap-3 px-4 py-3 text-left font-display text-[14px] font-extrabold ${
+              optionsOpen ? "border-b-2 border-[var(--line)]" : ""
             }`}
           >
+
             <span className="min-w-0 flex-1 truncate">Which country is this?</span>
             {/* Folded away, a row of flags keeps the answers glanceable so the
                 bar still reads as "your options live here". */}

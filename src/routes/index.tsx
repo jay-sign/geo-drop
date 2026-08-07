@@ -485,9 +485,9 @@ function Game() {
             // otherwise the map can sit expanded with the cursor nowhere near it.
             if (e.pointerType !== "mouse") setMapPinned(true);
           }}
-          className={`absolute bottom-3 right-3 z-[500] flex flex-col overflow-hidden border border-hud-border bg-hud shadow-hud transition-[width,height,border-radius] duration-300 ease-out sm:bottom-5 sm:right-5 ${
+          className={`gd-solid gd-border gd-pop-lg absolute bottom-3 right-3 z-[500] flex flex-col overflow-hidden border-2 transition-[width,height,border-radius] duration-300 ease-out sm:bottom-5 sm:right-5 ${
             mapExpanded
-              ? "h-[58dvh] w-[calc(100vw-1.5rem)] rounded-md sm:h-[62vh] sm:w-[min(38rem,80vw)]"
+              ? "h-[58dvh] w-[calc(100vw-1.5rem)] rounded-[24px] sm:h-[62vh] sm:w-[min(38rem,80vw)]"
               : "h-28 w-28 rounded-full sm:h-32 sm:w-32"
           }`}
         >
@@ -505,7 +505,7 @@ function Game() {
                   setMapExpanded(true);
                 }}
 
-                className="absolute inset-0 z-[1000] flex items-end justify-center pb-3 text-[9px] uppercase tracking-[0.18em] text-hud-foreground/90 [text-shadow:0_1px_2px_rgba(0,0,0,.6)]"
+                className="gd-ink absolute inset-0 z-[1000] flex items-end justify-center pb-3 text-[10px] font-extrabold [text-shadow:0_1px_2px_rgba(0,0,0,.7)]"
                 aria-label="Open map"
               >
                 Open map
@@ -517,7 +517,7 @@ function Game() {
                   setMapPinned(false);
                   setMapExpanded(false);
                 }}
-                className="absolute right-2 top-2 z-[1000] rounded-sm border border-hud-border bg-hud/85 p-2 text-muted-foreground shadow-hud backdrop-blur transition-colors hover:border-foreground/20 hover:text-hud-foreground"
+                className="gd-press gd-paper gd-border gd-ink gd-pop absolute right-2 top-2 z-[1000] rounded-xl border-2 p-2"
                 aria-label="Shrink map"
               >
                 <Minimize2 className="h-3.5 w-3.5" />
@@ -525,17 +525,22 @@ function Game() {
             )}
           </div>
           <div
-            className={`shrink-0 overflow-hidden border-hud-border transition-all duration-200 ${
-              mapExpanded ? "max-h-24 border-t p-2 opacity-100" : "max-h-0 p-0 opacity-0"
+            className={`shrink-0 overflow-hidden border-[var(--line)] transition-all duration-200 ${
+              mapExpanded ? "max-h-24 border-t-2 p-2.5 opacity-100" : "max-h-0 p-0 opacity-0"
             }`}
           >
             <button
               onClick={() => void submitGuess()}
               disabled={!guess}
-              className="h-11 w-full rounded-md bg-primary font-display text-sm font-semibold tracking-[0.03em] text-primary-foreground transition-colors hover:brightness-105 disabled:cursor-not-allowed disabled:bg-transparent disabled:font-medium disabled:text-muted-foreground/80"
+              className={`gd-press h-12 w-full rounded-2xl border-2 font-display text-base font-extrabold ${
+                guess
+                  ? "gd-on gd-glow"
+                  : "gd-border gd-ink gd-paper-2 cursor-not-allowed opacity-55"
+              }`}
             >
               {guess ? "Lock in guess" : "Place a pin on the map"}
             </button>
+
           </div>
         </section>
       ) : null}

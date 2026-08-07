@@ -699,7 +699,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
         <button
           onClick={() => { yawTargetRef.current = leftLink.link.heading; }}
           aria-label="Turn left to available road"
-          className="gd-press gd-paper-2 gd-border gd-pop absolute left-4 top-1/2 z-10 -translate-y-1/2 rounded-full border-2 p-2.5 text-white/80 transition hover:gd-on hover:text-[#1a1300] hover:gd-glow"
+          className="gd-paper-2 gd-border gd-pop absolute left-4 top-1/2 z-10 -translate-y-1/2 rounded-full border-2 p-2.5 text-white/80 hover:gd-on hover:text-[#1a1300] hover:gd-glow"
         >
           <ChevronLeft className="h-5 w-5" strokeWidth={2.5} />
         </button>
@@ -708,7 +708,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
         <button
           onClick={() => { yawTargetRef.current = rightLink.link.heading; }}
           aria-label="Turn right to available road"
-          className="gd-press gd-paper-2 gd-border gd-pop absolute right-4 top-1/2 z-10 -translate-y-1/2 rounded-full border-2 p-2.5 text-white/80 transition hover:gd-on hover:text-[#1a1300] hover:gd-glow"
+          className="gd-paper-2 gd-border gd-pop absolute right-4 top-1/2 z-10 -translate-y-1/2 rounded-full border-2 p-2.5 text-white/80 hover:gd-on hover:text-[#1a1300] hover:gd-glow"
         >
           <ChevronRight className="h-5 w-5" strokeWidth={2.5} />
         </button>

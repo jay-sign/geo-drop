@@ -646,7 +646,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
               left: `${50 + x * 50}%`,
               top: `${Math.max(10, Math.min(90, horizonTop + 15 - depth * 6))}%`,
             }}
-            title={link.street ?? "Move here"}
+            title=""
             aria-label={link.street ? `Move along ${link.street}` : "Move here"}
           >
             <span

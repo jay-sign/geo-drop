@@ -662,8 +662,7 @@ function Home({
           </h1>
 
           <p className="gd-ink mt-3 max-w-sm text-sm font-medium leading-relaxed opacity-80">
-            A random street, somewhere in the world. Look around, follow the road, and take your
-            best guess.
+            Dropped somewhere on Earth — work out where.
           </p>
 
           <div className="gd-paper gd-border gd-pop-lg mt-6 rounded-[26px] border-2 p-4 sm:p-5">

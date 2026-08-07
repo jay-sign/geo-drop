@@ -724,18 +724,19 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       {!navigationPending && displayedPanoId === pano.panoId && selectedRoute ? (
         <button
           onClick={() => move(selectedRoute.link)}
-          className="group gd-paper gd-border gd-pop absolute bottom-[calc(1.5rem+var(--pano-bottom-inset,0px))] left-1/2 z-20 flex -translate-x-1/2 items-center gap-2.5 rounded-full border-2 py-2 pl-2.5 pr-4 hover:gd-on hover:gd-glow"
+          className="group gd-paper gd-border gd-pop absolute bottom-[calc(1.5rem+var(--pano-bottom-inset,0px))] left-1/2 z-20 flex -translate-x-1/2 items-center gap-2.5 rounded-full border-2 py-2 pl-2.5 pr-4 hover:border-[var(--sun)]"
           aria-label={selectedRoute.link.street ? `Move forward along ${selectedRoute.link.street}` : "Move forward"}
         >
           <span className="gd-on gd-pop flex h-7 w-7 items-center justify-center rounded-full border-2">
             <NavChevron className="h-4 w-4 text-[#1a1300]" />
           </span>
-          <span className="text-xs font-semibold tracking-tight text-white opacity-0 group-hover:opacity-100 group-hover:text-[#1a1300]">Move forward</span>
-          <span className="text-[10px] tabular-nums text-white/55 opacity-0 group-hover:opacity-100 group-hover:text-[#1a1300]/60">
+          <span className="text-xs font-semibold tracking-tight text-white">Move forward</span>
+          <span className="text-[10px] tabular-nums text-white/60">
             {selectedRoute.link.street ? `${selectedRoute.link.street} · ` : ""}
             {Math.round(selectedRoute.link.distanceMeters)} m
           </span>
         </button>
+
       ) : null}
 
       {!navigationPending && displayedPanoId === pano.panoId && arrows.length === 0 && pano.links.length === 0 ? (

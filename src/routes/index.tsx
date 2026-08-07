@@ -818,43 +818,56 @@ function RoundResultOverlay({
   if (isCountry) {
     const correct = !!result.correct;
     return (
-      <div className="absolute inset-0 z-[900] flex items-center justify-center overflow-y-auto overscroll-contain bg-surface-deep/85 p-3 backdrop-blur-md sm:p-4">
-        <div className="my-auto w-full max-w-md overflow-hidden rounded-xl border border-border bg-card shadow-hud">
-          {/* Answer hero */}
-          <div className="relative px-6 pb-6 pt-7 text-center">
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] uppercase tracking-[0.2em] ${
-                correct
-                  ? "border-primary/40 text-primary"
-                  : "border-destructive/40 text-destructive"
-              }`}
-            >
-              {correct ? <Check className="h-3 w-3" /> : <X className="h-3 w-3" />}
-              {correct ? "Correct" : "Not this time"}
+      <div className="absolute inset-0 z-[900] flex items-center justify-center overflow-y-auto overscroll-contain bg-black/70 p-3 backdrop-blur-md sm:p-4">
+        <div className="gd-pop-in gd-solid gd-border gd-pop-lg my-auto w-full max-w-md overflow-hidden rounded-[28px] border-2">
+          {/* Big, unmissable verdict */}
+          <div
+            className={`flex items-center gap-3 border-b-2 border-[#241704] px-5 py-4 ${
+              correct ? "gd-on-leaf" : "gd-on-berry"
+            }`}
+          >
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-current/30 bg-black/15">
+              {correct ? <Check className="h-6 w-6" /> : <X className="h-6 w-6" />}
             </span>
+            <div className="min-w-0">
+              <p className="font-display text-2xl font-extrabold leading-none">
+                {correct ? "Spot on!" : "Not quite"}
+              </p>
+              <p className="mt-1 text-[13px] font-semibold opacity-80">
+                {correct ? "You nailed the country." : "Better luck on the next drop."}
+              </p>
+            </div>
+            <span className="ml-auto shrink-0 rounded-full border-2 border-current/25 bg-black/15 px-3 py-1 font-display text-base font-extrabold tabular-nums">
+              {correctCount}/{answered}
+            </span>
+          </div>
 
+          {/* Answer hero */}
+          <div className="px-6 pb-5 pt-6 text-center">
             {actualFlag ? (
               <img
                 src={actualFlag}
                 alt={answerName}
-                className="mx-auto mt-6 h-[4.5rem] w-[6.75rem] rounded-md object-cover shadow-hud ring-1 ring-border"
+                className="gd-pop mx-auto h-[4.5rem] w-[6.75rem] rounded-xl border-2 border-[var(--line)] object-cover"
               />
             ) : (
-              <Globe2 className="mx-auto mt-6 h-16 w-16 text-muted-foreground" />
+              <Globe2 className="mx-auto h-16 w-16 text-muted-foreground" />
             )}
 
-            <p className="mt-5 font-display text-2xl font-medium leading-tight">{answerName}</p>
+            <p className="gd-ink mt-4 font-display text-2xl font-extrabold leading-tight">
+              {answerName}
+            </p>
             {!correct && result.pickedCountry ? (
-              <p className="mt-2 inline-flex items-center gap-2 text-[12px] text-muted-foreground">
+              <p className="gd-ink mt-2 inline-flex items-center gap-2 text-[12px] font-semibold opacity-70">
                 You picked
                 {pickedFlag ? (
                   <img
                     src={pickedFlag}
                     alt=""
-                    className="h-3 w-[1.125rem] rounded-[2px] object-cover ring-1 ring-border"
+                    className="h-3.5 w-[1.3rem] rounded-[3px] border border-[var(--line)] object-cover"
                   />
                 ) : null}
-                <span className="text-foreground/80">{result.pickedCountry.name}</span>
+                <span>{result.pickedCountry.name}</span>
                 {result.separationKm ? (
                   <span>· {formatDistance(result.separationKm)} away</span>
                 ) : null}
@@ -863,7 +876,7 @@ function RoundResultOverlay({
           </div>
 
           {/* Context map */}
-          <div className="mx-4 h-36 overflow-hidden rounded-lg border border-border sm:h-40">
+          <div className="gd-border mx-4 h-36 overflow-hidden rounded-2xl border-2 sm:h-40">
             <ClientOnly fallback={<MapLoadingSurface />}>
               <Suspense fallback={<MapLoadingSurface />}>
                 <WorldMap
@@ -878,58 +891,45 @@ function RoundResultOverlay({
             </ClientOnly>
           </div>
 
-          {/* Tally footer */}
-          <div className="mt-4 flex items-center justify-between gap-4 border-t border-border px-5 py-4 sm:px-6">
-            <div className="min-w-0">
-              <p className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
-                Correct so far
-              </p>
-              <p className="mt-1.5 font-display text-3xl font-medium tabular-nums leading-none">
-                {correctCount}
-                <span className="ml-1 text-sm font-normal text-muted-foreground">
-                  / {answered}
-                </span>
-              </p>
-            </div>
-            <div className="flex items-center gap-1.5">
-              {Array.from({ length: Math.min(totalRounds, 12) }).map((_, i) => (
-                <span
-                  key={i}
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    i < answered
-                      ? i === answered - 1
-                        ? correct
-                          ? "bg-primary"
-                          : "bg-destructive"
-                        : "bg-foreground/40"
-                      : "bg-foreground/10"
-                  }`}
-                />
-              ))}
-            </div>
+          {/* Tally dots */}
+          <div className="flex items-center justify-center gap-1.5 px-5 pt-4">
+            {Array.from({ length: Math.min(totalRounds, 14) }).map((_, i) => (
+              <span
+                key={i}
+                className={`h-2 w-2 rounded-full ${
+                  i < answered
+                    ? i === answered - 1
+                      ? correct
+                        ? "bg-[var(--leaf)]"
+                        : "bg-[var(--berry)]"
+                      : "bg-[var(--ink)]/45"
+                    : "bg-[var(--ink)]/12"
+                }`}
+              />
+            ))}
           </div>
 
           <div className="px-5 pt-4 sm:px-6">
             <button
               onClick={onExplain}
-              className="group flex w-full items-center gap-3 rounded-lg border border-primary/35 bg-primary/[0.06] px-4 py-3.5 text-left transition hover:border-primary/60 hover:bg-primary/[0.1]"
+              className="gd-press gd-paper-2 gd-border gd-pop group flex w-full items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left"
             >
-              <Sparkles className="h-4 w-4 shrink-0 text-primary" />
+              <Sparkles className="h-4 w-4 shrink-0 gd-sun" />
               <span className="min-w-0">
-                <span className="block font-display text-sm font-medium text-foreground">
+                <span className="gd-ink block font-display text-sm font-extrabold">
                   What gave it away?
                 </span>
-                <span className="block text-[11px] text-muted-foreground">
+                <span className="gd-ink block text-[11px] font-semibold opacity-60">
                   {dossierReady ? "Clues from your panorama" : "Reading the panorama…"}
                 </span>
               </span>
-              <ArrowRight className="ml-auto h-4 w-4 shrink-0 text-primary transition-transform group-hover:translate-x-0.5" />
+              <ArrowRight className="gd-sun ml-auto h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
             </button>
           </div>
           <div className="px-5 pb-5 pt-3 sm:px-6">
             <button
               onClick={onNext}
-              className="group flex w-full items-center justify-center gap-2 rounded-md bg-primary py-3.5 font-display text-sm font-semibold text-primary-foreground transition hover:brightness-105"
+              className="gd-press gd-on gd-glow group flex h-13 w-full items-center justify-center gap-2 rounded-2xl border-2 py-3.5 font-display text-base font-extrabold"
             >
               {nextLabel}
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
@@ -939,6 +939,7 @@ function RoundResultOverlay({
       </div>
     );
   }
+
 
   const coords = `${Math.abs(result.actual.lat).toFixed(3)}° ${result.actual.lat >= 0 ? "N" : "S"}, ${Math.abs(result.actual.lng).toFixed(3)}° ${result.actual.lng >= 0 ? "E" : "W"}`;
 

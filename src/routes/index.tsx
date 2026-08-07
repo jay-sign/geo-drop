@@ -16,8 +16,21 @@ import {
   nearestCountry,
   type Country,
 } from "@/lib/countries";
-import { countryAtPoint } from "@/lib/borders";
+import { boundsForCountries, countryAtPoint } from "@/lib/borders";
 import { nextDrop } from "@/lib/drops";
+import ScopePicker from "@/components/ScopePicker";
+import {
+  approximateBounds,
+  boundsSpanKm,
+  scopeCountries,
+  scopeKey,
+  scopeLabel,
+  scopeScale,
+  scopeShortLabel,
+  WORLD_SCOPE,
+  type Bounds,
+  type PlayScope,
+} from "@/lib/scope";
 import DossierOverlay, { useDossier } from "@/components/Dossier";
 import type { PanoData, PanoLink } from "@/lib/streetview-types";
 
@@ -140,6 +153,15 @@ function Game() {
 
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<GameMode>("pin");
+  // Where drops are allowed to land. Everything downstream — sampling, map
+  // framing, answer options and the scoring curve — follows this one value.
+  const [scope, setScope] = useState<PlayScope>(WORLD_SCOPE);
+  const [scopeBounds, setScopeBounds] = useState<Bounds | null>(null);
+  const scopeRef = useRef<PlayScope>(WORLD_SCOPE);
+  const scaleRef = useRef(1);
+  const pendingKeyRef = useRef<string>("world");
+  const scopeCodes =
+    scope.kind === "world" ? undefined : scopeCountries(scope).map((c) => c.code);
   const [optionCount, setOptionCount] = useState(4);
   const [options, setOptions] = useState<Country[]>([]);
   // The answer tray can eat a lot of the panorama on small screens, so the
@@ -167,26 +189,42 @@ function Game() {
     clearHoverTimer();
     // Sampling can come up empty on a bad batch; retry before ever showing the
     // player an error, so one Play click always starts a game.
-    let drop = await (pendingRef.current ?? nextDrop(seenRef.current));
+    const key = scopeKey(scopeRef.current);
+    // A prefetched drop from a different play area is worthless — discard it.
+    const warm = pendingKeyRef.current === key ? pendingRef.current : null;
+    let drop = await (warm ?? nextDrop(seenRef.current, scopeRef.current));
     pendingRef.current = null;
     for (let attempt = 0; !drop && attempt < 2; attempt++) {
-      drop = await nextDrop(seenRef.current);
+      drop = await nextDrop(seenRef.current, scopeRef.current);
     }
     if (!drop) {
-      setError("Couldn't reach Street View just now. Check your connection and try again.");
+      setError(
+        scopeRef.current.kind === "world"
+          ? "Couldn't reach Street View just now. Check your connection and try again."
+          : "No Street View coverage found in that area. Try adding another country or region.",
+      );
       setPhase("home");
       return;
     }
     setOrigin(drop.country);
     setPano(drop.pano);
     if (modeRef.current === "country" && drop.country) {
-      setOptions(buildCountryOptions(drop.country, optionCountRef.current));
+      setOptions(
+        buildCountryOptions(
+          drop.country,
+          optionCountRef.current,
+          scopeCountries(scopeRef.current),
+        ),
+      );
     }
     setPhase("playing");
   }, []);
 
   const prefetchNext = () => {
-    if (!pendingRef.current) pendingRef.current = nextDrop(seenRef.current);
+    const key = scopeKey(scopeRef.current);
+    if (pendingRef.current && pendingKeyRef.current === key) return;
+    pendingKeyRef.current = key;
+    pendingRef.current = nextDrop(seenRef.current, scopeRef.current);
   };
 
   // Warm a drop while the player is still choosing settings, so Play is instant.
@@ -195,12 +233,32 @@ function Game() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
-  const startGame = (rounds: number, nextMode: GameMode, count = 4) => {
+  const startGame = (
+    rounds: number,
+    nextMode: GameMode,
+    count = 4,
+    nextScope: PlayScope = WORLD_SCOPE,
+  ) => {
     setTotalRounds(rounds);
     setMode(nextMode);
     modeRef.current = nextMode;
+    setScope(nextScope);
+    scopeRef.current = nextScope;
     setOptionCount(count);
     optionCountRef.current = count;
+
+    // Frame instantly from centroids, then tighten to the real outlines.
+    const approx = approximateBounds(nextScope);
+    setScopeBounds(approx);
+    scaleRef.current = nextScope.kind === "world" ? 1 : scopeScale(boundsSpanKm(approx));
+    if (nextScope.kind !== "world") {
+      const codes = scopeCountries(nextScope).map((c) => c.code);
+      void boundsForCountries(codes).then((real) => {
+        if (!real || scopeKey(scopeRef.current) !== scopeKey(nextScope)) return;
+        setScopeBounds(real);
+        scaleRef.current = scopeScale(boundsSpanKm(real));
+      });
+    }
     setRoundIndex(0);
     setResults([]);
     seenRef.current = new Set();
@@ -212,11 +270,15 @@ function Game() {
     const actual = { lat: pano.lat, lng: pano.lng };
     // Real borders, not nearest centroid: a pin in Punjab is India, not Pakistan.
     const guessCountry = (await countryAtPoint(guess)) ?? nearestCountry(guess);
+    const inPlay = scopeCountries(scopeRef.current);
     const detail = scoreGuess({
       guess,
       actual,
       guessCountry,
       actualCountry: origin,
+      scale: scaleRef.current,
+      // "Right country" credit means nothing when there is only one country.
+      allowFloors: inPlay.length !== 1,
     });
     setResults((r) => [
       ...r,
@@ -319,7 +381,7 @@ function Game() {
         totalRounds={totalRounds}
         totalScore={totalScore}
         onHome={() => setPhase("home")}
-        onReplay={() => startGame(totalRounds, mode, optionCount)}
+        onReplay={() => startGame(totalRounds, mode, optionCount, scope)}
       />
     );
   }
@@ -350,6 +412,15 @@ function Game() {
           <X className="h-4 w-4 text-muted-foreground transition-colors group-hover:text-hud-foreground" />
           Exit
         </button>
+
+        {scope.kind !== "world" ? (
+          <span className="pointer-events-none hidden h-10 min-w-0 items-center gap-2 rounded-md border border-hud-border bg-hud/75 px-3 shadow-hud backdrop-blur-xl sm:h-11 sm:inline-flex">
+            <Globe2 className="h-3.5 w-3.5 shrink-0 text-primary" />
+            <span className="truncate text-[10px] uppercase tracking-[0.18em] text-hud-foreground/80">
+              {scopeShortLabel(scope)}
+            </span>
+          </span>
+        ) : null}
 
         <div className="flex shrink-0 items-stretch gap-px overflow-hidden rounded-md border border-hud-border bg-hud/75 shadow-hud backdrop-blur-xl">
           <div className="px-3 py-1.5 sm:px-4 sm:py-2">
@@ -492,7 +563,13 @@ function Game() {
           <div className="relative min-h-0 flex-1">
             <ClientOnly fallback={<MapLoadingSurface />}>
               <Suspense fallback={<MapLoadingSurface />}>
-                <WorldMap mode="guess" guess={guess} onPick={setGuess} />
+                <WorldMap
+                  mode="guess"
+                  guess={guess}
+                  onPick={setGuess}
+                  bounds={scopeBounds}
+                  highlightCodes={scopeCodes}
+                />
               </Suspense>
             </ClientOnly>
             {!mapExpanded ? (
@@ -551,6 +628,9 @@ function Game() {
           totalRounds={totalRounds}
           onExplain={() => setDossierOpen(true)}
           dossierReady={!!dossier || dossierFailed}
+          scopeBounds={scopeBounds}
+          scopeCodes={scopeCodes}
+          scopeName={scope.kind === "world" ? null : scopeLabel(scope)}
         />
       ) : null}
 
@@ -619,14 +699,23 @@ function Home({
   onStart,
 }: {
   error: string | null;
-  onStart: (rounds: number, mode: GameMode, optionCount: number) => void;
+  onStart: (rounds: number, mode: GameMode, optionCount: number, scope: PlayScope) => void;
 }) {
   const [level, setLevel] = useState(LEVELS[0]!.id);
   const [mode, setMode] = useState<GameMode>("pin");
   const [optionCount, setOptionCount] = useState(4);
+  const [scope, setScope] = useState<PlayScope>(WORLD_SCOPE);
   const active = LEVELS.find((l) => l.id === level)!;
   const drops = active.drops;
-  const activeMode = MODES.find((m) => m.id === mode)!;
+  const inPlay = scopeCountries(scope);
+  // Naming the country is not a question when only one country is in play.
+  const choiceAvailable = scope.kind === "world" || inPlay.length > 1;
+  const effectiveMode: GameMode = choiceAvailable ? mode : "pin";
+  const maxOptions = scope.kind === "world" ? 8 : Math.min(8, Math.max(2, inPlay.length));
+  const effectiveOptions = Math.min(optionCount, maxOptions);
+  const activeMode = MODES.find((m) => m.id === effectiveMode)!;
+  const ready = scope.kind !== "countries" || scope.codes.length > 0;
+  const step = (n: number) => String(n).padStart(2, "0");
 
   return (
     <main className="fixed inset-0 flex flex-col overflow-hidden px-4 py-4 sm:px-8 sm:py-6 lg:px-10 lg:py-8">
@@ -661,8 +750,8 @@ function Home({
           <div className="mt-8 hidden max-w-sm gap-6 border-t border-border pt-5 lg:flex">
             {[
               { k: "Drops", v: String(drops) },
-              { k: "Mode", v: activeMode.label },
-              mode === "country"
+              { k: "Where", v: scopeShortLabel(scope) },
+              effectiveMode === "country"
                 ? { k: "Scoring", v: `0–${drops} correct` }
                 : { k: "Max score", v: (drops * 5000).toLocaleString() },
 
@@ -680,20 +769,29 @@ function Home({
         </div>
 
         <div className="flex min-h-0 w-full flex-col">
-          <StepLabel n="01" title="How you answer" value={activeMode.hint} />
+          <StepLabel n={step(1)} title="Where you play" value={scopeShortLabel(scope)} />
+          <ScopePicker value={scope} onChange={setScope} />
+
+          <div className="mt-5 sm:mt-8" />
+          <StepLabel n={step(2)} title="How you answer" value={activeMode.hint} />
           <div className="grid grid-cols-2 gap-2.5">
             {MODES.map((m) => {
-              const on = mode === m.id;
+              const disabled = m.id === "country" && !choiceAvailable;
+              const on = effectiveMode === m.id;
               const Icon = m.Icon;
               return (
                 <button
                   key={m.id}
                   onClick={() => setMode(m.id)}
+                  disabled={disabled}
                   aria-pressed={on}
+                  title={disabled ? "Pick at least two countries to answer by name" : undefined}
                   className={`flex h-full flex-col rounded-lg border px-3 py-3 text-left transition-colors sm:px-4 sm:py-4 ${
-                    on
-                      ? "border-primary/60 bg-secondary"
-                      : "border-border bg-surface-raised/30 hover:border-foreground/25"
+                    disabled
+                      ? "cursor-not-allowed border-border/60 bg-transparent opacity-45"
+                      : on
+                        ? "border-primary/60 bg-secondary"
+                        : "border-border bg-surface-raised/30 hover:border-foreground/25"
                   }`}
                 >
                   <span className="flex items-center gap-2.5">
@@ -708,28 +806,36 @@ function Home({
                     {on ? <Check className="ml-auto h-3.5 w-3.5 shrink-0 text-primary" /> : null}
                   </span>
                   <span className="mt-2 hidden text-xs leading-relaxed text-muted-foreground sm:block">
-                    {m.blurb}
+                    {disabled ? "Needs at least two countries in play." : m.blurb}
                   </span>
                 </button>
               );
             })}
           </div>
 
-          {mode === "country" ? (
+          {effectiveMode === "country" ? (
             <div className="mt-5 sm:mt-8">
-              <StepLabel n="02" title="How many options" value={`${optionCount} countries`} />
+              <StepLabel
+                n={step(3)}
+                title="How many options"
+                value={`${effectiveOptions} countries`}
+              />
               <div className="grid grid-cols-3 gap-2.5">
                 {[4, 6, 8].map((n) => {
-                  const on = optionCount === n;
+                  const on = effectiveOptions === n;
+                  const tooMany = n > maxOptions;
                   return (
                     <button
                       key={n}
                       onClick={() => setOptionCount(n)}
+                      disabled={tooMany}
                       aria-pressed={on}
                       className={`flex h-14 flex-col items-center justify-center rounded-lg border transition-colors ${
-                        on
-                          ? "border-primary/60 bg-secondary"
-                          : "border-border bg-surface-raised/30 hover:border-foreground/25"
+                        tooMany
+                          ? "cursor-not-allowed border-border/60 opacity-40"
+                          : on
+                            ? "border-primary/60 bg-secondary"
+                            : "border-border bg-surface-raised/30 hover:border-foreground/25"
                       }`}
                     >
                       <span
@@ -750,7 +856,11 @@ function Home({
           ) : null}
 
           <div className="mt-5 sm:mt-8">
-            <StepLabel n={mode === "country" ? "03" : "02"} title="How long you play" value={`${drops} drops`} />
+            <StepLabel
+              n={step(effectiveMode === "country" ? 4 : 3)}
+              title="How long you play"
+              value={`${drops} drops`}
+            />
             <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface-raised/30">
               {LEVELS.map((l) => {
                 const on = level === l.id;
@@ -797,13 +907,14 @@ function Home({
           </div>
 
           <button
-            onClick={() => onStart(drops, mode, optionCount)}
-            className="mt-5 flex h-14 w-full shrink-0 items-center justify-between rounded-lg bg-primary px-5 font-display text-lg font-semibold tracking-[0.02em] text-primary-foreground shadow-hud transition hover:brightness-105 active:scale-[0.995] sm:mt-6 sm:h-16 sm:px-6 sm:text-xl"
+            onClick={() => onStart(drops, effectiveMode, effectiveOptions, scope)}
+            disabled={!ready}
+            className="mt-5 flex h-14 w-full shrink-0 items-center justify-between rounded-lg bg-primary px-5 font-display text-lg font-semibold tracking-[0.02em] text-primary-foreground shadow-hud transition hover:brightness-105 active:scale-[0.995] disabled:cursor-not-allowed disabled:bg-secondary disabled:text-muted-foreground disabled:shadow-none sm:mt-6 sm:h-16 sm:px-6 sm:text-xl"
           >
-            <span>Play</span>
+            <span>{ready ? "Play" : "Pick a country to begin"}</span>
             <span className="flex items-center gap-3 text-[10px] font-medium uppercase tracking-[0.2em] opacity-80 sm:text-[11px]">
               <span className="hidden sm:inline">
-                {active.label} · {activeMode.label}
+                {scopeShortLabel(scope)} · {active.label} · {activeMode.label}
               </span>
               <ArrowRight className="h-5 w-5 opacity-100" />
             </span>
@@ -857,6 +968,9 @@ function RoundResultOverlay({
   totalRounds,
   onExplain,
   dossierReady,
+  scopeBounds,
+  scopeCodes,
+  scopeName,
 }: {
   result: RoundResult;
   isLast: boolean;
@@ -866,6 +980,9 @@ function RoundResultOverlay({
   totalRounds: number;
   onExplain: () => void;
   dossierReady: boolean;
+  scopeBounds: Bounds | null;
+  scopeCodes: string[] | undefined;
+  scopeName: string | null;
 }) {
   const isCountry = result.mode === "country";
   const animatedScore = useCountUp(result.score);
@@ -954,6 +1071,8 @@ function RoundResultOverlay({
                   actual={result.actual}
                   actualLabel={answerName}
                   actualFlag={actualFlag}
+                  bounds={scopeBounds}
+                  highlightCodes={scopeCodes}
                 />
 
               </Suspense>
@@ -1046,8 +1165,13 @@ function RoundResultOverlay({
               {answerName}
             </p>
           </div>
-          <span className="ml-auto hidden shrink-0 text-[11px] tabular-nums text-muted-foreground sm:block">
-            {coords}
+          <span className="ml-auto hidden shrink-0 text-right text-[11px] text-muted-foreground sm:block">
+            <span className="block tabular-nums">{coords}</span>
+            {scopeName ? (
+              <span className="mt-0.5 block text-[10px] uppercase tracking-[0.18em]">
+                {scopeName}
+              </span>
+            ) : null}
           </span>
         </div>
 
@@ -1063,6 +1187,8 @@ function RoundResultOverlay({
                 guessLabel={result.pickedCountry?.name ?? "Your guess"}
                 guessFlag={pickedFlag}
                 distanceLabel={formatDistance(result.distanceKm ?? 0)}
+                bounds={scopeBounds}
+                highlightCodes={scopeCodes}
               />
             </Suspense>
           </ClientOnly>

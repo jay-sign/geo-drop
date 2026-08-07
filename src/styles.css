@@ -326,17 +326,6 @@
   box-shadow: 0 0 0 0 var(--ink);
 }
 
-@keyframes gd-drift {
-  from {
-    transform: translateX(-12vw);
-  }
-  to {
-    transform: translateX(112vw);
-  }
-}
-.gd-cloud {
-  animation: gd-drift linear infinite;
-}
 
 @keyframes gd-bob {
   0%,

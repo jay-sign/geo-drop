@@ -49,9 +49,9 @@ export const CONTINENT_BOUNDS: Record<string, Bounds> = {
 export const CONTINENTS = Object.keys(CONTINENT_BOUNDS);
 
 /** Countries offered in the picker: only places with real Street View value. */
-export const PICKABLE_COUNTRIES: Country[] = [...CHOICE_COUNTRIES].sort((a, b) =>
-  a.name.localeCompare(b.name),
-);
+export const PICKABLE_COUNTRIES: Country[] = [
+  ...new Map(CHOICE_COUNTRIES.map((c) => [c.code, c])).values(),
+].sort((a, b) => a.name.localeCompare(b.name));
 
 export function scopeKey(scope: PlayScope): string {
   if (scope.kind === "world") return "world";

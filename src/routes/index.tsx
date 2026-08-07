@@ -404,6 +404,7 @@ function Game() {
       ) : null}
 
       <div className="pointer-events-none absolute left-0 right-0 top-0 z-[600] flex items-start justify-between gap-2 p-3 sm:p-5">
+        <div className="flex min-w-0 items-center gap-2">
         <button
           onClick={() => setPhase("home")}
           className="group pointer-events-auto inline-flex h-10 shrink-0 items-center gap-2 rounded-md border border-hud-border bg-hud/75 pl-2.5 pr-3.5 text-[13px] font-medium tracking-[0.02em] text-hud-foreground/80 shadow-hud backdrop-blur-xl transition-colors hover:border-foreground/20 hover:bg-hud/90 hover:text-hud-foreground sm:h-11 sm:pl-3 sm:pr-4"
@@ -421,6 +422,7 @@ function Game() {
             </span>
           </span>
         ) : null}
+        </div>
 
         <div className="flex shrink-0 items-stretch gap-px overflow-hidden rounded-md border border-hud-border bg-hud/75 shadow-hud backdrop-blur-xl">
           <div className="px-3 py-1.5 sm:px-4 sm:py-2">

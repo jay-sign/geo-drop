@@ -612,35 +612,9 @@ const TICKER: { c: string; p: string }[] = [
   { c: "🛵", p: "Milan" },
   { c: "🏔️", p: "Kathmandu" },
   { c: "🍁", p: "Toronto" },
-];
+ ];
 
-function Cloud({
-  className,
-  duration,
-  delay,
-  scale = 1,
-}: {
-  className?: string;
-  duration: number;
-  delay: number;
-  scale?: number;
-}) {
-  return (
-    <div
-      aria-hidden
-      className={`gd-cloud pointer-events-none absolute ${className ?? ""}`}
-      style={{ animationDuration: `${duration}s`, animationDelay: `${delay}s` }}
-    >
-      <svg width={140 * scale} height={54 * scale} viewBox="0 0 140 54" fill="none">
-        <g fill="currentColor">
-          <ellipse cx="42" cy="34" rx="34" ry="18" />
-          <ellipse cx="76" cy="26" rx="28" ry="22" />
-          <ellipse cx="104" cy="36" rx="26" ry="15" />
-        </g>
-      </svg>
-    </div>
-  );
-}
+
 
 /** A hand-drawn-ish globe sticker: the cozy mascot of the screen. */
 function GlobeSticker() {
@@ -720,37 +694,6 @@ function Home({
 
   return (
     <main className="gd-home fixed inset-0 flex flex-col overflow-hidden">
-      {/* sun */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute bottom-[14%] left-1/2 h-[26rem] w-[26rem] -translate-x-1/2 rounded-full"
-        style={{ background: "radial-gradient(circle, var(--sun), transparent 62%)", opacity: 0.7 }}
-      />
-      {/* clouds */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 text-white/70 blur-[1px]">
-        <Cloud className="top-[10%]" duration={64} delay={-10} scale={1.1} />
-        <Cloud className="top-[26%]" duration={92} delay={-48} scale={0.7} />
-        <Cloud className="top-[44%]" duration={78} delay={-30} scale={0.9} />
-      </div>
-      {/* rolling cartoon hills */}
-      <svg
-        aria-hidden
-        viewBox="0 0 1440 260"
-        preserveAspectRatio="none"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-[26vh] min-h-[130px] w-full"
-      >
-        <path
-          d="M0 120c180-60 300 30 480 10s300-80 480-40 300 60 480 20v150H0Z"
-          fill="oklch(0.5 0.09 150)"
-          opacity="0.8"
-        />
-        <path
-          d="M0 170c200-40 340 40 520 30s340-60 520-20 260 40 400 20v100H0Z"
-          fill="oklch(0.38 0.08 158)"
-        />
-        <path d="M0 220c260-30 420 26 700 14s500-40 740-16v102H0Z" fill="oklch(0.28 0.06 162)" />
-      </svg>
-
       <header className="relative z-10 flex shrink-0 items-center gap-3 px-4 py-4 sm:px-7">
         <span className="gd-border gd-ink gd-paper gd-pop flex items-center gap-2 rounded-full border-[2.5px] px-3 py-1.5">
           <Globe2 className="h-4 w-4" />
@@ -773,11 +716,7 @@ function Home({
           </div>
 
           <div className="gd-paper gd-border gd-pop-lg relative max-h-full overflow-hidden rounded-[28px] border-[3px] px-4 py-5 sm:px-7 sm:py-6">
-            <span className="gd-border gd-ink inline-block -rotate-2 rounded-full border-[2.5px] bg-[var(--sun)] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider">
-              Pack light · 60 seconds to guess
-            </span>
-
-            <h1 className="gd-ink mt-3 font-display text-[clamp(1.9rem,6vw,3.1rem)] font-extrabold leading-[0.95] tracking-tight">
+            <h1 className="gd-ink font-display text-[clamp(1.9rem,6vw,3.1rem)] font-extrabold leading-[0.95] tracking-tight">
               Where on Earth
               <br />
               did we drop you?

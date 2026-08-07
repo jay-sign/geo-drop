@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ClientOnly } from "@tanstack/react-router";
 import { Suspense, lazy, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import { ArrowRight, Check, Flag, Globe2, MapPin, Minimize2, Sparkles, Trophy, X } from "lucide-react";
+import { ArrowRight, Check, ChevronUp, Flag, Globe2, MapPin, Minimize2, Sparkles, Trophy, X } from "lucide-react";
 import { LoadingSurface, MapLoadingSurface } from "@/components/Loader";
 import {
   BAND_LABEL,

@@ -327,25 +327,26 @@
 }
 .gd-paper {
   background: var(--paper);
-  backdrop-filter: blur(16px) saturate(1.15);
+  backdrop-filter: blur(16px);
 }
 .gd-paper-2 {
   background: var(--paper-2);
   backdrop-filter: blur(8px);
 }
 .gd-solid {
-  background: #1a1610;
+  background: #131314;
 }
 .gd-border {
   border-color: var(--line);
 }
 
-/* Selected / primary: solid banana, chunky cartoon edge, no glow */
+/* Selected / primary: solid yellow, chunky cartoon edge, no glow */
 .gd-on {
   background: var(--sun);
-  color: #241704;
-  border-color: #241704;
+  color: #1a1300;
+  border-color: #120d00;
 }
+
 .gd-on-leaf {
   background: var(--leaf);
   color: #10281a;

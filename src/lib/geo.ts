@@ -37,18 +37,13 @@ const CURVE: [km: number, score: number][] = [
 const SAME_COUNTRY_FLOOR = 3000;
 const SAME_CONTINENT_FLOOR = 1200;
 
-/**
- * `scale` compresses the whole curve for scoped games: playing inside one
- * country, a 200 km miss should not still be worth 3,600 points.
- */
-export function distanceScore(distanceKm: number, scale = 1): number {
-  const km = distanceKm / Math.min(1, Math.max(0.02, scale));
-  if (km <= CURVE[0]![0]) return MAX_DROP_SCORE;
+export function distanceScore(distanceKm: number): number {
+  if (distanceKm <= CURVE[0]![0]) return MAX_DROP_SCORE;
   for (let i = 1; i < CURVE.length; i++) {
     const [d1, s1] = CURVE[i]!;
-    if (km <= d1) {
+    if (distanceKm <= d1) {
       const [d0, s0] = CURVE[i - 1]!;
-      const t = (Math.log(km) - Math.log(d0)) / (Math.log(d1) - Math.log(d0));
+      const t = (Math.log(distanceKm) - Math.log(d0)) / (Math.log(d1) - Math.log(d0));
       return Math.round(s0 + (s1 - s0) * t);
     }
   }
@@ -92,15 +87,9 @@ export function scoreGuess(input: {
   actual: { lat: number; lng: number };
   guessCountry?: CountryLike;
   actualCountry?: CountryLike;
-  /** 1 = whole world. Smaller play areas tighten the curve. */
-  scale?: number;
-  /** Geographic credit floors are meaningless when every drop shares a country. */
-  allowFloors?: boolean;
 }): GuessScore {
-  const scale = input.scale ?? 1;
-  const allowFloors = input.allowFloors ?? true;
   const distanceKm = haversineKm(input.guess, input.actual);
-  const distance = distanceScore(distanceKm, scale);
+  const distance = distanceScore(distanceKm);
 
   const sameCountry =
     !!input.guessCountry && !!input.actualCountry && input.guessCountry.code === input.actualCountry.code;
@@ -109,17 +98,16 @@ export function scoreGuess(input: {
     !!input.actualCountry &&
     input.guessCountry.continent === input.actualCountry.continent;
 
-  const floor = !allowFloors ? 0 : sameCountry ? SAME_COUNTRY_FLOOR : sameContinent ? SAME_CONTINENT_FLOOR : 0;
-  const floorReason = floor === 0 ? null : sameCountry ? "country" : "continent";
+  const floor = sameCountry ? SAME_COUNTRY_FLOOR : sameContinent ? SAME_CONTINENT_FLOOR : 0;
+  const floorReason = sameCountry ? "country" : sameContinent ? "continent" : null;
   const score = Math.max(distance, floor);
 
-  const near = distanceKm / Math.min(1, Math.max(0.02, scale));
   const band: ScoreBand =
-    near <= 0.15
+    distanceKm <= 0.15
       ? "pinpoint"
-      : near <= 1
+      : distanceKm <= 1
         ? "street"
-        : near <= 25
+        : distanceKm <= 25
           ? "city"
           : sameCountry
             ? "country"

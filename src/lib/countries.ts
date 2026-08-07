@@ -367,12 +367,9 @@ function shuffle<T>(arr: T[]): T[] {
  * Plausible options: the answer plus its nearest neighbours, preferring the
  * same continent so the choice is a real one rather than a giveaway.
  */
-export function buildCountryOptions(answer: Country, count = 4, pool?: Country[]): Country[] {
-  // Scoped games draw decoys only from the countries in play, so the shortlist
-  // is always a real question rather than a giveaway.
-  const source = pool && pool.length > 1 ? pool : CHOICE_COUNTRIES;
-  const total = Math.max(2, Math.min(12, Math.min(source.length, Math.round(count))));
-  const others = source.filter((c) => c.code !== answer.code);
+export function buildCountryOptions(answer: Country, count = 4): Country[] {
+  const total = Math.max(2, Math.min(12, Math.round(count)));
+  const others = CHOICE_COUNTRIES.filter((c) => c.code !== answer.code);
   const ranked = others
     .map((c) => ({
       c,
@@ -381,8 +378,8 @@ export function buildCountryOptions(answer: Country, count = 4, pool?: Country[]
     .sort((a, b) => a.km - b.km)
     .map((r) => r.c);
   // Sample from a nearby pool so repeated drops in one country vary their decoys.
-  const window = Math.max(8, (total - 1) * 2);
-  const decoys = shuffle(ranked.slice(0, window)).slice(0, total - 1);
+  const pool = Math.max(8, (total - 1) * 2);
+  const decoys = shuffle(ranked.slice(0, pool)).slice(0, total - 1);
   return shuffle([answer, ...decoys]);
 }
 

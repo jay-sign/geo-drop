@@ -629,7 +629,7 @@ function Home({
   const activeMode = MODES.find((m) => m.id === mode)!;
 
   return (
-    <main className="fixed inset-0 flex flex-col overflow-hidden px-4 py-4 sm:px-8 sm:py-6 lg:px-10 lg:py-8">
+    <main className="fixed inset-0 flex flex-col overflow-hidden px-4 py-4 sm:px-8 sm:py-5 lg:px-10 lg:py-5">
       <div aria-hidden className="graticule pointer-events-none absolute inset-0 opacity-50" />
       <div
         aria-hidden
@@ -646,7 +646,7 @@ function Home({
         <span className="text-[10px] uppercase tracking-[0.32em] text-foreground">Geo Drop</span>
       </header>
 
-      <div className="relative mx-auto grid min-h-0 w-full max-w-6xl flex-1 content-center items-center gap-6 overflow-hidden py-3 lg:grid-cols-2 lg:gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20 lg:py-4">
+      <div className="relative mx-auto grid min-h-0 w-full max-w-6xl flex-1 content-center items-center gap-6 overflow-hidden py-3 lg:grid-cols-2 lg:gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20 lg:py-2">
         <div className="shrink-0">
           <h1 className="text-balance-tight font-display text-[clamp(1.75rem,5.2vw,3.5rem)] font-semibold leading-[1.05]">
             Guess where

@@ -659,15 +659,6 @@ function Home({
 
       <div className="relative z-10 flex min-h-full flex-1 items-center px-5 py-8 sm:px-12 sm:py-12">
         <div className="w-full max-w-[34rem]">
-          {/* Eyebrow — anchors the headline and gives the top of the card
-              room to breathe instead of pressing against the viewport edge. */}
-          <div className="gd-paper gd-border gd-pop mb-5 inline-flex items-center gap-2 rounded-full border-2 px-3.5 py-1.5">
-            <MapPin className="gd-sun h-3.5 w-3.5" />
-            <span className="gd-ink text-[12px] font-extrabold uppercase tracking-[0.14em]">
-              Street-level geo game
-            </span>
-          </div>
-
           <h1 className="gd-ink font-display text-[clamp(2.2rem,6.6vw,3.5rem)] font-extrabold leading-[0.96] tracking-tight">
             Guess where
             <br />

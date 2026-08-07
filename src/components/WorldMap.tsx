@@ -375,7 +375,8 @@ export default function WorldMap({
     // pins (and the trail between them) disappear. Draw the whole set on the
     // neighbouring world copies as well: whichever copy is on screen, the
     // markers and the line between them are always right there.
-    const COPIES = [-720, -360, 0, 360, 720];
+    // A scoped board is locked to one region, so there is no other copy to reach.
+    const COPIES = focus && focus.picks.length ? [0] : [-720, -360, 0, 360, 720];
 
     for (const o of COPIES) {
       const gLng = guessLng + o;
@@ -432,7 +433,7 @@ export default function WorldMap({
         map.setView([actual.lat, actual.lng], 4, { animate: false });
       });
     }
-  }, [guess, actual, mode, actualLabel, actualFlag, guessLabel, guessFlag, distanceLabel]);
+  }, [guess, actual, mode, actualLabel, actualFlag, guessLabel, guessFlag, distanceLabel, focusKey]);
 
 
 

@@ -635,7 +635,8 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
             const ndcY = zc > 0.01 ? yc / zc / tanV : 99;
             // Perspective scale, normalised so a straight-ahead arrow reads at 1.
             const refDepth = Math.hypot(ground, EYE_HEIGHT);
-            const scale = Math.max(0.55, Math.min(1.25, (refDepth * 0.78) / Math.max(zc, 1)));
+            const scale = Math.max(0.7, Math.min(1.9, (refDepth * 0.95) / Math.max(zc, 1)));
+
             // Soft edge fade instead of a hard pop as the arrow leaves the frame.
             const edge = Math.max(Math.abs(ndcX), Math.abs(ndcY) * 0.75);
             const opacity = edge <= 0.78 ? 1 : Math.max(0, 1 - (edge - 0.78) / 0.3);

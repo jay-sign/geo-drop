@@ -142,6 +142,10 @@ function Game() {
   const [mode, setMode] = useState<GameMode>("pin");
   const [optionCount, setOptionCount] = useState(4);
   const [options, setOptions] = useState<Country[]>([]);
+  // The answer tray can eat a lot of the panorama on small screens, so the
+  // player can fold it down to a slim bar and pull it back up at any time.
+  const [optionsOpen, setOptionsOpen] = useState(true);
+
   const [dossierOpen, setDossierOpen] = useState(false);
   const optionCountRef = useRef(4);
   const modeRef = useRef<GameMode>("pin");

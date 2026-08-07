@@ -631,10 +631,10 @@ function Chunky({
     <button
       onClick={onClick}
       aria-pressed={on}
-      className={`gd-press rounded-2xl border px-3 py-2.5 text-left ${
+      className={`gd-press rounded-2xl border-2 px-3 py-2.5 text-left ${
         on
-          ? "gd-on gd-glow border-transparent"
-          : "gd-border gd-ink gd-paper-2 hover:-translate-y-0.5 hover:border-[color-mix(in_oklab,var(--sun)_45%,transparent)]"
+          ? "gd-on gd-glow"
+          : "gd-border gd-ink gd-paper-2 gd-pop hover:border-[var(--sun)]"
       } ${className}`}
     >
       {children}

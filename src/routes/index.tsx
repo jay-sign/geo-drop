@@ -652,15 +652,7 @@ function Home({
   const [level, setLevel] = useState(LEVELS[0]!.id);
   const [mode, setMode] = useState<GameMode>("pin");
   const [optionCount, setOptionCount] = useState(4);
-  const [tick, setTick] = useState(0);
   const active = LEVELS.find((l) => l.id === level)!;
-  const drops = active.drops;
-
-  useEffect(() => {
-    const id = setInterval(() => setTick((t) => (t + 1) % TICKER.length), 2600);
-    return () => clearInterval(id);
-  }, []);
-  const now = TICKER[tick]!;
 
   return (
     <main

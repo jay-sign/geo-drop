@@ -20,6 +20,8 @@ import { countryAtPoint } from "@/lib/borders";
 import { nextDrop } from "@/lib/drops";
 import DossierOverlay, { useDossier } from "@/components/Dossier";
 import type { PanoData, PanoLink } from "@/lib/streetview-types";
+import bgDesktop from "@/assets/home-bg.jpg";
+import bgMobile from "@/assets/home-bg-mobile.jpg";
 
 const PanoViewer = lazy(() => import("@/components/PanoViewer"));
 const WorldMap = lazy(() => import("@/components/WorldMap"));

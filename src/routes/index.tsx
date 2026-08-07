@@ -1086,85 +1086,79 @@ function Summary({
 }) {
   const isCountry = results[0]?.mode === "country";
   return (
-    <main className="fixed inset-0 flex items-center justify-center overflow-y-auto overflow-x-hidden overscroll-contain px-5 py-8 sm:px-6 sm:py-12">
-      <div aria-hidden className="graticule pointer-events-none absolute inset-0 opacity-50" />
-      <div className="relative my-auto w-full max-w-xl">
-        <div className="flex items-center justify-between text-muted-foreground">
-          <span className="flex items-center gap-2.5">
-            <Trophy className="h-3.5 w-3.5 text-primary" />
-            <span className="text-[10px] uppercase tracking-[0.28em]">Game complete</span>
+    <main
+      className="gd-home fixed inset-0 flex items-center justify-center overflow-y-auto overflow-x-hidden overscroll-contain px-4 py-8 sm:px-6 sm:py-12"
+      style={{ backgroundImage: `url(${homeBg})` }}
+    >
+      <div className="gd-veil pointer-events-none absolute inset-0" />
+      <div className="gd-pop-in gd-paper gd-border gd-pop-lg relative my-auto w-full max-w-xl rounded-[28px] border-2 p-5 sm:p-6">
+        <div className="flex items-center justify-between">
+          <span className="gd-ink flex items-center gap-2 font-display text-sm font-extrabold">
+            <Trophy className="gd-sun gd-wiggle h-4 w-4" />
+            Trip complete
           </span>
-          <span className="text-[10px] uppercase tracking-[0.22em]">
-            {totalRounds} drops
-          </span>
+          <span className="gd-ink text-[12px] font-bold opacity-55">{totalRounds} drops</span>
         </div>
 
-        <div className="mt-6 flex items-end justify-between border-b border-border pb-5">
-          <p className="font-display text-6xl font-medium tabular-nums leading-none text-foreground">
+        <div className="gd-on gd-pop mt-4 flex items-end justify-between rounded-2xl border-2 px-5 py-4">
+          <p className="font-display text-5xl font-extrabold tabular-nums leading-none">
             {isCountry ? totalScore : totalScore.toLocaleString()}
           </p>
-          <p className="text-[11px] tabular-nums text-muted-foreground">
+          <p className="text-[12px] font-bold tabular-nums opacity-70">
             {isCountry
               ? `of ${totalRounds} correct`
               : `of ${(totalRounds * 5000).toLocaleString()}`}
           </p>
         </div>
 
-        <ul className="divide-y divide-border border-b border-border">
+        <ul className="mt-4 max-h-[38vh] space-y-2 overflow-y-auto overscroll-contain pr-1">
           {results.map((r, i) => (
-            <li key={i} className="py-4">
-              <div className="flex items-baseline justify-between gap-3 text-[11px]">
-                <span className="min-w-0 truncate uppercase tracking-[0.16em] text-muted-foreground">
-                  <span className="tabular-nums text-foreground">
-                    {String(i + 1).padStart(2, "0")}
-                  </span>{" "}
-                  · {r.country?.name ?? "Unknown"}
+            <li
+              key={i}
+              className="gd-paper-2 gd-border flex items-center gap-3 rounded-2xl border-2 px-3.5 py-2.5"
+            >
+              <span className="gd-ink font-display text-sm font-extrabold tabular-nums opacity-45">
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              {flagUrl(r.country?.code) ? (
+                <img
+                  src={flagUrl(r.country?.code)!}
+                  alt=""
+                  className="h-4 w-6 shrink-0 rounded-[4px] border border-[var(--line)] object-cover"
+                />
+              ) : null}
+              <span className="gd-ink min-w-0 flex-1 truncate text-sm font-bold">
+                {r.country?.name ?? "Unknown"}
+              </span>
+              {r.mode === "country" ? (
+                <span
+                  className={`flex shrink-0 items-center gap-1.5 text-[12px] font-extrabold ${
+                    r.correct ? "text-[var(--leaf)]" : "text-[var(--berry)]"
+                  }`}
+                >
+                  {r.correct ? <Check className="h-4 w-4" /> : <X className="h-4 w-4" />}
+                  {r.correct ? "Correct" : (r.pickedCountry?.name ?? "—")}
                 </span>
-                {r.mode === "country" ? (
-                  <span
-                    className={`flex shrink-0 items-center gap-1.5 ${
-                      r.correct ? "text-primary" : "text-muted-foreground"
-                    }`}
-                  >
-                    {r.correct ? (
-                      <>
-                        <Check className="h-3.5 w-3.5" />
-                        Correct
-                      </>
-                    ) : (
-                      <>
-                        <X className="h-3.5 w-3.5 text-destructive" />
-                        {r.pickedCountry?.name ?? "—"}
-                      </>
-                    )}
-                  </span>
-                ) : (
-                  <span className="shrink-0 tabular-nums text-muted-foreground">
-                    {formatDistance(r.distanceKm ?? 0)} ·{" "}
-                    <span className="text-foreground">{r.score.toLocaleString()}</span>
-                  </span>
-                )}
-              </div>
-              {r.mode === "country" ? null : (
-                <div className="mt-2.5">
-                  <ScoreBar score={r.score} />
-                </div>
+              ) : (
+                <span className="gd-ink shrink-0 text-[12px] font-bold tabular-nums opacity-60">
+                  {formatDistance(r.distanceKm ?? 0)} ·{" "}
+                  <span className="gd-sun">{r.score.toLocaleString()}</span>
+                </span>
               )}
             </li>
           ))}
         </ul>
 
-
-        <div className="mt-7 flex gap-2">
+        <div className="mt-5 flex gap-2.5">
           <button
             onClick={onReplay}
-            className="flex-1 rounded-sm bg-primary py-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-primary-foreground transition hover:brightness-105"
+            className="gd-press gd-on gd-glow flex-1 rounded-2xl border-2 py-3.5 font-display text-base font-extrabold"
           >
             Play again
           </button>
           <button
             onClick={onHome}
-            className="flex-1 rounded-sm border border-border py-3 text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground transition hover:text-foreground"
+            className="gd-press gd-paper-2 gd-border gd-ink gd-pop rounded-2xl border-2 px-6 py-3.5 font-display text-base font-extrabold"
           >
             Home
           </button>
@@ -1172,6 +1166,5 @@ function Summary({
       </div>
     </main>
   );
-
-
 }
+

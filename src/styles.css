@@ -50,8 +50,9 @@
 
 
 .dark {
-  --background: oklch(0.19 0.024 70);
-  --foreground: oklch(0.96 0.02 85);
+  --background: oklch(0.16 0 0);
+  --foreground: oklch(0.97 0 0);
+
 }
 
 

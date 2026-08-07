@@ -602,29 +602,99 @@ const LEVELS: { id: string; drops: number; label: string; tag: string; blurb: st
   { id: "odyssey", drops: 50, label: "Odyssey", tag: "Marathon", blurb: "Fifty streets. No shortcuts." },
 ];
 
-/** Real coordinates that cycle in the dispatch header — quiet proof of life. */
+/** Friendly places that cycle in the little postcard stamp. */
 const TICKER: { c: string; p: string }[] = [
-  { c: "35.0116° N, 135.7681° E", p: "Kyoto" },
-  { c: "13.7563° N, 100.5018° E", p: "Bangkok" },
-  { c: "64.1466° N, 21.9426° W", p: "Reykjavík" },
-  { c: "33.9249° S, 18.4241° E", p: "Cape Town" },
-  { c: "19.4326° N, 99.1332° W", p: "Mexico City" },
-  { c: "45.4642° N, 9.1900° E", p: "Milan" },
-  { c: "27.7172° N, 85.3240° E", p: "Kathmandu" },
-  { c: "43.6532° N, 79.3832° W", p: "Toronto" },
+  { c: "🗼", p: "Kyoto" },
+  { c: "🛺", p: "Bangkok" },
+  { c: "🌋", p: "Reykjavík" },
+  { c: "🦓", p: "Cape Town" },
+  { c: "🌮", p: "Mexico City" },
+  { c: "🛵", p: "Milan" },
+  { c: "🏔️", p: "Kathmandu" },
+  { c: "🍁", p: "Toronto" },
 ];
 
-function FieldLabel({ children, right }: { children: React.ReactNode; right?: React.ReactNode }) {
+function Cloud({
+  className,
+  duration,
+  delay,
+  scale = 1,
+}: {
+  className?: string;
+  duration: number;
+  delay: number;
+  scale?: number;
+}) {
   return (
-    <div className="flex items-center gap-2.5">
-      <span className="text-[10px] uppercase tracking-[0.26em] text-muted-foreground">
-        {children}
-      </span>
-      <span className="h-px flex-1 bg-border" />
-      {right ? (
-        <span className="text-[10px] uppercase tracking-[0.18em] text-primary/85">{right}</span>
-      ) : null}
+    <div
+      aria-hidden
+      className={`gd-cloud pointer-events-none absolute ${className ?? ""}`}
+      style={{ animationDuration: `${duration}s`, animationDelay: `${delay}s` }}
+    >
+      <svg width={140 * scale} height={54 * scale} viewBox="0 0 140 54" fill="none">
+        <g fill="currentColor">
+          <ellipse cx="42" cy="34" rx="34" ry="18" />
+          <ellipse cx="76" cy="26" rx="28" ry="22" />
+          <ellipse cx="104" cy="36" rx="26" ry="15" />
+        </g>
+      </svg>
     </div>
+  );
+}
+
+/** A hand-drawn-ish globe sticker: the cozy mascot of the screen. */
+function GlobeSticker() {
+  return (
+    <div className="gd-bob relative h-full w-full">
+      <svg viewBox="0 0 200 200" className="h-full w-full drop-shadow-[0_10px_0_rgba(0,0,0,0.18)]">
+        <circle cx="100" cy="100" r="88" fill="oklch(0.72 0.13 232)" />
+        <circle
+          cx="100"
+          cy="100"
+          r="88"
+          fill="none"
+          stroke="oklch(0.27 0.05 45)"
+          strokeWidth="7"
+        />
+        <g className="gd-spin-slow" style={{ transformOrigin: "100px 100px" }}>
+          <g fill="oklch(0.74 0.15 148)" stroke="oklch(0.27 0.05 45)" strokeWidth="5">
+            <path d="M46 62c14-12 34-10 40 2s-6 20-2 30-18 20-32 12-20-32-6-44Z" />
+            <path d="M108 48c18-6 34 4 32 16s-16 12-14 24 10 18-4 24-24-10-22-26 -10-32 8-38Z" />
+            <path d="M74 132c16-8 34-2 38 10s-10 22-26 20-26-22-12-30Z" />
+          </g>
+          <g stroke="oklch(0.27 0.05 45)" strokeWidth="3" opacity="0.35" fill="none">
+            <ellipse cx="100" cy="100" rx="88" ry="40" />
+            <ellipse cx="100" cy="100" rx="40" ry="88" />
+          </g>
+        </g>
+        <circle cx="72" cy="66" r="16" fill="oklch(1 0 0)" opacity="0.28" />
+      </svg>
+      <span className="absolute -right-2 -top-1 text-3xl">✈️</span>
+    </div>
+  );
+}
+
+function Chunky({
+  on,
+  onClick,
+  children,
+  className = "",
+}: {
+  on: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      aria-pressed={on}
+      className={`gd-press gd-border gd-ink rounded-2xl border-[2.5px] px-3 py-2.5 text-left ${
+        on ? "gd-pop bg-[var(--sun)]" : "gd-paper-2 shadow-none hover:-translate-y-0.5"
+      } ${className}`}
+    >
+      {children}
+    </button>
   );
 }
 
@@ -641,220 +711,144 @@ function Home({
   const [tick, setTick] = useState(0);
   const active = LEVELS.find((l) => l.id === level)!;
   const drops = active.drops;
-  const activeMode = MODES.find((m) => m.id === mode)!;
 
   useEffect(() => {
-    const id = setInterval(() => setTick((t) => (t + 1) % TICKER.length), 3200);
+    const id = setInterval(() => setTick((t) => (t + 1) % TICKER.length), 2600);
     return () => clearInterval(id);
   }, []);
   const now = TICKER[tick]!;
 
   return (
-    <main className="fixed inset-0 flex flex-col overflow-hidden">
-      {/* Atmosphere: graticule, horizon glow, and two slow meridian arcs. */}
-      <div aria-hidden className="graticule pointer-events-none absolute inset-0 opacity-40" />
+    <main className="gd-home fixed inset-0 flex flex-col overflow-hidden">
+      {/* sun */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            "radial-gradient(58rem 34rem at 78% 108%, color-mix(in oklab, var(--primary) 12%, transparent), transparent 70%), radial-gradient(64rem 40rem at 8% -12%, var(--surface-raised), transparent 72%)",
-        }}
+        className="pointer-events-none absolute bottom-[14%] left-1/2 h-[26rem] w-[26rem] -translate-x-1/2 rounded-full"
+        style={{ background: "radial-gradient(circle, var(--sun), transparent 62%)", opacity: 0.7 }}
       />
-      <div
+      {/* clouds */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 text-white/45">
+        <Cloud className="top-[10%]" duration={64} delay={-10} scale={1.1} />
+        <Cloud className="top-[26%]" duration={92} delay={-48} scale={0.7} />
+        <Cloud className="top-[44%]" duration={78} delay={-30} scale={0.9} />
+      </div>
+      {/* rolling cartoon hills */}
+      <svg
         aria-hidden
-        className="pointer-events-none absolute -right-[26rem] top-1/2 h-[52rem] w-[52rem] -translate-y-1/2 rounded-full border border-foreground/[0.07]"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -right-[20rem] top-1/2 h-[38rem] w-[38rem] -translate-y-1/2 rounded-full border border-primary/[0.10]"
-      />
+        viewBox="0 0 1440 260"
+        preserveAspectRatio="none"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[26vh] min-h-[130px] w-full"
+      >
+        <path
+          d="M0 120c180-60 300 30 480 10s300-80 480-40 300 60 480 20v150H0Z"
+          fill="oklch(0.5 0.09 150)"
+          opacity="0.8"
+        />
+        <path
+          d="M0 170c200-40 340 40 520 30s340-60 520-20 260 40 400 20v100H0Z"
+          fill="oklch(0.38 0.08 158)"
+        />
+        <path d="M0 220c260-30 420 26 700 14s500-40 740-16v102H0Z" fill="oklch(0.28 0.06 162)" />
+      </svg>
 
-      <header className="relative z-10 flex shrink-0 items-center gap-3 px-5 py-4 sm:px-8">
-        <span className="flex h-6 w-6 items-center justify-center rounded-[7px] bg-primary/15 ring-1 ring-primary/35">
-          <Globe2 className="h-3.5 w-3.5 text-primary" />
+      <header className="relative z-10 flex shrink-0 items-center gap-3 px-4 py-4 sm:px-7">
+        <span className="gd-border gd-ink gd-paper gd-pop flex items-center gap-2 rounded-full border-[2.5px] px-3 py-1.5">
+          <Globe2 className="h-4 w-4" />
+          <span className="font-display text-[13px] font-extrabold tracking-tight">Geo Drop</span>
         </span>
-        <span className="font-display text-[13px] font-semibold tracking-[0.16em] text-foreground">
-          GEO&nbsp;DROP
-        </span>
-        <span className="ml-auto hidden text-[10px] uppercase tracking-[0.24em] text-muted-foreground sm:block">
-          Street-level field game
+        <span
+          key={tick}
+          className="gd-rise gd-border gd-ink gd-paper-2 ml-auto hidden items-center gap-2 rounded-full border-[2.5px] px-3 py-1.5 text-[12px] font-semibold sm:flex"
+        >
+          <span>{now.c}</span>
+          {now.p}
         </span>
       </header>
 
-      <div className="relative z-10 flex min-h-0 flex-1 items-center justify-center px-4 pb-4 sm:px-8 sm:pb-6">
-        <div className="relative grid max-h-full w-full max-w-5xl overflow-hidden rounded-2xl border border-border bg-card/70 shadow-hud backdrop-blur-sm lg:grid-cols-[1.02fr_1fr]">
-          {/* Ticket perforation between the two panes */}
-          <div
-            aria-hidden
-            className="pointer-events-none absolute left-1/2 hidden h-full border-l border-dashed border-border lg:block"
-            style={{ left: "50.5%" }}
-          />
+      <div className="relative z-10 flex min-h-0 flex-1 items-center justify-center px-3 pb-4 sm:px-6">
+        <div className="relative w-full max-w-2xl">
+          {/* mascot globe peeking over the card */}
+          <div className="pointer-events-none absolute -top-16 right-2 z-20 hidden h-32 w-32 sm:block lg:-right-16 lg:h-40 lg:w-40">
+            <GlobeSticker />
+          </div>
 
-          {/* ── Left pane: the dispatch ─────────────────────────────── */}
-          <section className="relative flex min-w-0 flex-col justify-between gap-6 px-5 py-6 sm:px-8 sm:py-8">
-            <div className="flex items-center gap-3">
-              <span className="text-[10px] uppercase tracking-[0.26em] text-muted-foreground">
-                Dispatch № {String(drops).padStart(3, "0")}
-              </span>
-              <span className="h-px flex-1 bg-border" />
-              <span
-                key={tick}
-                className="gd-rise hidden text-[10px] tabular-nums tracking-[0.08em] text-primary/85 sm:block"
-              >
-                {now.c}
-              </span>
-            </div>
+          <div className="gd-paper gd-border gd-pop-lg relative max-h-full overflow-hidden rounded-[28px] border-[3px] px-4 py-5 sm:px-7 sm:py-6">
+            <span className="gd-border gd-ink inline-block -rotate-2 rounded-full border-[2.5px] bg-[var(--sun)] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider">
+              Pack light · 60 seconds to guess
+            </span>
 
-            <div>
-              <h1 className="text-balance-tight font-display text-[clamp(2rem,5.4vw,3.4rem)] font-semibold leading-[0.98]">
-                Guess where
-                <br />
-                in the world
-                <br />
-                <span className="text-primary">you are.</span>
-              </h1>
-              <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted-foreground">
-                You land on a random street somewhere on Earth. Read the signs, follow the road, then
-                make the call — no labels, no help.
-              </p>
-            </div>
+            <h1 className="gd-ink mt-3 font-display text-[clamp(1.9rem,6vw,3.1rem)] font-extrabold leading-[0.95] tracking-tight">
+              Where on Earth
+              <br />
+              did we drop you?
+            </h1>
+            <p className="gd-ink mt-2 max-w-md text-sm font-medium opacity-70">
+              A random street, somewhere in the world. Look around, follow the road, and take your
+              best guess.
+            </p>
 
-            <div className="grid grid-cols-3 gap-4 border-t border-border pt-4">
-              {[
-                { k: "Drops", v: String(drops) },
-                { k: "Mode", v: activeMode.hint },
-                mode === "country"
-                  ? { k: "Best", v: `${drops}/${drops}` }
-                  : { k: "Best", v: (drops * 5000).toLocaleString() },
-              ].map((s) => (
-                <div key={s.k} className="min-w-0">
-                  <p className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
-                    {s.k}
-                  </p>
-                  <p className="mt-1 truncate font-display text-base font-medium tabular-nums text-foreground">
-                    {s.v}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          {/* ── Right pane: the stub you tear off ───────────────────── */}
-          <section className="relative flex min-w-0 flex-col gap-4 border-t border-border bg-surface-raised/25 px-5 py-6 sm:px-8 sm:py-8 lg:border-l-0 lg:border-t-0">
-            <div className="space-y-2.5">
-              <FieldLabel right={activeMode.label}>Answer with</FieldLabel>
-              <div className="grid grid-cols-2 gap-2.5">
-                {MODES.map((m) => {
-                  const on = mode === m.id;
-                  const Icon = m.Icon;
-                  return (
-                    <button
-                      key={m.id}
-                      onClick={() => setMode(m.id)}
-                      aria-pressed={on}
-                      className={`group relative flex flex-col rounded-xl border px-3.5 py-3 text-left transition-all duration-200 ${
-                        on
-                          ? "border-primary/55 bg-primary/[0.10] shadow-soft"
-                          : "border-border bg-background/25 hover:border-foreground/25 hover:bg-background/40"
-                      }`}
-                    >
-                      <span className="flex items-center gap-2">
-                        <Icon
-                          className={`h-4 w-4 shrink-0 transition-colors ${on ? "text-primary" : "text-muted-foreground"}`}
-                        />
-                        <span
-                          className={`min-w-0 whitespace-normal break-words font-display text-[13px] font-medium leading-tight sm:text-sm ${on ? "text-foreground" : "text-muted-foreground"}`}
-                        >
-                          {m.label}
-                        </span>
-                      </span>
-                      <span className="mt-1.5 hidden text-xs leading-snug text-muted-foreground sm:block">
-                        {m.blurb}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              {MODES.map((m) => {
+                const on = mode === m.id;
+                const Icon = m.Icon;
+                return (
+                  <Chunky key={m.id} on={on} onClick={() => setMode(m.id)}>
+                    <span className="flex items-center gap-2">
+                      <Icon className="h-4 w-4 shrink-0" />
+                      <span className="font-display text-[15px] font-extrabold">{m.label}</span>
+                    </span>
+                    <span className="mt-0.5 block text-[12px] font-medium leading-snug opacity-70">
+                      {m.blurb}
+                    </span>
+                  </Chunky>
+                );
+              })}
             </div>
 
             {mode === "country" ? (
-              <div className="space-y-2.5">
-                <FieldLabel right={`${optionCount} flags`}>Choices per drop</FieldLabel>
-                <div className="grid grid-cols-3 gap-2.5">
-                  {[4, 6, 8].map((n) => {
-                    const on = optionCount === n;
-                    return (
-                      <button
-                        key={n}
-                        onClick={() => setOptionCount(n)}
-                        aria-pressed={on}
-                        className={`flex h-[52px] flex-col items-center justify-center rounded-xl border transition-all duration-200 ${
-                          on
-                            ? "border-primary/55 bg-primary/[0.10]"
-                            : "border-border bg-background/25 hover:border-foreground/25"
-                        }`}
-                      >
-                        <span
-                          className={`font-display text-lg font-semibold leading-none tabular-nums ${on ? "text-foreground" : "text-muted-foreground"}`}
-                        >
-                          {n}
-                        </span>
-                        <span className="mt-1 text-[9px] uppercase tracking-[0.18em] text-muted-foreground">
-                          {n === 4 ? "Classic" : n === 6 ? "Tighter" : "Brutal"}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <span className="gd-ink text-[12px] font-bold opacity-70">Flags per drop</span>
+                {[4, 6, 8].map((n) => (
+                  <Chunky
+                    key={n}
+                    on={optionCount === n}
+                    onClick={() => setOptionCount(n)}
+                    className="!px-3.5 !py-1.5 font-display text-[15px] font-extrabold tabular-nums"
+                  >
+                    {n}
+                  </Chunky>
+                ))}
               </div>
             ) : null}
 
-            <div className="space-y-2.5">
-              <FieldLabel right={`${drops} drops`}>Expedition length</FieldLabel>
-              <div className="grid grid-cols-3 gap-2.5">
-                {LEVELS.map((l) => {
-                  const on = level === l.id;
-                  return (
-                    <button
-                      key={l.id}
-                      onClick={() => setLevel(l.id)}
-                      aria-pressed={on}
-                      className={`relative flex flex-col items-start justify-center rounded-xl border px-3 py-3 text-left transition-all duration-200 ${
-                        on
-                          ? "border-primary/55 bg-primary/[0.10] shadow-soft"
-                          : "border-border bg-background/25 hover:border-foreground/25 hover:bg-background/40"
-                      }`}
-                    >
-                      <span
-                        className={`font-display text-2xl font-semibold leading-none tabular-nums ${on ? "text-primary" : "text-muted-foreground"}`}
-                      >
-                        {l.drops}
-                      </span>
-                      <span
-                        className={`mt-1.5 truncate text-[11px] font-medium ${on ? "text-foreground" : "text-muted-foreground"}`}
-                      >
-                        {l.label}
-                      </span>
-                      <span className="text-[9px] uppercase tracking-[0.18em] text-muted-foreground">
-                        {l.tag}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+            <div className="mt-3 grid grid-cols-3 gap-3">
+              {LEVELS.map((l) => (
+                <Chunky
+                  key={l.id}
+                  on={level === l.id}
+                  onClick={() => setLevel(l.id)}
+                  className="text-center"
+                >
+                  <span className="block font-display text-xl font-extrabold leading-none tabular-nums">
+                    {l.drops}
+                  </span>
+                  <span className="mt-1 block text-[12px] font-bold">{l.label}</span>
+                </Chunky>
+              ))}
             </div>
 
             <button
               onClick={() => onStart(drops, mode, optionCount)}
-              className="group mt-auto flex h-14 w-full shrink-0 items-center justify-between rounded-xl bg-primary px-5 font-display text-lg font-semibold text-primary-foreground shadow-hud transition hover:brightness-105 active:scale-[0.995] sm:px-6"
+              className="gd-press gd-border gd-ink gd-pop group mt-4 flex h-14 w-full items-center justify-center gap-3 rounded-2xl border-[3px] bg-[var(--sun)] font-display text-lg font-extrabold sm:text-xl"
             >
-              <span>Drop me somewhere</span>
+              Drop me somewhere
               <ArrowRight className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1" />
             </button>
 
-            {error ? <p className="text-xs text-destructive">{error}</p> : null}
-          </section>
+            {error ? (
+              <p className="mt-2 text-center text-xs font-semibold text-destructive">{error}</p>
+            ) : null}
+          </div>
         </div>
       </div>
     </main>

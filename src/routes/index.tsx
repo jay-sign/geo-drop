@@ -764,7 +764,7 @@ function Home({
                           className={`h-4 w-4 shrink-0 transition-colors ${on ? "text-primary" : "text-muted-foreground"}`}
                         />
                         <span
-                          className={`min-w-0 truncate font-display text-sm font-medium ${on ? "text-foreground" : "text-muted-foreground"}`}
+                          className={`min-w-0 font-display text-[13px] font-medium leading-tight sm:text-sm ${on ? "text-foreground" : "text-muted-foreground"}`}
                         >
                           {m.label}
                         </span>

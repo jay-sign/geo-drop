@@ -650,10 +650,10 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
             aria-label={link.street ? `Move along ${link.street}` : "Move here"}
           >
             <span
-              className={`flex items-center justify-center rounded-full border-2 transition-all duration-200 ${
+              className={`gd-chev-float flex items-center justify-center rounded-full border-2 transition-all duration-200 ${
                 isSelected
-                  ? "gd-on gd-pop h-12 w-12 group-hover:scale-105"
-                  : "gd-paper-2 gd-border gd-pop h-11 w-11 group-hover:gd-on group-hover:gd-pop group-hover:scale-105"
+                  ? "gd-on h-12 w-12 group-hover:scale-105"
+                  : "gd-paper-2 gd-border h-11 w-11 group-hover:gd-on group-hover:scale-105"
               }`}
               style={{ boxShadow: isSelected ? "0 4px 0 0 #120d00" : "0 3px 0 0 rgba(0,0,0,0.5)" }}
             >

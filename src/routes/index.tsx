@@ -612,35 +612,9 @@ const TICKER: { c: string; p: string }[] = [
   { c: "🛵", p: "Milan" },
   { c: "🏔️", p: "Kathmandu" },
   { c: "🍁", p: "Toronto" },
-];
+ ];
 
-function Cloud({
-  className,
-  duration,
-  delay,
-  scale = 1,
-}: {
-  className?: string;
-  duration: number;
-  delay: number;
-  scale?: number;
-}) {
-  return (
-    <div
-      aria-hidden
-      className={`gd-cloud pointer-events-none absolute ${className ?? ""}`}
-      style={{ animationDuration: `${duration}s`, animationDelay: `${delay}s` }}
-    >
-      <svg width={140 * scale} height={54 * scale} viewBox="0 0 140 54" fill="none">
-        <g fill="currentColor">
-          <ellipse cx="42" cy="34" rx="34" ry="18" />
-          <ellipse cx="76" cy="26" rx="28" ry="22" />
-          <ellipse cx="104" cy="36" rx="26" ry="15" />
-        </g>
-      </svg>
-    </div>
-  );
-}
+
 
 /** A hand-drawn-ish globe sticker: the cozy mascot of the screen. */
 function GlobeSticker() {

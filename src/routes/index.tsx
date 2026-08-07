@@ -900,7 +900,7 @@ function RoundResultOverlay({
   if (isCountry) {
     const correct = !!result.correct;
     return (
-      <div className="absolute inset-0 z-[900] flex items-center justify-center overflow-y-auto bg-surface-deep/85 p-3 backdrop-blur-md sm:p-4">
+      <div className="absolute inset-0 z-[900] flex items-center justify-center overflow-y-auto overscroll-contain bg-surface-deep/85 p-3 backdrop-blur-md sm:p-4">
         <div className="my-auto w-full max-w-md overflow-hidden rounded-xl border border-border bg-card shadow-hud">
           {/* Answer hero */}
           <div className="relative px-6 pb-6 pt-7 text-center">
@@ -1025,7 +1025,7 @@ function RoundResultOverlay({
   const coords = `${Math.abs(result.actual.lat).toFixed(3)}° ${result.actual.lat >= 0 ? "N" : "S"}, ${Math.abs(result.actual.lng).toFixed(3)}° ${result.actual.lng >= 0 ? "E" : "W"}`;
 
   return (
-    <div className="absolute inset-0 z-[900] flex items-center justify-center overflow-y-auto bg-surface-deep/85 p-3 backdrop-blur-md sm:p-4">
+    <div className="absolute inset-0 z-[900] flex items-center justify-center overflow-y-auto overscroll-contain bg-surface-deep/85 p-3 backdrop-blur-md sm:p-4">
       <div className="my-auto w-full max-w-2xl overflow-hidden rounded-xl border border-border bg-card shadow-hud">
         {/* Where you actually were */}
         <div className="flex items-center gap-3 px-5 pb-4 pt-5 sm:px-6">
@@ -1164,7 +1164,7 @@ function Summary({
 }) {
   const isCountry = results[0]?.mode === "country";
   return (
-    <main className="fixed inset-0 flex items-center justify-center overflow-y-auto overflow-x-hidden px-5 py-8 sm:px-6 sm:py-12">
+    <main className="fixed inset-0 flex items-center justify-center overflow-y-auto overflow-x-hidden overscroll-contain px-5 py-8 sm:px-6 sm:py-12">
       <div aria-hidden className="graticule pointer-events-none absolute inset-0 opacity-50" />
       <div className="relative my-auto w-full max-w-xl">
         <div className="flex items-center justify-between text-muted-foreground">

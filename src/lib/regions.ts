@@ -125,3 +125,112 @@ export function sampleCandidate(): { lat: number; lng: number; region: string } 
   const lng = region.lng0 + Math.random() * (region.lng1 - region.lng0);
   return { lat, lng, region: region.name };
 }
+
+/**
+ * Continent tag per box, matched to the continent field of our country list so
+ * scoped play and answer validation agree (e.g. the dataset files Russia under
+ * Europe and Türkiye under Asia).
+ */
+const REGION_CONTINENT: Record<string, string> = {
+  France: "Europe",
+  Iberia: "Europe",
+  Italy: "Europe",
+  Germany: "Europe",
+  "Britain & Ireland": "Europe",
+  Benelux: "Europe",
+  "Alps & Austria": "Europe",
+  "Poland & Czechia": "Europe",
+  Balkans: "Europe",
+  Nordics: "Europe",
+  "Northern Scandinavia": "Europe",
+  Baltics: "Europe",
+  Iceland: "Europe",
+  "Greece & Aegean": "Europe",
+  "Türkiye": "Asia",
+  "Ukraine & Moldova": "Europe",
+  "Western Russia": "Europe",
+  "Siberia corridor": "Europe",
+  "US Northeast": "North America",
+  "US Southeast": "North America",
+  "US Midwest": "North America",
+  "US South Central": "North America",
+  "US Mountain West": "North America",
+  "US West Coast": "North America",
+  Alaska: "North America",
+  Hawaii: "North America",
+  "Eastern Canada": "North America",
+  "Western Canada": "North America",
+  "Northern Canada": "North America",
+  Mexico: "North America",
+  "Central America": "North America",
+  Caribbean: "North America",
+  "Brazil Southeast": "South America",
+  "Brazil South": "South America",
+  "Brazil Northeast": "South America",
+  Amazonia: "South America",
+  Argentina: "South America",
+  Patagonia: "South America",
+  Chile: "South America",
+  "Andes north": "South America",
+  "Colombia & Venezuela": "South America",
+  "Uruguay & Paraguay": "South America",
+  "South Africa": "Africa",
+  "Botswana & Namibia": "Africa",
+  "East Africa": "Africa",
+  "Nile & Egypt": "Africa",
+  Maghreb: "Africa",
+  "West Africa coast": "Africa",
+  "Nigeria & Cameroon": "Africa",
+  "Ethiopia & Horn": "Africa",
+  "Madagascar & islands": "Africa",
+  "Ghana to Congo": "Africa",
+  Japan: "Asia",
+  "South Korea": "Asia",
+  Taiwan: "Asia",
+  "Southeast Asia mainland": "Asia",
+  "Malaysia & Singapore": "Asia",
+  Indonesia: "Asia",
+  Philippines: "Asia",
+  "India north": "Asia",
+  "India south": "Asia",
+  "Sri Lanka": "Asia",
+  "Bangladesh & Nepal": "Asia",
+  "Israel & Jordan": "Asia",
+  "Gulf states": "Asia",
+  Caucasus: "Asia",
+  "Central Asia": "Asia",
+  Mongolia: "Asia",
+  "Hong Kong & Macau": "Asia",
+  "Australia east": "Oceania",
+  "Australia southeast": "Oceania",
+  "Australia west": "Oceania",
+  "Australia outback": "Oceania",
+  Tasmania: "Oceania",
+  "New Zealand": "Oceania",
+  "Pacific islands": "Oceania",
+};
+
+/** Boxes belonging to one continent; empty means we have no coverage model. */
+export function regionsForContinent(continent: string): Region[] {
+  return REGIONS.filter((r) => REGION_CONTINENT[r.name] === continent);
+}
+
+/** A uniformly random point inside a weight-selected region of the given pool. */
+export function sampleFrom(pool: Region[]): { lat: number; lng: number; region: string } {
+  const list = pool.length ? pool : REGIONS;
+  const total = list.reduce((s, r) => s + r.weight, 0);
+  let t = Math.random() * total;
+  let region = list[0]!;
+  for (const r of list) {
+    t -= r.weight;
+    if (t <= 0) {
+      region = r;
+      break;
+    }
+  }
+  const sin0 = Math.sin((region.lat0 * Math.PI) / 180);
+  const sin1 = Math.sin((region.lat1 * Math.PI) / 180);
+  const lat = (Math.asin(sin0 + Math.random() * (sin1 - sin0)) * 180) / Math.PI;
+  const lng = region.lng0 + Math.random() * (region.lng1 - region.lng0);
+  return { lat, lng, region: region.name };
+}

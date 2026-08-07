@@ -14,9 +14,13 @@ type Props = {
   guessFlag?: string | null | undefined;
   distanceLabel?: string | undefined;
   onPick?: (p: LatLng) => void;
+  /** Restrict the playable map to this box: [[south, west], [north, east]]. */
+  bounds?: [[number, number], [number, number]] | null | undefined;
+  /** ISO codes of the countries in play; they are lit up, the rest is dimmed. */
+  highlightCodes?: string[] | undefined;
 };
 
-import { loadBorders } from "@/lib/borders";
+import { loadBorders, featuresForCountries } from "@/lib/borders";
 
 
 const esc = (s: string) => s.replace(/[<>&"]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -111,10 +115,13 @@ export default function WorldMap({
   guessFlag,
   distanceLabel,
   onPick,
+  bounds,
+  highlightCodes,
 }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layerRef = useRef<L.LayerGroup | null>(null);
+  const scopeRef = useRef<L.LayerGroup | null>(null);
   const pickRef = useRef(onPick);
   /** Longitude of the last click, on the exact world copy it happened in. */
   const rawLngRef = useRef<number | null>(null);
@@ -223,6 +230,7 @@ export default function WorldMap({
       rawLngRef.current = e.latlng.lng;
       pickRef.current?.({ lat: e.latlng.lat, lng: ((((e.latlng.lng + 180) % 360) + 360) % 360) - 180 });
     });
+    scopeRef.current = L.layerGroup().addTo(map);
     layerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
 
@@ -279,7 +287,9 @@ export default function WorldMap({
     // pins (and the trail between them) disappear. Draw the whole set on the
     // neighbouring world copies as well: whichever copy is on screen, the
     // markers and the line between them are always right there.
-    const COPIES = [-720, -360, 0, 360, 720];
+    // Inside a bounded (scoped) map the world never wraps on screen, so one copy
+    // is all that can ever be visible.
+    const COPIES = bounds ? [0] : [-720, -360, 0, 360, 720];
 
     for (const o of COPIES) {
       const gLng = guessLng + o;
@@ -336,7 +346,80 @@ export default function WorldMap({
         map.setView([actual.lat, actual.lng], 4, { animate: false });
       });
     }
-  }, [guess, actual, mode, actualLabel, actualFlag, guessLabel, guessFlag, distanceLabel]);
+  }, [guess, actual, mode, actualLabel, actualFlag, guessLabel, guessFlag, distanceLabel, bounds]);
+
+  // Frame and fence the map to the chosen play area. Panning out of the region
+  // you are guessing inside is pure noise, so it is gently blocked.
+  const boundsKey = bounds ? bounds.flat().join(",") : "";
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (!bounds) {
+      map.setMinZoom(1);
+      map.setMaxBounds(undefined as unknown as L.LatLngBoundsExpression);
+      return;
+    }
+    const box = L.latLngBounds(bounds[0], bounds[1]);
+    map.setMinZoom(1);
+    map.setMaxBounds(box.pad(0.35));
+    map.options.maxBoundsViscosity = 0.85;
+    map.whenReady(() => {
+      map.invalidateSize({ animate: false });
+      if (mode === "guess") {
+        map.fitBounds(box.pad(0.06), { animate: false });
+        map.setMinZoom(Math.max(1, map.getZoom() - 0.5));
+      }
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [boundsKey, mode]);
+
+  // Light up the countries in play and dim the rest of the world around them.
+  useEffect(() => {
+    const map = mapRef.current;
+    const layer = scopeRef.current;
+    if (!map || !layer) return;
+    layer.clearLayers();
+    if (!highlightCodes?.length) return;
+    let cancelled = false;
+    void featuresForCountries(highlightCodes).then((geo) => {
+      if (cancelled || !geo || !mapRef.current) return;
+      // A single world-sized polygon whose holes are the selected outlines:
+      // the even-odd fill rule turns it into a soft spotlight.
+      const holes: [number, number][][] = [];
+      for (const f of geo.features ?? []) {
+        const g = f.geometry;
+        const polys =
+          g?.type === "Polygon"
+            ? [g.coordinates as [number, number][][]]
+            : g?.type === "MultiPolygon"
+              ? (g.coordinates as [number, number][][][])
+              : [];
+        for (const poly of polys) {
+          const outer = poly[0];
+          if (outer) holes.push(outer.map(([x, y]) => [y, x] as [number, number]));
+        }
+      }
+      const world: [number, number][] = [
+        [-89, -179.9],
+        [89, -179.9],
+        [89, 179.9],
+        [-89, 179.9],
+      ];
+      L.polygon([world, ...holes], {
+        interactive: false,
+        stroke: false,
+        fillColor: "#0b1219",
+        fillOpacity: 0.42,
+      }).addTo(layer);
+      L.geoJSON(geo as unknown as GeoJSON.GeoJsonObject, {
+        interactive: false,
+        style: { color: "#f2c14e", weight: 1.4, opacity: 0.9, fill: false, lineJoin: "round" },
+      }).addTo(layer);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [highlightCodes?.join(",")]);
 
 
 

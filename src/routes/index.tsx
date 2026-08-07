@@ -426,7 +426,7 @@ function Game() {
         totalRounds={totalRounds}
         totalScore={totalScore}
         onHome={() => setPhase("home")}
-        onReplay={() => startGame(totalRounds, mode, optionCount)}
+        onReplay={() => void startGame(totalRounds, mode, optionCount, scope)}
       />
     );
   }
@@ -457,6 +457,15 @@ function Game() {
           <X className="h-4 w-4 text-muted-foreground transition-colors group-hover:text-hud-foreground" />
           Exit
         </button>
+
+        {scope.kind !== "world" ? (
+          <div className="pointer-events-none hidden min-w-0 items-center gap-2 self-center rounded-md border border-hud-border bg-hud/70 px-3 py-2 shadow-hud backdrop-blur-xl sm:flex">
+            <Globe2 className="h-3.5 w-3.5 shrink-0 text-primary" />
+            <span className="truncate text-[11px] tracking-[0.02em] text-hud-foreground/85">
+              {scopeShortLabel(scope)}
+            </span>
+          </div>
+        ) : null}
 
         <div className="flex shrink-0 items-stretch gap-px overflow-hidden rounded-md border border-hud-border bg-hud/75 shadow-hud backdrop-blur-xl">
           <div className="px-3 py-1.5 sm:px-4 sm:py-2">
@@ -504,10 +513,12 @@ function Game() {
               optionsOpen ? "border-b border-hud-border" : ""
             }`}
           >
-            <span className="min-w-0 flex-1 truncate">Which country is this?</span>
+            <span className="min-w-0 flex-1 truncate">
+              {question === "city" ? "Which town are you nearest to?" : "Which country is this?"}
+            </span>
             {/* Folded away, a row of flags keeps the answers glanceable so the
                 bar still reads as "your options live here". */}
-            {!optionsOpen ? (
+            {!optionsOpen && question === "country" ? (
               <span className="flex shrink-0 items-center -space-x-1.5">
                 {options.slice(0, 5).map((c) => {
                   const flag = flagUrl(c.code);
@@ -523,7 +534,9 @@ function Game() {
               </span>
             ) : null}
             <span className="shrink-0 normal-case tracking-normal text-[11px] text-muted-foreground/80">
-              {optionsOpen ? "Hide" : `${options.length} options`}
+              {optionsOpen
+                ? "Hide"
+                : `${(question === "city" ? cityOptions : options).length} options`}
             </span>
             <ChevronUp
               className={`h-4 w-4 shrink-0 transition-transform duration-300 ${
@@ -540,10 +553,25 @@ function Game() {
             <div className="min-h-0 overflow-hidden">
               <div
                 className={`grid grid-cols-2 gap-2 p-3 ${
-                  options.length % 3 === 0 ? "sm:grid-cols-3" : "sm:grid-cols-4"
+                  (question === "city" ? cityOptions : options).length % 3 === 0
+                    ? "sm:grid-cols-3"
+                    : "sm:grid-cols-4"
                 }`}
               >
-                {options.map((c) => {
+                {question === "city"
+                  ? cityOptions.map((c) => (
+                      <button
+                        key={`${c.name}-${c.lat}`}
+                        onClick={() => submitCity(c)}
+                        tabIndex={optionsOpen ? 0 : -1}
+                        className="group flex h-12 items-center gap-2.5 rounded-md border border-hud-border px-3 text-left text-sm font-medium text-hud-foreground/90 transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground"
+                      >
+                        <MapPin className="h-3.5 w-3.5 shrink-0 text-primary transition-colors group-hover:text-primary-foreground" />
+                        <span className="min-w-0 truncate">{c.name}</span>
+                      </button>
+                    ))
+                  : null}
+                {question === "city" ? null : options.map((c) => {
                   const flag = flagUrl(c.code);
                   return (
                     <button
@@ -599,7 +627,7 @@ function Game() {
           <div className="relative min-h-0 flex-1">
             <ClientOnly fallback={<MapLoadingSurface />}>
               <Suspense fallback={<MapLoadingSurface />}>
-                <WorldMap mode="guess" guess={guess} onPick={setGuess} />
+                <WorldMap mode="guess" guess={guess} onPick={setGuess} focus={scopeGeo} />
               </Suspense>
             </ClientOnly>
             {!mapExpanded ? (
@@ -651,6 +679,7 @@ function Game() {
       {phase === "round-result" && current ? (
         <RoundResultOverlay
           result={current}
+          focus={scopeGeo}
           isLast={roundIndex + 1 >= totalRounds}
           onNext={nextRound}
           correctCount={totalScore}
@@ -957,6 +986,7 @@ function useCountUp(target: number, ms = 700) {
 
 function RoundResultOverlay({
   result,
+  focus,
   isLast,
   onNext,
   correctCount,
@@ -966,6 +996,7 @@ function RoundResultOverlay({
   dossierReady,
 }: {
   result: RoundResult;
+  focus: ScopeGeometry | null;
   isLast: boolean;
   onNext: () => void;
   correctCount: number;
@@ -1061,6 +1092,7 @@ function RoundResultOverlay({
                   actual={result.actual}
                   actualLabel={answerName}
                   actualFlag={actualFlag}
+                  focus={focus}
                 />
 
               </Suspense>
@@ -1170,6 +1202,7 @@ function RoundResultOverlay({
                 guessLabel={result.pickedCountry?.name ?? "Your guess"}
                 guessFlag={pickedFlag}
                 distanceLabel={formatDistance(result.distanceKm ?? 0)}
+                focus={focus}
               />
             </Suspense>
           </ClientOnly>

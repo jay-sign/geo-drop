@@ -19,6 +19,38 @@ function NavChevron({ className }: { className?: string }) {
   );
 }
 
+/**
+ * Road decal: a chunky arrow painted on the tarmac. Rendered flat so the parent's 3D
+ * tilt makes it read as part of the street rather than a floating UI button.
+ */
+function GroundArrow({ selected }: { selected: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 120 128"
+      width={78}
+      height={83}
+      style={{ display: "block", filter: "drop-shadow(0 6px 10px rgba(0,0,0,0.55))" }}
+      className={selected ? "gd-arrow-on" : "gd-arrow-off"}
+      aria-hidden
+    >
+      {/* contact shadow puddle so the decal feels grounded */}
+      <ellipse cx="60" cy="112" rx="40" ry="10" className="gd-arrow-shadow" />
+      <path
+        d="M60 8 L108 62 L84 62 L84 104 Q84 110 78 110 L42 110 Q36 110 36 104 L36 62 L12 62 Z"
+        className="gd-arrow-body"
+        strokeWidth="6"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M60 26 L92 62 L60 62 Z"
+        className="gd-arrow-gloss"
+      />
+    </svg>
+  );
+}
+
+
+
 type Props = {
   pano: PanoData;
   onNavigate: (link: PanoLink) => Promise<boolean>;
@@ -635,7 +667,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
             const ndcY = zc > 0.01 ? yc / zc / tanV : 99;
             // Perspective scale, normalised so a straight-ahead arrow reads at 1.
             const refDepth = Math.hypot(ground, EYE_HEIGHT);
-            const scale = Math.max(0.55, Math.min(1.25, (refDepth * 0.78) / Math.max(zc, 1)));
+            const scale = Math.max(0.72, Math.min(1.55, (refDepth * 0.92) / Math.max(zc, 1)));
             // Soft edge fade instead of a hard pop as the arrow leaves the frame.
             const edge = Math.max(Math.abs(ndcX), Math.abs(ndcY) * 0.75);
             const opacity = edge <= 0.78 ? 1 : Math.max(0, 1 - (edge - 0.78) / 0.3);
@@ -661,9 +693,9 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
 
       {arrows.map(({ link, delta, ndcX, ndcY, scale, opacity }) => {
         const isSelected = selectedRoute?.link.panoId === link.panoId;
-        // Lie the chevron down on the tarmac: tilt away from the viewer, and yaw it so it
+        // Lie the decal down on the tarmac: tilt away from the viewer, and yaw it so it
         // points down its own road rather than straight at the camera.
-        const tilt = Math.max(38, Math.min(68, 62 - pitch * 0.9));
+        const tilt = Math.max(34, Math.min(64, 58 - pitch * 0.9));
         return (
           <button
             key={link.panoId}
@@ -673,7 +705,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
               left: `${50 + ndcX * 50}%`,
               top: `${50 - ndcY * 50}%`,
               opacity,
-              perspective: "420px",
+              perspective: "700px",
               transform: `translate(-50%, -50%) scale(${scale.toFixed(3)})`,
               willChange: "transform, opacity, left, top",
             }}
@@ -681,28 +713,22 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
             aria-label={link.street ? `Move along ${link.street}` : "Move here"}
           >
             <span
-              className={`flex items-center justify-center rounded-full border-2 ${
-                isSelected ? "gd-on h-12 w-12" : "gd-paper-2 gd-border h-11 w-11 group-hover:gd-on"
-              }`}
+              className="block"
               style={{
                 transform: `rotateX(${tilt}deg) rotateZ(${(delta * 0.5).toFixed(1)}deg)`,
                 transformStyle: "preserve-3d",
-                boxShadow: isSelected ? "0 4px 0 0 #120d00" : "0 3px 0 0 rgba(0,0,0,0.5)",
               }}
             >
-              <NavChevron
-                className={`h-6 w-6 ${
-                  isSelected ? "text-[#1a1300]" : "text-white/90 group-hover:text-[#1a1300]"
-                }`}
-              />
+              <GroundArrow selected={isSelected} />
             </span>
             {link.street ? (
-              <span className="pointer-events-none absolute left-1/2 top-full mt-2 -translate-x-1/2 whitespace-nowrap rounded-full border-2 gd-border gd-paper-2 px-2.5 py-0.5 text-[10px] font-medium tracking-tight text-white/90 opacity-0 group-hover:pointer-events-auto group-hover:opacity-100">
+              <span className="pointer-events-none absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap rounded-full border-2 gd-border gd-paper-2 px-2.5 py-0.5 text-[10px] font-medium tracking-tight text-white/90 opacity-0 group-hover:pointer-events-auto group-hover:opacity-100">
                 {link.street}
               </span>
             ) : null}
           </button>
         );
+
       })}
 
 

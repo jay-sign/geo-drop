@@ -3,12 +3,7 @@ import { ClientOnly } from "@tanstack/react-router";
 import { Check, Globe2, Search, X } from "lucide-react";
 import { MapLoadingSurface } from "@/components/Loader";
 import { flagUrl } from "@/lib/countries";
-import {
-  CONTINENTS,
-  SCOPE_COUNTRIES,
-  scopeCountries,
-  type Scope,
-} from "@/lib/scope";
+import { CONTINENTS, SCOPE_COUNTRIES, scopeCountries, type Scope } from "@/lib/scope";
 import type { ScopeGeometry } from "@/lib/borders";
 
 const WorldMap = lazy(() => import("@/components/WorldMap"));
@@ -77,8 +72,7 @@ export default function ScopePicker({
                 if (t.id === "world") onChange({ kind: "world" });
                 if (t.id === "continent" && scope.kind !== "continent")
                   onChange({ kind: "continent", id: "Europe" });
-                if (t.id === "countries" && scope.kind !== "countries")
-                  onChange({ kind: "world" });
+                if (t.id === "countries" && scope.kind !== "countries") onChange({ kind: "world" });
               }}
               aria-pressed={on}
               className={`flex-1 px-2 py-2.5 text-[10px] uppercase tracking-[0.18em] transition-colors ${
@@ -179,7 +173,9 @@ export default function ScopePicker({
                   onClick={() => toggle(c.code)}
                   aria-pressed={on}
                   className={`flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm transition-colors ${
-                    on ? "bg-secondary text-foreground" : "text-muted-foreground hover:bg-secondary/50"
+                    on
+                      ? "bg-secondary text-foreground"
+                      : "text-muted-foreground hover:bg-secondary/50"
                   }`}
                 >
                   <img

@@ -20,8 +20,6 @@ type Props = {
 
 import { loadBorders, nearLng, type ScopeGeometry } from "@/lib/borders";
 
-
-
 const esc = (s: string) => s.replace(/[<>&"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /**
@@ -91,7 +89,6 @@ function actualPin(label?: string | undefined, flag?: string | null | undefined)
   });
 }
 
-
 /** Small readout that rides the middle of the guess → answer trail. */
 function distancePin(text: string) {
   return L.divIcon({
@@ -100,9 +97,6 @@ function distancePin(text: string) {
     html: `<div class="gd-chip" style="position:absolute;left:0;top:0;transform:translate(-50%,-50%);background:rgba(12,16,22,.92);color:#fff;font:600 11px/1.3 ui-sans-serif,system-ui;font-variant-numeric:tabular-nums;padding:4px 9px;border-radius:999px;white-space:nowrap;border:1px solid rgba(242,193,78,.55);box-shadow:0 5px 14px rgba(0,0,0,.4)">${esc(text)}</div>`,
   });
 }
-
-
-
 
 export default function WorldMap({
   mode,
@@ -124,8 +118,9 @@ export default function WorldMap({
   /** Longitude of the last click, on the exact world copy it happened in. */
   const rawLngRef = useRef<number | null>(null);
   pickRef.current = onPick;
-  const focusKey = focus ? `${focus.shapes.map((s) => s.code).join(",")}|${focus.picks.length}` : "";
-
+  const focusKey = focus
+    ? `${focus.shapes.map((s) => s.code).join(",")}|${focus.picks.length}`
+    : "";
 
   useEffect(() => {
     if (!el.current || mapRef.current) return;
@@ -150,7 +145,6 @@ export default function WorldMap({
       inertiaDeceleration: 2600,
       easeLinearity: 0.28,
       doubleClickZoom: mode === "guess",
-
     });
     map.createPane("streetPane");
     const streetPane = map.getPane("streetPane");
@@ -166,7 +160,6 @@ export default function WorldMap({
       maskPane.style.zIndex = "390";
       maskPane.style.pointerEvents = "none";
     }
-
 
     // Two-layer basemap. NatGeo's atlas raster gives the saturated relief and
     // strong political fills we want at world/continent zoom, but it thins out
@@ -232,16 +225,17 @@ export default function WorldMap({
     map.on("zoom", syncLayers);
     syncLayers();
 
-
     map.on("click", (e: L.LeafletMouseEvent) => {
       // Keep the exact world copy the player clicked on so the pin lands under
       // the cursor, while reporting a canonical [-180,180) longitude upstream.
       rawLngRef.current = e.latlng.lng;
-      pickRef.current?.({ lat: e.latlng.lat, lng: ((((e.latlng.lng + 180) % 360) + 360) % 360) - 180 });
+      pickRef.current?.({
+        lat: e.latlng.lat,
+        lng: ((((e.latlng.lng + 180) % 360) + 360) % 360) - 180,
+      });
     });
     layerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
-
 
     // The container animates (minimap ⇄ expanded). Leaflet only paints tiles for
     // the size it knows about, so keep it in sync or you get half-loaded maps.
@@ -346,8 +340,6 @@ export default function WorldMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusKey, mode]);
 
-
-
   useEffect(() => {
     const map = mapRef.current;
     const layer = layerRef.current;
@@ -433,16 +425,22 @@ export default function WorldMap({
         map.setView([actual.lat, actual.lng], 4, { animate: false });
       });
     }
-  }, [guess, actual, mode, actualLabel, actualFlag, guessLabel, guessFlag, distanceLabel, focusKey]);
-
-
-
+  }, [
+    guess,
+    actual,
+    mode,
+    actualLabel,
+    actualFlag,
+    guessLabel,
+    guessFlag,
+    distanceLabel,
+    focusKey,
+  ]);
 
   return (
     <div
       ref={el}
       className="h-full w-full [&_.leaflet-container]:bg-[#9fc2dd] [&_.leaflet-tile]:saturate-[1.06] [&_.leaflet-tile]:contrast-[1.04] [&_.leaflet-tile]:brightness-[.99]"
-
     />
   );
 }

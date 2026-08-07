@@ -20,6 +20,8 @@ import { countryAtPoint } from "@/lib/borders";
 import { nextDrop } from "@/lib/drops";
 import DossierOverlay, { useDossier } from "@/components/Dossier";
 import type { PanoData, PanoLink } from "@/lib/streetview-types";
+import bgDesktop from "@/assets/home-bg.jpg";
+import bgMobile from "@/assets/home-bg-mobile.jpg";
 
 const PanoViewer = lazy(() => import("@/components/PanoViewer"));
 const WorldMap = lazy(() => import("@/components/WorldMap"));
@@ -693,100 +695,115 @@ function Home({
   const now = TICKER[tick]!;
 
   return (
-    <main className="gd-home fixed inset-0 flex flex-col overflow-hidden">
-      <header className="relative z-10 flex shrink-0 items-center gap-3 px-4 py-4 sm:px-7">
-        <span className="gd-border gd-ink gd-paper gd-pop flex items-center gap-2 rounded-full border-[2.5px] px-3 py-1.5">
-          <Globe2 className="h-4 w-4" />
-          <span className="font-display text-[13px] font-extrabold tracking-tight">Geo Drop</span>
-        </span>
-        <span
-          key={tick}
-          className="gd-rise gd-border gd-ink gd-paper-2 ml-auto hidden items-center gap-2 rounded-full border-[2.5px] px-3 py-1.5 text-[12px] font-semibold sm:flex"
-        >
-          <span>{now.c}</span>
-          {now.p}
-        </span>
-      </header>
+    <main className="gd-home fixed inset-0 overflow-hidden">
+      {/* Painted world-map background */}
+      <div
+        className="gd-home-bg absolute inset-0"
+        style={
+          {
+            "--bg-desktop": `url(${bgDesktop})`,
+            "--bg-mobile": `url(${bgMobile})`,
+          } as CSSProperties
+        }
+      />
+      <div className="gd-home-overlay absolute inset-0" />
 
-      <div className="relative z-10 flex min-h-0 flex-1 items-center justify-center px-3 pb-4 sm:px-6">
-        <div className="relative w-full max-w-2xl">
-          {/* mascot globe peeking over the card */}
-          <div className="pointer-events-none absolute -top-16 right-2 z-20 hidden h-32 w-32 sm:block lg:-right-16 lg:h-40 lg:w-40">
-            <GlobeSticker />
-          </div>
+      {/* Content */}
+      <div className="relative z-10 flex h-full flex-col">
+        <header className="flex shrink-0 items-center gap-3 px-4 py-4 sm:px-8 sm:py-5">
+          <span className="gd-border gd-ink gd-paper gd-pop flex items-center gap-2 rounded-full border-[2.5px] px-3.5 py-1.5">
+            <Globe2 className="h-4 w-4" />
+            <span className="font-display text-[13px] font-extrabold tracking-tight">Geo Drop</span>
+          </span>
+          <span
+            key={tick}
+            className="gd-rise gd-border gd-ink gd-paper-2 ml-auto hidden items-center gap-2 rounded-full border-[2.5px] px-3.5 py-1.5 text-[12px] font-semibold sm:flex"
+          >
+            <span>{now.c}</span>
+            {now.p}
+          </span>
+        </header>
 
-          <div className="gd-paper gd-border gd-pop-lg relative max-h-full overflow-hidden rounded-[28px] border-[3px] px-4 py-5 sm:px-7 sm:py-6">
-            <h1 className="gd-ink font-display text-[clamp(1.9rem,6vw,3.1rem)] font-extrabold leading-[0.95] tracking-tight">
-              Where on Earth
-              <br />
-              did we drop you?
-            </h1>
-            <p className="gd-ink mt-2 max-w-md text-sm font-medium opacity-70">
-              A random street, somewhere in the world. Look around, follow the road, and take your
-              best guess.
-            </p>
-
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              {MODES.map((m) => {
-                const on = mode === m.id;
-                const Icon = m.Icon;
-                return (
-                  <Chunky key={m.id} on={on} onClick={() => setMode(m.id)}>
-                    <span className="flex items-center gap-2">
-                      <Icon className="h-4 w-4 shrink-0" />
-                      <span className="font-display text-[15px] font-extrabold">{m.label}</span>
-                    </span>
-                    <span className="mt-0.5 block text-[12px] font-medium leading-snug opacity-70">
-                      {m.blurb}
-                    </span>
-                  </Chunky>
-                );
-              })}
+        <div className="flex min-h-0 flex-1 items-center justify-center px-3 pb-4 sm:px-6">
+          <div className="relative w-full max-w-[30rem]">
+            {/* mascot globe peeking over the card */}
+            <div className="pointer-events-none absolute -top-14 right-1 z-20 hidden h-28 w-28 sm:block lg:-right-14 lg:h-36 lg:w-36">
+              <GlobeSticker />
             </div>
 
-            {mode === "country" ? (
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <span className="gd-ink text-[12px] font-bold opacity-70">Flags per drop</span>
-                {[4, 6, 8].map((n) => (
+            <div className="gd-paper gd-border gd-pop-lg relative max-h-full overflow-hidden rounded-[26px] border-[3px] px-5 py-6 sm:px-7 sm:py-7">
+              <h1 className="gd-ink font-display text-[clamp(1.85rem,6vw,3rem)] font-extrabold leading-[0.95] tracking-tight">
+                Where on Earth
+                <br />
+                did we drop you?
+              </h1>
+              <p className="gd-ink mt-2.5 max-w-md text-sm font-medium opacity-65">
+                A random street, somewhere in the world. Look around, follow the road, and take your
+                best guess.
+              </p>
+
+              <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                {MODES.map((m) => {
+                  const on = mode === m.id;
+                  const Icon = m.Icon;
+                  return (
+                    <Chunky key={m.id} on={on} onClick={() => setMode(m.id)}>
+                      <span className="flex items-center gap-2">
+                        <Icon className="h-4 w-4 shrink-0" />
+                        <span className="font-display text-[15px] font-extrabold">{m.label}</span>
+                      </span>
+                      <span className="mt-0.5 block text-[12px] font-medium leading-snug opacity-65">
+                        {m.blurb}
+                      </span>
+                    </Chunky>
+                  );
+                })}
+              </div>
+
+              {mode === "country" ? (
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <span className="gd-ink text-[12px] font-bold opacity-65">Flags per drop</span>
+                  {[4, 6, 8].map((n) => (
+                    <Chunky
+                      key={n}
+                      on={optionCount === n}
+                      onClick={() => setOptionCount(n)}
+                      className="!px-3.5 !py-1.5 font-display text-[15px] font-extrabold tabular-nums"
+                    >
+                      {n}
+                    </Chunky>
+                  ))}
+                </div>
+              ) : null}
+
+              <div className="mt-3 grid grid-cols-3 gap-3">
+                {LEVELS.map((l) => (
                   <Chunky
-                    key={n}
-                    on={optionCount === n}
-                    onClick={() => setOptionCount(n)}
-                    className="!px-3.5 !py-1.5 font-display text-[15px] font-extrabold tabular-nums"
+                    key={l.id}
+                    on={level === l.id}
+                    onClick={() => setLevel(l.id)}
+                    className="text-center"
                   >
-                    {n}
+                    <span className="block font-display text-xl font-extrabold leading-none tabular-nums">
+                      {l.drops}
+                    </span>
+                    <span className="mt-1 block text-[12px] font-bold">{l.label}</span>
                   </Chunky>
                 ))}
               </div>
-            ) : null}
 
-            <div className="mt-3 grid grid-cols-3 gap-3">
-              {LEVELS.map((l) => (
-                <Chunky
-                  key={l.id}
-                  on={level === l.id}
-                  onClick={() => setLevel(l.id)}
-                  className="text-center"
-                >
-                  <span className="block font-display text-xl font-extrabold leading-none tabular-nums">
-                    {l.drops}
-                  </span>
-                  <span className="mt-1 block text-[12px] font-bold">{l.label}</span>
-                </Chunky>
-              ))}
+              <button
+                onClick={() => onStart(drops, mode, optionCount)}
+                className="gd-press gd-border gd-ink gd-pop group mt-5 flex h-14 w-full items-center justify-center gap-3 rounded-2xl border-[3px] bg-[var(--sun)] font-display text-lg font-extrabold sm:text-xl"
+              >
+                Drop me somewhere
+                <ArrowRight className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1" />
+              </button>
+
+              {error ? (
+                <p className="mt-2 text-center text-xs font-semibold text-destructive">{error}</p>
+              ) : null}
             </div>
-
-            <button
-              onClick={() => onStart(drops, mode, optionCount)}
-              className="gd-press gd-border gd-ink gd-pop group mt-4 flex h-14 w-full items-center justify-center gap-3 rounded-2xl border-[3px] bg-[var(--sun)] font-display text-lg font-extrabold sm:text-xl"
-            >
-              Drop me somewhere
-              <ArrowRight className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1" />
-            </button>
-
-            {error ? (
-              <p className="mt-2 text-center text-xs font-semibold text-destructive">{error}</p>
-            ) : null}
           </div>
         </div>
       </div>

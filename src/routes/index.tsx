@@ -6,6 +6,7 @@ import { LoadingSurface, MapLoadingSurface } from "@/components/Loader";
 import {
   BAND_LABEL,
   formatDistance,
+  haversineKm,
   scoreGuess,
   type GuessScore,
 } from "@/lib/geo";
@@ -16,8 +17,20 @@ import {
   nearestCountry,
   type Country,
 } from "@/lib/countries";
-import { countryAtPoint } from "@/lib/borders";
-import { nextDrop } from "@/lib/drops";
+import { countryAtPoint, type ScopeGeometry } from "@/lib/borders";
+import { nextDrop, type DropScope } from "@/lib/drops";
+import {
+  WORLD_SCOPE,
+  questionKind,
+  scopeCountries,
+  scopeGeometry,
+  scopeKey,
+  scopeLabel,
+  scopeShortLabel,
+  type Scope,
+} from "@/lib/scope";
+import { buildCityQuestion, type Place } from "@/lib/places";
+import ScopePicker from "@/components/ScopePicker";
 import DossierOverlay, { useDossier } from "@/components/Dossier";
 import type { PanoData, PanoLink } from "@/lib/streetview-types";
 
@@ -47,8 +60,13 @@ export const Route = createFileRoute("/")({
 
 type Phase = "home" | "loading" | "playing" | "round-result" | "summary";
 type GameMode = "pin" | "country";
+type QuestionKind = "country" | "city";
 type RoundResult = {
   mode: GameMode;
+  /** Multiple choice asks for the country, or the nearest city on tight boards. */
+  question?: QuestionKind;
+  cityAnswer?: Place | null;
+  pickedCity?: Place | null;
   actual: { lat: number; lng: number };
   panoId?: string;
   guess?: { lat: number; lng: number };
@@ -146,14 +164,23 @@ function Game() {
   // player can fold it down to a slim bar and pull it back up at any time.
   const [optionsOpen, setOptionsOpen] = useState(true);
 
+  const [scope, setScope] = useState<Scope>(WORLD_SCOPE);
+  const [scopeGeo, setScopeGeo] = useState<ScopeGeometry | null>(null);
+  const [question, setQuestion] = useState<QuestionKind>("country");
+  const [cityOptions, setCityOptions] = useState<Place[]>([]);
+  const cityAnswerRef = useRef<Place | null>(null);
+
   const [dossierOpen, setDossierOpen] = useState(false);
+  const scopeRef = useRef<Scope>(WORLD_SCOPE);
+  const dropScopeRef = useRef<DropScope | null>(null);
+  const questionRef = useRef<QuestionKind>("country");
   const optionCountRef = useRef(4);
   const modeRef = useRef<GameMode>("pin");
   const navigationRequestRef = useRef(0);
   const seenRef = useRef<Set<string>>(new Set());
   // The next drop is sampled while the player is reading their result, so the
   // hand-off between drops has no visible wait.
-  const pendingRef = useRef<ReturnType<typeof nextDrop> | null>(null);
+  const pendingRef = useRef<{ key: string; promise: ReturnType<typeof nextDrop> } | null>(null);
 
   const loadNextRound = useCallback(async () => {
     setPhase("loading");
@@ -167,35 +194,73 @@ function Game() {
     clearHoverTimer();
     // Sampling can come up empty on a bad batch; retry before ever showing the
     // player an error, so one Play click always starts a game.
-    let drop = await (pendingRef.current ?? nextDrop(seenRef.current));
+    const key = scopeKey(scopeRef.current);
+    const warmed = pendingRef.current?.key === key ? pendingRef.current.promise : null;
+    let drop = await (warmed ?? nextDrop(seenRef.current, dropScopeRef.current));
     pendingRef.current = null;
     for (let attempt = 0; !drop && attempt < 2; attempt++) {
-      drop = await nextDrop(seenRef.current);
+      drop = await nextDrop(seenRef.current, dropScopeRef.current);
     }
     if (!drop) {
-      setError("Couldn't reach Street View just now. Check your connection and try again.");
+      setError(
+        scopeRef.current.kind === "world"
+          ? "Couldn't reach Street View just now. Check your connection and try again."
+          : "No Street View drops turned up in that area. Try a wider selection.",
+      );
       setPhase("home");
       return;
     }
     setOrigin(drop.country);
     setPano(drop.pano);
-    if (modeRef.current === "country" && drop.country) {
-      setOptions(buildCountryOptions(drop.country, optionCountRef.current));
+    setCityOptions([]);
+    cityAnswerRef.current = null;
+
+    if (modeRef.current === "country") {
+      const pool = scopeCountries(scopeRef.current);
+      let asked: QuestionKind = questionRef.current;
+      if (asked === "city") {
+        const q = await buildCityQuestion(
+          { lat: drop.pano.lat, lng: drop.pano.lng },
+          pool.map((c) => c.code),
+          optionCountRef.current,
+        );
+        if (q) {
+          setCityOptions(q.options);
+          cityAnswerRef.current = q.answer;
+        } else {
+          // A board with too few known towns falls back to naming the country.
+          asked = "country";
+        }
+      }
+      if (asked === "country" && drop.country) {
+        setOptions(buildCountryOptions(drop.country, optionCountRef.current, pool));
+      }
+      setQuestion(asked);
     }
     setPhase("playing");
   }, []);
 
   const prefetchNext = () => {
-    if (!pendingRef.current) pendingRef.current = nextDrop(seenRef.current);
+    const key = scopeKey(scopeRef.current);
+    if (pendingRef.current?.key === key) return;
+    pendingRef.current = { key, promise: nextDrop(seenRef.current, dropScopeRef.current) };
   };
 
   // Warm a drop while the player is still choosing settings, so Play is instant.
   useEffect(() => {
-    if (phase === "home" && !pendingRef.current) prefetchNext();
+    // Only the world board can be warmed blind; a scoped game warms once its
+    // outlines are resolved in startGame.
+    if (phase === "home" && !pendingRef.current && scopeRef.current.kind === "world") prefetchNext();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
-  const startGame = (rounds: number, nextMode: GameMode, count = 4) => {
+  const startGame = async (
+    rounds: number,
+    nextMode: GameMode,
+    count = 4,
+    nextScope: Scope = WORLD_SCOPE,
+  ) => {
+    setPhase("loading");
     setTotalRounds(rounds);
     setMode(nextMode);
     modeRef.current = nextMode;
@@ -204,7 +269,24 @@ function Game() {
     setRoundIndex(0);
     setResults([]);
     seenRef.current = new Set();
-    void loadNextRound();
+
+    setScope(nextScope);
+    scopeRef.current = nextScope;
+    const geo = await scopeGeometry(nextScope);
+    setScopeGeo(geo);
+    const list = scopeCountries(nextScope);
+    dropScopeRef.current = geo
+      ? {
+          geometry: geo,
+          codes: new Set(list.map((c) => c.code)),
+          label: scopeLabel(nextScope),
+        }
+      : null;
+    const asked = questionKind(nextScope);
+    questionRef.current = asked;
+    setQuestion(asked);
+    if (pendingRef.current?.key !== scopeKey(nextScope)) pendingRef.current = null;
+    await loadNextRound();
   };
 
   const submitGuess = async () => {
@@ -217,6 +299,7 @@ function Game() {
       actual,
       guessCountry,
       actualCountry: origin,
+      spanKm: scopeGeo?.spanKm,
     });
     setResults((r) => [
       ...r,
@@ -246,6 +329,7 @@ function Game() {
         mode: "country",
         actual: { lat: pano.lat, lng: pano.lng },
         panoId: pano.panoId,
+        question: "country",
         pickedCountry: picked,
         correct,
         separationKm,
@@ -258,6 +342,29 @@ function Game() {
     prefetchNext();
   };
 
+
+  const submitCity = (picked: Place) => {
+    const answer = cityAnswerRef.current;
+    if (!pano || !answer) return;
+    const correct = picked.name === answer.name && picked.lat === answer.lat;
+    setResults((r) => [
+      ...r,
+      {
+        mode: "country",
+        question: "city",
+        actual: { lat: pano.lat, lng: pano.lng },
+        panoId: pano.panoId,
+        cityAnswer: answer,
+        pickedCity: picked,
+        correct,
+        separationKm: haversineKm(picked, answer),
+        score: correct ? 1 : 0,
+        country: origin,
+      },
+    ]);
+    setPhase("round-result");
+    prefetchNext();
+  };
 
   const nextRound = () => {
     if (roundIndex + 1 >= totalRounds) {

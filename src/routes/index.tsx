@@ -629,7 +629,7 @@ function Home({
   const activeMode = MODES.find((m) => m.id === mode)!;
 
   return (
-    <main className="fixed inset-0 flex flex-col overflow-hidden px-4 py-4 sm:px-8 sm:py-6 lg:px-10 lg:py-8">
+    <main className="fixed inset-0 flex flex-col overflow-hidden px-4 py-4 sm:px-8 sm:py-5 lg:px-10 lg:py-3">
       <div aria-hidden className="graticule pointer-events-none absolute inset-0 opacity-50" />
       <div
         aria-hidden
@@ -646,7 +646,7 @@ function Home({
         <span className="text-[10px] uppercase tracking-[0.32em] text-foreground">Geo Drop</span>
       </header>
 
-      <div className="relative mx-auto grid min-h-0 w-full max-w-6xl flex-1 content-center items-center gap-5 overflow-y-auto overscroll-contain py-4 lg:grid-cols-2 lg:gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20 lg:py-8">
+      <div className="relative mx-auto grid min-h-0 w-full max-w-6xl flex-1 content-center items-center gap-6 overflow-hidden py-3 lg:grid-cols-2 lg:gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20 lg:py-0">
         <div className="shrink-0">
           <h1 className="text-balance-tight font-display text-[clamp(1.75rem,5.2vw,3.5rem)] font-semibold leading-[1.05]">
             Guess where
@@ -658,7 +658,7 @@ function Home({
           </p>
 
 
-          <div className="mt-8 hidden max-w-sm gap-6 border-t border-border pt-5 lg:flex">
+          <div className="mt-6 hidden max-w-sm gap-6 border-t border-border pt-4 lg:flex">
             {[
               { k: "Drops", v: String(drops) },
               { k: "Mode", v: activeMode.label },
@@ -690,7 +690,7 @@ function Home({
                   key={m.id}
                   onClick={() => setMode(m.id)}
                   aria-pressed={on}
-                  className={`flex h-full flex-col rounded-lg border px-3 py-3 text-left transition-colors sm:px-4 sm:py-4 ${
+                  className={`flex h-full flex-col rounded-lg border px-3 py-3 text-left transition-colors sm:px-4 sm:py-3.5 ${
                     on
                       ? "border-primary/60 bg-secondary"
                       : "border-border bg-surface-raised/30 hover:border-foreground/25"
@@ -707,7 +707,7 @@ function Home({
                     </span>
                     {on ? <Check className="ml-auto h-3.5 w-3.5 shrink-0 text-primary" /> : null}
                   </span>
-                  <span className="mt-2 hidden text-xs leading-relaxed text-muted-foreground sm:block">
+                  <span className="mt-1.5 hidden text-xs leading-relaxed text-muted-foreground sm:block">
                     {m.blurb}
                   </span>
                 </button>
@@ -716,7 +716,7 @@ function Home({
           </div>
 
           {mode === "country" ? (
-            <div className="mt-5 sm:mt-8">
+            <div className="mt-4 sm:mt-5">
               <StepLabel n="02" title="How many options" value={`${optionCount} countries`} />
               <div className="grid grid-cols-3 gap-2.5">
                 {[4, 6, 8].map((n) => {
@@ -749,7 +749,7 @@ function Home({
             </div>
           ) : null}
 
-          <div className="mt-5 sm:mt-8">
+          <div className="mt-4 sm:mt-5">
             <StepLabel n={mode === "country" ? "03" : "02"} title="How long you play" value={`${drops} drops`} />
             <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface-raised/30">
               {LEVELS.map((l) => {
@@ -798,7 +798,7 @@ function Home({
 
           <button
             onClick={() => onStart(drops, mode, optionCount)}
-            className="mt-5 flex h-14 w-full shrink-0 items-center justify-between rounded-lg bg-primary px-5 font-display text-lg font-semibold tracking-[0.02em] text-primary-foreground shadow-hud transition hover:brightness-105 active:scale-[0.995] sm:mt-6 sm:h-16 sm:px-6 sm:text-xl"
+            className="mt-4 flex h-14 w-full shrink-0 items-center justify-between rounded-lg bg-primary px-5 font-display text-lg font-semibold tracking-[0.02em] text-primary-foreground shadow-hud transition hover:brightness-105 active:scale-[0.995] sm:mt-5 sm:px-6 sm:text-xl"
           >
             <span>Play</span>
             <span className="flex items-center gap-3 text-[10px] font-medium uppercase tracking-[0.2em] opacity-80 sm:text-[11px]">
@@ -900,7 +900,7 @@ function RoundResultOverlay({
   if (isCountry) {
     const correct = !!result.correct;
     return (
-      <div className="absolute inset-0 z-[900] flex items-center justify-center overflow-y-auto bg-surface-deep/85 p-3 backdrop-blur-md sm:p-4">
+      <div className="absolute inset-0 z-[900] flex items-center justify-center overflow-y-auto overscroll-contain bg-surface-deep/85 p-3 backdrop-blur-md sm:p-4">
         <div className="my-auto w-full max-w-md overflow-hidden rounded-xl border border-border bg-card shadow-hud">
           {/* Answer hero */}
           <div className="relative px-6 pb-6 pt-7 text-center">
@@ -1025,7 +1025,7 @@ function RoundResultOverlay({
   const coords = `${Math.abs(result.actual.lat).toFixed(3)}° ${result.actual.lat >= 0 ? "N" : "S"}, ${Math.abs(result.actual.lng).toFixed(3)}° ${result.actual.lng >= 0 ? "E" : "W"}`;
 
   return (
-    <div className="absolute inset-0 z-[900] flex items-center justify-center overflow-y-auto bg-surface-deep/85 p-3 backdrop-blur-md sm:p-4">
+    <div className="absolute inset-0 z-[900] flex items-center justify-center overflow-y-auto overscroll-contain bg-surface-deep/85 p-3 backdrop-blur-md sm:p-4">
       <div className="my-auto w-full max-w-2xl overflow-hidden rounded-xl border border-border bg-card shadow-hud">
         {/* Where you actually were */}
         <div className="flex items-center gap-3 px-5 pb-4 pt-5 sm:px-6">
@@ -1164,7 +1164,7 @@ function Summary({
 }) {
   const isCountry = results[0]?.mode === "country";
   return (
-    <main className="fixed inset-0 flex items-center justify-center overflow-y-auto overflow-x-hidden px-5 py-8 sm:px-6 sm:py-12">
+    <main className="fixed inset-0 flex items-center justify-center overflow-y-auto overflow-x-hidden overscroll-contain px-5 py-8 sm:px-6 sm:py-12">
       <div aria-hidden className="graticule pointer-events-none absolute inset-0 opacity-50" />
       <div className="relative my-auto w-full max-w-xl">
         <div className="flex items-center justify-between text-muted-foreground">

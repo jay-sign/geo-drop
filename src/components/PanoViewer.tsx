@@ -635,50 +635,54 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
 
 
 
-      {arrows.map(({ link, x, depth }) => (
-        <button
-          key={link.panoId}
-          onClick={() => move(link)}
-          className="group absolute z-10 -translate-x-1/2 -translate-y-1/2 border-0 bg-transparent p-2 transition-transform duration-200 hover:scale-105"
-          style={{
-            left: `${50 + x * 50}%`,
-            top: `${Math.max(10, Math.min(90, horizonTop + 15 - depth * 6))}%`,
-          }}
-          title={link.street ?? "Move here"}
-          aria-label={link.street ? `Move along ${link.street}` : "Move here"}
-        >
-          <span
-            className={`flex h-9 w-14 items-center justify-center rounded-[50%] border backdrop-blur-[2px] transition ${
-              selectedRoute?.link.panoId === link.panoId
-                ? "border-primary/80 bg-hud/55"
-                : "border-hud-foreground/35 bg-hud/25 group-hover:border-hud-foreground/60 group-hover:bg-hud/45"
-            }`}
+      {arrows.map(({ link, x, depth }) => {
+        const isSelected = selectedRoute?.link.panoId === link.panoId;
+        return (
+          <button
+            key={link.panoId}
+            onClick={() => move(link)}
+            className="group gd-press absolute z-10 -translate-x-1/2 -translate-y-1/2 border-0 bg-transparent p-0"
+            style={{
+              left: `${50 + x * 50}%`,
+              top: `${Math.max(10, Math.min(90, horizonTop + 15 - depth * 6))}%`,
+            }}
+            title={link.street ?? "Move here"}
+            aria-label={link.street ? `Move along ${link.street}` : "Move here"}
           >
-            <MoveUp
-              className={`h-5 w-5 stroke-[2] transition ${
-                selectedRoute?.link.panoId === link.panoId
-                  ? "text-primary"
-                  : "text-hud-foreground/85"
+            <span
+              className={`flex items-center justify-center rounded-full border-2 transition-all duration-200 ${
+                isSelected
+                  ? "gd-on gd-pop h-12 w-12 group-hover:scale-105"
+                  : "gd-paper-2 gd-border gd-pop h-11 w-11 group-hover:gd-on group-hover:gd-pop group-hover:scale-105"
               }`}
-            />
-          </span>
-          {link.street ? (
-            <span className="pointer-events-none absolute left-1/2 top-full mt-1.5 -translate-x-1/2 whitespace-nowrap rounded-full border border-hud-border bg-hud/80 px-2 py-0.5 text-[10px] tracking-tight text-hud-foreground opacity-0 backdrop-blur transition-opacity group-hover:opacity-100">
-              {link.street}
+              style={{ boxShadow: isSelected ? "0 4px 0 0 #120d00" : "0 3px 0 0 rgba(0,0,0,0.5)" }}
+            >
+              <NavChevron
+                className={`h-6 w-6 transition-colors ${
+                  isSelected ? "text-[#1a1300]" : "text-white/90 group-hover:text-[#1a1300]"
+                }`}
+              />
             </span>
-          ) : null}
-        </button>
-      ))}
+            {link.street ? (
+              <span className="gd-chip pointer-events-none absolute left-1/2 top-full mt-2 -translate-x-1/2 whitespace-nowrap rounded-full border-2 gd-border gd-paper-2 px-2.5 py-0.5 text-[10px] font-medium tracking-tight text-white/90 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+                {link.street}
+              </span>
+            ) : null}
+          </button>
+        );
+      })}
 
       {!navigationPending && displayedPanoId === pano.panoId && selectedRoute ? (
         <button
           onClick={() => move(selectedRoute.link)}
-          className="absolute bottom-[calc(1.5rem+var(--pano-bottom-inset,0px))] left-1/2 z-20 flex -translate-x-1/2 items-center gap-2.5 rounded-full border border-hud-border bg-hud/70 py-2 pl-3 pr-4 text-hud-foreground backdrop-blur-xl transition hover:border-primary/50 hover:bg-hud/90"
+          className="gd-press gd-paper gd-border gd-pop absolute bottom-[calc(1.5rem+var(--pano-bottom-inset,0px))] left-1/2 z-20 flex -translate-x-1/2 items-center gap-2.5 rounded-full border-2 py-2 pl-2.5 pr-4 transition hover:gd-on hover:gd-glow"
           aria-label={selectedRoute.link.street ? `Move forward along ${selectedRoute.link.street}` : "Move forward"}
         >
-          <MoveUp className="h-4 w-4 shrink-0 text-primary" />
-          <span className="text-xs font-medium tracking-tight">Move forward</span>
-          <span className="text-[10px] tabular-nums text-muted-foreground">
+          <span className="gd-on gd-pop flex h-7 w-7 items-center justify-center rounded-full border-2">
+            <NavChevron className="h-4 w-4 text-[#1a1300]" />
+          </span>
+          <span className="text-xs font-semibold tracking-tight text-white group-hover:text-[#1a1300]">Move forward</span>
+          <span className="text-[10px] tabular-nums text-white/55 group-hover:text-[#1a1300]/60">
             {selectedRoute.link.street ? `${selectedRoute.link.street} · ` : ""}
             {Math.round(selectedRoute.link.distanceMeters)} m
           </span>
@@ -686,24 +690,32 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       ) : null}
 
       {!navigationPending && displayedPanoId === pano.panoId && arrows.length === 0 && pano.links.length === 0 ? (
-        <div className="pointer-events-none absolute bottom-[calc(2rem+var(--pano-bottom-inset,0px))] left-1/2 -translate-x-1/2 rounded-full border border-hud-border bg-hud/70 px-3.5 py-1.5 text-[11px] text-muted-foreground backdrop-blur-xl">
+        <div className="gd-chip pointer-events-none absolute bottom-[calc(2rem+var(--pano-bottom-inset,0px))] left-1/2 -translate-x-1/2 rounded-full border-2 gd-border gd-paper px-3.5 py-1.5 text-[11px] font-medium text-white/70">
           Street View coverage ends here
         </div>
       ) : null}
 
       {!navigationPending && displayedPanoId === pano.panoId && leftLink && !arrows.some(({ link }) => link.panoId === leftLink.link.panoId) ? (
-        <button onClick={() => { yawTargetRef.current = leftLink.link.heading; }} aria-label="Turn left to available road" className="absolute left-3 top-1/2 z-10 -translate-y-1/2 rounded-full border border-hud-border bg-hud/45 p-1.5 text-hud-foreground/80 backdrop-blur-xl transition hover:bg-hud/80 hover:text-hud-foreground">
-          <ChevronLeft className="h-5 w-5" />
+        <button
+          onClick={() => { yawTargetRef.current = leftLink.link.heading; }}
+          aria-label="Turn left to available road"
+          className="gd-press gd-paper-2 gd-border gd-pop absolute left-4 top-1/2 z-10 -translate-y-1/2 rounded-full border-2 p-2.5 text-white/80 transition hover:gd-on hover:text-[#1a1300] hover:gd-glow"
+        >
+          <ChevronLeft className="h-5 w-5" strokeWidth={2.5} />
         </button>
       ) : null}
       {!navigationPending && displayedPanoId === pano.panoId && rightLink && !arrows.some(({ link }) => link.panoId === rightLink.link.panoId) ? (
-        <button onClick={() => { yawTargetRef.current = rightLink.link.heading; }} aria-label="Turn right to available road" className="absolute right-3 top-1/2 z-10 -translate-y-1/2 rounded-full border border-hud-border bg-hud/45 p-1.5 text-hud-foreground/80 backdrop-blur-xl transition hover:bg-hud/80 hover:text-hud-foreground">
-          <ChevronRight className="h-5 w-5" />
+        <button
+          onClick={() => { yawTargetRef.current = rightLink.link.heading; }}
+          aria-label="Turn right to available road"
+          className="gd-press gd-paper-2 gd-border gd-pop absolute right-4 top-1/2 z-10 -translate-y-1/2 rounded-full border-2 p-2.5 text-white/80 transition hover:gd-on hover:text-[#1a1300] hover:gd-glow"
+        >
+          <ChevronRight className="h-5 w-5" strokeWidth={2.5} />
         </button>
       ) : null}
 
       {navigationNotice ? (
-        <div className="pointer-events-none absolute bottom-[calc(5rem+var(--pano-bottom-inset,0px))] left-1/2 z-20 -translate-x-1/2 rounded-full border border-hud-border bg-hud/80 px-3.5 py-1.5 text-[11px] text-hud-foreground backdrop-blur-xl">
+        <div className="gd-chip pointer-events-none absolute bottom-[calc(5rem+var(--pano-bottom-inset,0px))] left-1/2 z-20 -translate-x-1/2 rounded-full border-2 gd-border gd-paper px-3.5 py-1.5 text-[11px] font-medium text-white/85">
           {navigationNotice}
         </div>
       ) : null}

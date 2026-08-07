@@ -604,17 +604,6 @@ const LEVELS: { id: string; drops: number; label: string; tag: string; blurb: st
   { id: "odyssey", drops: 50, label: "Odyssey", tag: "Marathon", blurb: "Fifty streets. No shortcuts." },
 ];
 
-/** Friendly places that cycle in the little postmark. */
-const TICKER: { c: string; p: string }[] = [
-  { c: "🗼", p: "Kyoto" },
-  { c: "🛺", p: "Bangkok" },
-  { c: "🌋", p: "Reykjavík" },
-  { c: "🦓", p: "Cape Town" },
-  { c: "🌮", p: "Mexico City" },
-  { c: "🛵", p: "Milan" },
-  { c: "🏔️", p: "Kathmandu" },
-  { c: "🍁", p: "Toronto" },
-];
 
 function Chunky({
   on,

@@ -283,3 +283,89 @@
     animation: none;
   }
 }
+
+/* ── Cozy cartoon home scene ─────────────────────────────────────────────── */
+.gd-home {
+  --sky-1: oklch(0.34 0.08 300);
+  --sky-2: oklch(0.52 0.13 25);
+  --sky-3: oklch(0.78 0.14 62);
+  --sun: oklch(0.9 0.14 78);
+  --ink: oklch(0.27 0.05 45);
+  --paper: oklch(0.965 0.022 82);
+  --paper-2: oklch(0.93 0.03 78);
+  background:
+    radial-gradient(60rem 30rem at 50% 92%, color-mix(in oklab, var(--sun) 70%, transparent), transparent 65%),
+    linear-gradient(to bottom, var(--sky-1) 0%, var(--sky-2) 55%, var(--sky-3) 100%);
+}
+
+.gd-ink {
+  color: var(--ink);
+}
+.gd-paper {
+  background: var(--paper);
+}
+.gd-paper-2 {
+  background: var(--paper-2);
+}
+.gd-border {
+  border-color: var(--ink);
+}
+
+/* Chunky "sticker" depth used by cards and buttons */
+.gd-pop {
+  box-shadow: 0 4px 0 0 var(--ink);
+}
+.gd-pop-lg {
+  box-shadow: 0 8px 0 0 color-mix(in oklab, var(--ink) 85%, transparent);
+}
+.gd-press {
+  transition:
+    transform 120ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 120ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.gd-press:active {
+  transform: translateY(4px);
+  box-shadow: 0 0 0 0 var(--ink);
+}
+
+@keyframes gd-drift {
+  from {
+    transform: translateX(-12vw);
+  }
+  to {
+    transform: translateX(112vw);
+  }
+}
+.gd-cloud {
+  animation: gd-drift linear infinite;
+}
+
+@keyframes gd-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(2deg);
+  }
+}
+.gd-bob {
+  animation: gd-bob 5.5s ease-in-out infinite;
+}
+
+@keyframes gd-spin-slow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.gd-spin-slow {
+  animation: gd-spin-slow 34s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gd-cloud,
+  .gd-bob,
+  .gd-spin-slow {
+    animation: none;
+  }
+}

@@ -623,7 +623,8 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
       ? projectedLinks
           .map(({ link, delta }) => {
             // Ground point: `ground` metres down the road, EYE_HEIGHT below the camera.
-            const ground = Math.max(6, Math.min(13, link.distanceMeters * 0.75));
+            // Closer anchor = larger, more legible marker that still tracks the road.
+            const ground = Math.max(4.2, Math.min(8, link.distanceMeters * 0.6));
             const rad = (delta * Math.PI) / 180;
             const x = ground * Math.sin(rad);
             const z = ground * Math.cos(rad);
@@ -635,7 +636,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
             const ndcY = zc > 0.01 ? yc / zc / tanV : 99;
             // Perspective scale, normalised so a straight-ahead arrow reads at 1.
             const refDepth = Math.hypot(ground, EYE_HEIGHT);
-            const scale = Math.max(0.55, Math.min(1.25, (refDepth * 0.78) / Math.max(zc, 1)));
+            const scale = Math.max(0.7, Math.min(1.8, (refDepth * 0.86) / Math.max(zc, 1)));
             // Soft edge fade instead of a hard pop as the arrow leaves the frame.
             const edge = Math.max(Math.abs(ndcX), Math.abs(ndcY) * 0.75);
             const opacity = edge <= 0.78 ? 1 : Math.max(0, 1 - (edge - 0.78) / 0.3);
@@ -643,6 +644,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
           })
           .filter((a) => a.zc > 0.5 && a.opacity > 0.02 && Math.abs(a.ndcX) < 1.15)
           .sort((a, b) => b.zc - a.zc)
+
       : [];
 
   const leftLink = projectedLinks
@@ -673,7 +675,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
               left: `${50 + ndcX * 50}%`,
               top: `${50 - ndcY * 50}%`,
               opacity,
-              perspective: "420px",
+              perspective: "700px",
               transform: `translate(-50%, -50%) scale(${scale.toFixed(3)})`,
               willChange: "transform, opacity, left, top",
             }}
@@ -681,29 +683,44 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
             aria-label={link.street ? `Move along ${link.street}` : "Move here"}
           >
             <span
-              className={`flex items-center justify-center rounded-full border-2 ${
-                isSelected ? "gd-on h-12 w-12" : "gd-paper-2 gd-border h-11 w-11 group-hover:gd-on"
-              }`}
+              className="block"
               style={{
                 transform: `rotateX(${tilt}deg) rotateZ(${(delta * 0.5).toFixed(1)}deg)`,
                 transformStyle: "preserve-3d",
-                boxShadow: isSelected ? "0 4px 0 0 #120d00" : "0 3px 0 0 rgba(0,0,0,0.5)",
               }}
             >
-              <NavChevron
-                className={`h-6 w-6 ${
-                  isSelected ? "text-[#1a1300]" : "text-white/90 group-hover:text-[#1a1300]"
+              <svg
+                viewBox="0 0 100 116"
+                className={`h-[72px] w-[62px] drop-shadow-[0_6px_10px_rgba(0,0,0,0.55)] ${
+                  isSelected ? "" : "opacity-90 group-hover:opacity-100"
                 }`}
-              />
+                aria-hidden
+              >
+                {/* Painted road arrow: broad head, tapered shaft, chunky cartoon outline. */}
+                <path
+                  d="M50 4 L96 52 L72 52 L72 108 L28 108 L28 52 L4 52 Z"
+                  fill={isSelected ? "var(--sun)" : "rgba(18,18,20,0.62)"}
+                  stroke={isSelected ? "#120d00" : "rgba(255,255,255,0.55)"}
+                  strokeWidth="6"
+                  strokeLinejoin="round"
+                  className={isSelected ? "" : "group-hover:fill-[var(--sun)] group-hover:stroke-[#120d00]"}
+                />
+                {/* Inner highlight keeps it reading as painted tarmac, not a flat sticker. */}
+                <path
+                  d="M50 22 L78 51 L64 51 L64 96 L36 96 L36 51 L22 51 Z"
+                  fill={isSelected ? "rgba(255,255,255,0.35)" : "rgba(255,255,255,0.16)"}
+                />
+              </svg>
             </span>
             {link.street ? (
-              <span className="pointer-events-none absolute left-1/2 top-full mt-2 -translate-x-1/2 whitespace-nowrap rounded-full border-2 gd-border gd-paper-2 px-2.5 py-0.5 text-[10px] font-medium tracking-tight text-white/90 opacity-0 group-hover:pointer-events-auto group-hover:opacity-100">
+              <span className="pointer-events-none absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap rounded-full border-2 gd-border gd-paper-2 px-2.5 py-0.5 text-[10px] font-medium tracking-tight text-white/90 opacity-0 group-hover:pointer-events-auto group-hover:opacity-100">
                 {link.street}
               </span>
             ) : null}
           </button>
         );
       })}
+
 
 
       {!navigationPending && displayedPanoId === pano.panoId && selectedRoute ? (

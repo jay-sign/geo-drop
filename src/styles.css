@@ -450,30 +450,3 @@
     animation: none;
   }
 }
-
-/* ---- Street View road decals ---- */
-.gd-arrow-shadow {
-  fill: rgba(0, 0, 0, 0.35);
-}
-.gd-arrow-off .gd-arrow-body {
-  fill: rgba(16, 16, 18, 0.72);
-  stroke: rgba(255, 255, 255, 0.85);
-}
-.gd-arrow-off .gd-arrow-gloss {
-  fill: rgba(255, 255, 255, 0.1);
-}
-.gd-arrow-on .gd-arrow-body {
-  fill: var(--sun);
-  stroke: #17110a;
-}
-.gd-arrow-on .gd-arrow-gloss {
-  fill: rgba(255, 255, 255, 0.4);
-}
-.group:hover .gd-arrow-off .gd-arrow-body,
-.group:hover.gd-arrow-off .gd-arrow-body {
-  fill: var(--sun);
-  stroke: #17110a;
-}
-.group:hover .gd-arrow-off .gd-arrow-gloss {
-  fill: rgba(255, 255, 255, 0.4);
-}

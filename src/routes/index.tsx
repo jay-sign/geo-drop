@@ -755,11 +755,29 @@ function Home({
   onStart,
 }: {
   error: string | null;
-  onStart: (rounds: number, mode: GameMode, optionCount: number) => void;
+  onStart: (rounds: number, mode: GameMode, optionCount: number, scope: Scope) => void;
 }) {
   const [level, setLevel] = useState(LEVELS[0]!.id);
   const [mode, setMode] = useState<GameMode>("pin");
   const [optionCount, setOptionCount] = useState(4);
+  const [scope, setScope] = useState<Scope>(WORLD_SCOPE);
+  const [geometry, setGeometry] = useState<ScopeGeometry | null>(null);
+
+  // Resolve the outlines for the preview map as soon as a board is picked, so
+  // the player sees the shape of their game before pressing play.
+  useEffect(() => {
+    let alive = true;
+    if (scope.kind === "world") {
+      setGeometry(null);
+      return;
+    }
+    void scopeGeometry(scope).then((g) => {
+      if (alive) setGeometry(g);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [scope]);
   const active = LEVELS.find((l) => l.id === level)!;
   const drops = active.drops;
   const activeMode = MODES.find((m) => m.id === mode)!;
@@ -798,6 +816,7 @@ function Home({
             {[
               { k: "Drops", v: String(drops) },
               { k: "Mode", v: activeMode.label },
+              { k: "Board", v: scopeShortLabel(scope) },
               mode === "country"
                 ? { k: "Scoring", v: `0–${drops} correct` }
                 : { k: "Max score", v: (drops * 5000).toLocaleString() },
@@ -851,9 +870,18 @@ function Home({
             })}
           </div>
 
+          <div className="mt-5 sm:mt-8">
+            <StepLabel n="02" title="Where you're dropped" value={scopeShortLabel(scope)} />
+            <ScopePicker scope={scope} onChange={setScope} geometry={geometry} />
+          </div>
+
           {mode === "country" ? (
             <div className="mt-5 sm:mt-8">
-              <StepLabel n="02" title="How many options" value={`${optionCount} countries`} />
+              <StepLabel
+                n="03"
+                title="How many options"
+                value={`${optionCount} ${questionKind(scope) === "city" ? "towns" : "countries"}`}
+              />
               <div className="grid grid-cols-3 gap-2.5">
                 {[4, 6, 8].map((n) => {
                   const on = optionCount === n;
@@ -886,7 +914,7 @@ function Home({
           ) : null}
 
           <div className="mt-5 sm:mt-8">
-            <StepLabel n={mode === "country" ? "03" : "02"} title="How long you play" value={`${drops} drops`} />
+            <StepLabel n={mode === "country" ? "04" : "03"} title="How long you play" value={`${drops} drops`} />
             <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface-raised/30">
               {LEVELS.map((l) => {
                 const on = level === l.id;
@@ -933,7 +961,7 @@ function Home({
           </div>
 
           <button
-            onClick={() => onStart(drops, mode, optionCount)}
+            onClick={() => onStart(drops, mode, optionCount, scope)}
             className="mt-5 flex h-14 w-full shrink-0 items-center justify-between rounded-lg bg-primary px-5 font-display text-lg font-semibold tracking-[0.02em] text-primary-foreground shadow-hud transition hover:brightness-105 active:scale-[0.995] sm:mt-6 sm:h-16 sm:px-6 sm:text-xl"
           >
             <span>Play</span>
@@ -1009,7 +1037,10 @@ function RoundResultOverlay({
   const animatedScore = useCountUp(result.score);
   const pickedFlag = flagUrl(result.pickedCountry?.code);
   const actualFlag = flagUrl(result.country?.code);
-  const answerName = result.country?.name ?? "Unknown";
+  const isCity = result.question === "city";
+  const answerName = isCity
+    ? (result.cityAnswer?.name ?? "Unknown")
+    : (result.country?.name ?? "Unknown");
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -1064,7 +1095,21 @@ function RoundResultOverlay({
             )}
 
             <p className="mt-5 font-display text-2xl font-medium leading-tight">{answerName}</p>
-            {!correct && result.pickedCountry ? (
+            {isCity ? (
+              <p className="mt-1.5 text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+                Nearest town{result.country ? ` · ${result.country.name}` : ""}
+              </p>
+            ) : null}
+            {isCity && !correct && result.pickedCity ? (
+              <p className="mt-3 inline-flex items-center gap-2 text-[12px] text-muted-foreground">
+                <MapPin className="h-3 w-3 text-muted-foreground" />
+                You picked <span className="text-foreground/80">{result.pickedCity.name}</span>
+                {result.separationKm ? (
+                  <span>· {formatDistance(result.separationKm)} away</span>
+                ) : null}
+              </p>
+            ) : null}
+            {!isCity && !correct && result.pickedCountry ? (
               <p className="mt-2 inline-flex items-center gap-2 text-[12px] text-muted-foreground">
                 You picked
                 {pickedFlag ? (

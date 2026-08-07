@@ -742,11 +742,7 @@ function Home({
           </div>
 
           <div className="gd-paper gd-border gd-pop-lg relative max-h-full overflow-hidden rounded-[28px] border-[3px] px-4 py-5 sm:px-7 sm:py-6">
-            <span className="gd-border gd-ink inline-block -rotate-2 rounded-full border-[2.5px] bg-[var(--sun)] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider">
-              Pack light · 60 seconds to guess
-            </span>
-
-            <h1 className="gd-ink mt-3 font-display text-[clamp(1.9rem,6vw,3.1rem)] font-extrabold leading-[0.95] tracking-tight">
+            <h1 className="gd-ink font-display text-[clamp(1.9rem,6vw,3.1rem)] font-extrabold leading-[0.95] tracking-tight">
               Where on Earth
               <br />
               did we drop you?

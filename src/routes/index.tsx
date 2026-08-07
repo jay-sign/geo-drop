@@ -727,7 +727,7 @@ function Home({
         style={{ background: "radial-gradient(circle, var(--sun), transparent 62%)", opacity: 0.7 }}
       />
       {/* clouds */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 text-white/45">
+      <div aria-hidden className="pointer-events-none absolute inset-0 text-white/70 blur-[1px]">
         <Cloud className="top-[10%]" duration={64} delay={-10} scale={1.1} />
         <Cloud className="top-[26%]" duration={92} delay={-48} scale={0.7} />
         <Cloud className="top-[44%]" duration={78} delay={-30} scale={0.9} />

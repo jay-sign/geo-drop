@@ -274,41 +274,53 @@ export default function WorldMap({
       while (anchor - guessLng > 180) guessLng += 360;
     }
 
-    if (mode === "result" && guess && actual) {
-      const path: [number, number][] = [
-        [guess.lat, guessLng],
-        [actual.lat, actual.lng],
-      ];
-      L.polyline(path, { color: "#0b1219", weight: 5, opacity: 0.3, lineCap: "round" }).addTo(
-        layer,
-      );
-      L.polyline(path, {
-        color: "#f2c14e",
-        weight: 2,
-        opacity: 0.95,
-        dashArray: "6 8",
-        lineCap: "round",
-      }).addTo(layer);
+    // The web mercator world repeats horizontally. Leaflet only renders a marker
+    // at the single longitude we give it, so panning one world over makes the
+    // pins (and the trail between them) disappear. Draw the whole set on the
+    // neighbouring world copies as well: whichever copy is on screen, the
+    // markers and the line between them are always right there.
+    const COPIES = [-720, -360, 0, 360, 720];
 
-      if (distanceLabel) {
-        L.marker([(guess.lat + actual.lat) / 2, (guessLng + actual.lng) / 2], {
-          icon: distancePin(distanceLabel),
-          interactive: false,
-          zIndexOffset: 150,
+    for (const o of COPIES) {
+      const gLng = guessLng + o;
+      const aLng = (actual?.lng ?? 0) + o;
+
+      if (mode === "result" && guess && actual) {
+        const path: [number, number][] = [
+          [guess.lat, gLng],
+          [actual.lat, aLng],
+        ];
+        L.polyline(path, { color: "#0b1219", weight: 5, opacity: 0.3, lineCap: "round" }).addTo(
+          layer,
+        );
+        L.polyline(path, {
+          color: "#f2c14e",
+          weight: 2,
+          opacity: 0.95,
+          dashArray: "6 8",
+          lineCap: "round",
         }).addTo(layer);
-      }
-    }
 
-    if (guess)
-      L.marker([guess.lat, guessLng], {
-        icon: guessPin(mode === "result" ? (guessLabel ?? "Your guess") : undefined, guessFlag),
-        zIndexOffset: 100,
-      }).addTo(layer);
-    if (actual)
-      L.marker([actual.lat, actual.lng], {
-        icon: actualPin(actualLabel, actualFlag),
-        zIndexOffset: 200,
-      }).addTo(layer);
+        if (distanceLabel) {
+          L.marker([(guess.lat + actual.lat) / 2, (gLng + aLng) / 2], {
+            icon: distancePin(distanceLabel),
+            interactive: false,
+            zIndexOffset: 150,
+          }).addTo(layer);
+        }
+      }
+
+      if (guess)
+        L.marker([guess.lat, gLng], {
+          icon: guessPin(mode === "result" ? (guessLabel ?? "Your guess") : undefined, guessFlag),
+          zIndexOffset: 100,
+        }).addTo(layer);
+      if (actual)
+        L.marker([actual.lat, aLng], {
+          icon: actualPin(actualLabel, actualFlag),
+          zIndexOffset: 200,
+        }).addTo(layer);
+    }
 
     if (mode === "result" && guess && actual) {
       map.whenReady(() => {
@@ -325,6 +337,7 @@ export default function WorldMap({
       });
     }
   }, [guess, actual, mode, actualLabel, actualFlag, guessLabel, guessFlag, distanceLabel]);
+
 
 
 

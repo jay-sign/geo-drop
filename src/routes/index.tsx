@@ -346,33 +346,31 @@ function Game() {
       <div className="pointer-events-none absolute left-0 right-0 top-0 z-[600] flex items-start justify-between gap-2 p-3 sm:p-5">
         <button
           onClick={() => setPhase("home")}
-          className="group pointer-events-auto inline-flex h-10 shrink-0 items-center gap-2 rounded-md border border-hud-border bg-hud/75 pl-2.5 pr-3.5 text-[13px] font-medium tracking-[0.02em] text-hud-foreground/80 shadow-hud backdrop-blur-xl transition-colors hover:border-foreground/20 hover:bg-hud/90 hover:text-hud-foreground sm:h-11 sm:pl-3 sm:pr-4"
+          className="gd-press gd-paper gd-border gd-pop group pointer-events-auto inline-flex h-11 shrink-0 items-center gap-2 rounded-2xl border-2 pl-3 pr-4 font-display text-[14px] font-extrabold"
           aria-label="Exit game"
         >
-          <X className="h-4 w-4 text-muted-foreground transition-colors group-hover:text-hud-foreground" />
-          Exit
+          <X className="gd-ink h-4 w-4 opacity-70" />
+          <span className="gd-ink">Exit</span>
         </button>
 
-        <div className="flex shrink-0 items-stretch gap-px overflow-hidden rounded-md border border-hud-border bg-hud/75 shadow-hud backdrop-blur-xl">
-          <div className="px-3 py-1.5 sm:px-4 sm:py-2">
-            <div className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground sm:text-[10px]">Drop</div>
-            <div className="mt-1 font-display text-base font-medium tabular-nums leading-none text-hud-foreground sm:mt-1.5 sm:text-lg">
+        <div className="gd-paper gd-border gd-pop flex shrink-0 items-stretch overflow-hidden rounded-2xl border-2">
+          <div className="px-3.5 py-2">
+            <div className="gd-ink text-[10px] font-bold opacity-55">Drop</div>
+            <div className="gd-ink mt-0.5 font-display text-lg font-extrabold tabular-nums leading-none">
               {String(roundIndex + 1).padStart(2, "0")}
-              <span className="text-sm text-muted-foreground">
-                /{String(totalRounds).padStart(2, "0")}
-              </span>
+              <span className="text-sm opacity-50">/{String(totalRounds).padStart(2, "0")}</span>
             </div>
           </div>
-          <div className="w-px bg-hud-border" />
-          <div className="px-3 py-1.5 text-right sm:px-4 sm:py-2">
-            <div className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground sm:text-[10px]">
+          <div className="w-0.5 bg-[var(--line)]" />
+          <div className="px-3.5 py-2 text-right">
+            <div className="gd-ink text-[10px] font-bold opacity-55">
               {mode === "country" ? "Correct" : "Score"}
             </div>
-            <div className="mt-1 font-display text-base font-medium tabular-nums leading-none text-primary sm:mt-1.5 sm:text-lg">
+            <div className="gd-sun mt-0.5 font-display text-lg font-extrabold tabular-nums leading-none">
               {mode === "country" ? (
                 <>
                   {totalScore}
-                  <span className="text-sm text-muted-foreground">/{results.length}</span>
+                  <span className="gd-ink text-sm opacity-50">/{results.length}</span>
                 </>
               ) : (
                 totalScore.toLocaleString()
@@ -388,17 +386,19 @@ function Game() {
 
 
 
+
       {phase === "playing" && mode === "country" ? (
-        <section className="absolute bottom-3 left-1/2 z-[500] w-[calc(100vw-1.5rem)] max-w-[44rem] sm:bottom-5 -translate-x-1/2 overflow-hidden rounded-md border border-hud-border bg-hud/80 shadow-hud backdrop-blur-xl">
+        <section className="gd-paper gd-border gd-pop-lg absolute bottom-3 left-1/2 z-[500] w-[calc(100vw-1.5rem)] max-w-[44rem] sm:bottom-5 -translate-x-1/2 overflow-hidden rounded-[24px] border-2">
           <button
             type="button"
             onClick={() => setOptionsOpen((v) => !v)}
             aria-expanded={optionsOpen}
             aria-controls="answer-tray"
-            className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-[10px] uppercase tracking-[0.22em] text-muted-foreground transition-colors hover:text-hud-foreground ${
-              optionsOpen ? "border-b border-hud-border" : ""
+            className={`gd-ink flex w-full items-center gap-3 px-4 py-3 text-left font-display text-[14px] font-extrabold ${
+              optionsOpen ? "border-b-2 border-[var(--line)]" : ""
             }`}
           >
+
             <span className="min-w-0 flex-1 truncate">Which country is this?</span>
             {/* Folded away, a row of flags keeps the answers glanceable so the
                 bar still reads as "your options live here". */}
@@ -411,13 +411,13 @@ function Game() {
                       key={c.code}
                       src={flag}
                       alt=""
-                      className="h-3.5 w-5 rounded-[2px] object-cover ring-1 ring-hud-border"
+                      className="h-4 w-6 rounded-[4px] border border-[var(--line)] object-cover"
                     />
                   ) : null;
                 })}
               </span>
             ) : null}
-            <span className="shrink-0 normal-case tracking-normal text-[11px] text-muted-foreground/80">
+            <span className="shrink-0 text-[12px] font-bold opacity-55">
               {optionsOpen ? "Hide" : `${options.length} options`}
             </span>
             <ChevronUp
@@ -434,7 +434,7 @@ function Game() {
           >
             <div className="min-h-0 overflow-hidden">
               <div
-                className={`grid grid-cols-2 gap-2 p-3 ${
+                className={`grid grid-cols-2 gap-2.5 p-3 ${
                   options.length % 3 === 0 ? "sm:grid-cols-3" : "sm:grid-cols-4"
                 }`}
               >
@@ -445,18 +445,19 @@ function Game() {
                       key={c.code}
                       onClick={() => submitCountry(c)}
                       tabIndex={optionsOpen ? 0 : -1}
-                      className="group flex h-12 items-center gap-2.5 rounded-md border border-hud-border px-3 text-left text-sm font-medium text-hud-foreground/90 transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground"
+                      className="gd-press gd-paper-2 gd-border gd-pop gd-ink flex h-12 items-center gap-2.5 rounded-2xl border-2 px-3 text-left text-sm font-bold hover:border-[var(--sun)]"
                     >
                       {flag ? (
                         <img
                           src={flag}
                           alt={c.name}
                           loading="lazy"
-                          className="h-4 w-6 shrink-0 rounded-[2px] object-cover ring-1 ring-hud-border"
+                          className="h-4 w-6 shrink-0 rounded-[4px] border border-[var(--line)] object-cover"
                         />
                       ) : null}
                       <span className="min-w-0 truncate">{c.name}</span>
                     </button>
+
                   );
                 })}
               </div>
@@ -484,9 +485,9 @@ function Game() {
             // otherwise the map can sit expanded with the cursor nowhere near it.
             if (e.pointerType !== "mouse") setMapPinned(true);
           }}
-          className={`absolute bottom-3 right-3 z-[500] flex flex-col overflow-hidden border border-hud-border bg-hud shadow-hud transition-[width,height,border-radius] duration-300 ease-out sm:bottom-5 sm:right-5 ${
+          className={`gd-solid gd-border gd-pop-lg absolute bottom-3 right-3 z-[500] flex flex-col overflow-hidden border-2 transition-[width,height,border-radius] duration-300 ease-out sm:bottom-5 sm:right-5 ${
             mapExpanded
-              ? "h-[58dvh] w-[calc(100vw-1.5rem)] rounded-md sm:h-[62vh] sm:w-[min(38rem,80vw)]"
+              ? "h-[58dvh] w-[calc(100vw-1.5rem)] rounded-[24px] sm:h-[62vh] sm:w-[min(38rem,80vw)]"
               : "h-28 w-28 rounded-full sm:h-32 sm:w-32"
           }`}
         >
@@ -504,7 +505,7 @@ function Game() {
                   setMapExpanded(true);
                 }}
 
-                className="absolute inset-0 z-[1000] flex items-end justify-center pb-3 text-[9px] uppercase tracking-[0.18em] text-hud-foreground/90 [text-shadow:0_1px_2px_rgba(0,0,0,.6)]"
+                className="gd-ink absolute inset-0 z-[1000] flex items-end justify-center pb-3 text-[10px] font-extrabold [text-shadow:0_1px_2px_rgba(0,0,0,.7)]"
                 aria-label="Open map"
               >
                 Open map
@@ -516,7 +517,7 @@ function Game() {
                   setMapPinned(false);
                   setMapExpanded(false);
                 }}
-                className="absolute right-2 top-2 z-[1000] rounded-sm border border-hud-border bg-hud/85 p-2 text-muted-foreground shadow-hud backdrop-blur transition-colors hover:border-foreground/20 hover:text-hud-foreground"
+                className="gd-press gd-paper gd-border gd-ink gd-pop absolute right-2 top-2 z-[1000] rounded-xl border-2 p-2"
                 aria-label="Shrink map"
               >
                 <Minimize2 className="h-3.5 w-3.5" />
@@ -524,17 +525,22 @@ function Game() {
             )}
           </div>
           <div
-            className={`shrink-0 overflow-hidden border-hud-border transition-all duration-200 ${
-              mapExpanded ? "max-h-24 border-t p-2 opacity-100" : "max-h-0 p-0 opacity-0"
+            className={`shrink-0 overflow-hidden border-[var(--line)] transition-all duration-200 ${
+              mapExpanded ? "max-h-24 border-t-2 p-2.5 opacity-100" : "max-h-0 p-0 opacity-0"
             }`}
           >
             <button
               onClick={() => void submitGuess()}
               disabled={!guess}
-              className="h-11 w-full rounded-md bg-primary font-display text-sm font-semibold tracking-[0.03em] text-primary-foreground transition-colors hover:brightness-105 disabled:cursor-not-allowed disabled:bg-transparent disabled:font-medium disabled:text-muted-foreground/80"
+              className={`gd-press h-12 w-full rounded-2xl border-2 font-display text-base font-extrabold ${
+                guess
+                  ? "gd-on gd-glow"
+                  : "gd-border gd-ink gd-paper-2 cursor-not-allowed opacity-55"
+              }`}
             >
               {guess ? "Lock in guess" : "Place a pin on the map"}
             </button>
+
           </div>
         </section>
       ) : null}
@@ -818,43 +824,56 @@ function RoundResultOverlay({
   if (isCountry) {
     const correct = !!result.correct;
     return (
-      <div className="absolute inset-0 z-[900] flex items-center justify-center overflow-y-auto overscroll-contain bg-surface-deep/85 p-3 backdrop-blur-md sm:p-4">
-        <div className="my-auto w-full max-w-md overflow-hidden rounded-xl border border-border bg-card shadow-hud">
-          {/* Answer hero */}
-          <div className="relative px-6 pb-6 pt-7 text-center">
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] uppercase tracking-[0.2em] ${
-                correct
-                  ? "border-primary/40 text-primary"
-                  : "border-destructive/40 text-destructive"
-              }`}
-            >
-              {correct ? <Check className="h-3 w-3" /> : <X className="h-3 w-3" />}
-              {correct ? "Correct" : "Not this time"}
+      <div className="absolute inset-0 z-[900] flex items-center justify-center overflow-y-auto overscroll-contain bg-black/70 p-3 backdrop-blur-md sm:p-4">
+        <div className="gd-pop-in gd-solid gd-border gd-pop-lg my-auto w-full max-w-md overflow-hidden rounded-[28px] border-2">
+          {/* Big, unmissable verdict */}
+          <div
+            className={`flex items-center gap-3 border-b-2 border-[#241704] px-5 py-4 ${
+              correct ? "gd-on-leaf" : "gd-on-berry"
+            }`}
+          >
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-current/30 bg-black/15">
+              {correct ? <Check className="h-6 w-6" /> : <X className="h-6 w-6" />}
             </span>
+            <div className="min-w-0">
+              <p className="font-display text-2xl font-extrabold leading-none">
+                {correct ? "Spot on!" : "Not quite"}
+              </p>
+              <p className="mt-1 text-[13px] font-semibold opacity-80">
+                {correct ? "You nailed the country." : "Better luck on the next drop."}
+              </p>
+            </div>
+            <span className="ml-auto shrink-0 rounded-full border-2 border-current/25 bg-black/15 px-3 py-1 font-display text-base font-extrabold tabular-nums">
+              {correctCount}/{answered}
+            </span>
+          </div>
 
+          {/* Answer hero */}
+          <div className="px-6 pb-5 pt-6 text-center">
             {actualFlag ? (
               <img
                 src={actualFlag}
                 alt={answerName}
-                className="mx-auto mt-6 h-[4.5rem] w-[6.75rem] rounded-md object-cover shadow-hud ring-1 ring-border"
+                className="gd-pop mx-auto h-[4.5rem] w-[6.75rem] rounded-xl border-2 border-[var(--line)] object-cover"
               />
             ) : (
-              <Globe2 className="mx-auto mt-6 h-16 w-16 text-muted-foreground" />
+              <Globe2 className="mx-auto h-16 w-16 text-muted-foreground" />
             )}
 
-            <p className="mt-5 font-display text-2xl font-medium leading-tight">{answerName}</p>
+            <p className="gd-ink mt-4 font-display text-2xl font-extrabold leading-tight">
+              {answerName}
+            </p>
             {!correct && result.pickedCountry ? (
-              <p className="mt-2 inline-flex items-center gap-2 text-[12px] text-muted-foreground">
+              <p className="gd-ink mt-2 inline-flex items-center gap-2 text-[12px] font-semibold opacity-70">
                 You picked
                 {pickedFlag ? (
                   <img
                     src={pickedFlag}
                     alt=""
-                    className="h-3 w-[1.125rem] rounded-[2px] object-cover ring-1 ring-border"
+                    className="h-3.5 w-[1.3rem] rounded-[3px] border border-[var(--line)] object-cover"
                   />
                 ) : null}
-                <span className="text-foreground/80">{result.pickedCountry.name}</span>
+                <span>{result.pickedCountry.name}</span>
                 {result.separationKm ? (
                   <span>· {formatDistance(result.separationKm)} away</span>
                 ) : null}
@@ -863,7 +882,7 @@ function RoundResultOverlay({
           </div>
 
           {/* Context map */}
-          <div className="mx-4 h-36 overflow-hidden rounded-lg border border-border sm:h-40">
+          <div className="gd-border mx-4 h-36 overflow-hidden rounded-2xl border-2 sm:h-40">
             <ClientOnly fallback={<MapLoadingSurface />}>
               <Suspense fallback={<MapLoadingSurface />}>
                 <WorldMap
@@ -878,58 +897,45 @@ function RoundResultOverlay({
             </ClientOnly>
           </div>
 
-          {/* Tally footer */}
-          <div className="mt-4 flex items-center justify-between gap-4 border-t border-border px-5 py-4 sm:px-6">
-            <div className="min-w-0">
-              <p className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
-                Correct so far
-              </p>
-              <p className="mt-1.5 font-display text-3xl font-medium tabular-nums leading-none">
-                {correctCount}
-                <span className="ml-1 text-sm font-normal text-muted-foreground">
-                  / {answered}
-                </span>
-              </p>
-            </div>
-            <div className="flex items-center gap-1.5">
-              {Array.from({ length: Math.min(totalRounds, 12) }).map((_, i) => (
-                <span
-                  key={i}
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    i < answered
-                      ? i === answered - 1
-                        ? correct
-                          ? "bg-primary"
-                          : "bg-destructive"
-                        : "bg-foreground/40"
-                      : "bg-foreground/10"
-                  }`}
-                />
-              ))}
-            </div>
+          {/* Tally dots */}
+          <div className="flex items-center justify-center gap-1.5 px-5 pt-4">
+            {Array.from({ length: Math.min(totalRounds, 14) }).map((_, i) => (
+              <span
+                key={i}
+                className={`h-2 w-2 rounded-full ${
+                  i < answered
+                    ? i === answered - 1
+                      ? correct
+                        ? "bg-[var(--leaf)]"
+                        : "bg-[var(--berry)]"
+                      : "bg-[var(--ink)]/45"
+                    : "bg-[var(--ink)]/12"
+                }`}
+              />
+            ))}
           </div>
 
           <div className="px-5 pt-4 sm:px-6">
             <button
               onClick={onExplain}
-              className="group flex w-full items-center gap-3 rounded-lg border border-primary/35 bg-primary/[0.06] px-4 py-3.5 text-left transition hover:border-primary/60 hover:bg-primary/[0.1]"
+              className="gd-press gd-paper-2 gd-border gd-pop group flex w-full items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left"
             >
-              <Sparkles className="h-4 w-4 shrink-0 text-primary" />
+              <Sparkles className="h-4 w-4 shrink-0 gd-sun" />
               <span className="min-w-0">
-                <span className="block font-display text-sm font-medium text-foreground">
+                <span className="gd-ink block font-display text-sm font-extrabold">
                   What gave it away?
                 </span>
-                <span className="block text-[11px] text-muted-foreground">
+                <span className="gd-ink block text-[11px] font-semibold opacity-60">
                   {dossierReady ? "Clues from your panorama" : "Reading the panorama…"}
                 </span>
               </span>
-              <ArrowRight className="ml-auto h-4 w-4 shrink-0 text-primary transition-transform group-hover:translate-x-0.5" />
+              <ArrowRight className="gd-sun ml-auto h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
             </button>
           </div>
           <div className="px-5 pb-5 pt-3 sm:px-6">
             <button
               onClick={onNext}
-              className="group flex w-full items-center justify-center gap-2 rounded-md bg-primary py-3.5 font-display text-sm font-semibold text-primary-foreground transition hover:brightness-105"
+              className="gd-press gd-on gd-glow group flex h-13 w-full items-center justify-center gap-2 rounded-2xl border-2 py-3.5 font-display text-base font-extrabold"
             >
               {nextLabel}
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
@@ -940,36 +946,53 @@ function RoundResultOverlay({
     );
   }
 
+
   const coords = `${Math.abs(result.actual.lat).toFixed(3)}° ${result.actual.lat >= 0 ? "N" : "S"}, ${Math.abs(result.actual.lng).toFixed(3)}° ${result.actual.lng >= 0 ? "E" : "W"}`;
 
   return (
-    <div className="absolute inset-0 z-[900] flex items-center justify-center overflow-y-auto overscroll-contain bg-surface-deep/85 p-3 backdrop-blur-md sm:p-4">
-      <div className="my-auto w-full max-w-2xl overflow-hidden rounded-xl border border-border bg-card shadow-hud">
+    <div className="absolute inset-0 z-[900] flex items-center justify-center overflow-y-auto overscroll-contain bg-black/70 p-3 backdrop-blur-md sm:p-4">
+      <div className="gd-pop-in gd-solid gd-border gd-pop-lg my-auto w-full max-w-2xl overflow-hidden rounded-[28px] border-2">
+        {/* Verdict banner */}
+        <div className="gd-on flex items-center gap-3 border-b-2 border-[#241704] px-5 py-4">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-current/25 bg-black/10 font-display text-lg font-extrabold">
+            <MapPin className="h-6 w-6" />
+          </span>
+          <div className="min-w-0">
+            <p className="font-display text-2xl font-extrabold leading-none">
+              {detail ? BAND_LABEL[detail.band] : "Result"}
+            </p>
+            <p className="mt-1 text-[13px] font-bold opacity-80">
+              {formatDistance(result.distanceKm ?? 0)} away
+            </p>
+          </div>
+          <span className="ml-auto shrink-0 rounded-full border-2 border-current/25 bg-black/10 px-3.5 py-1.5 font-display text-lg font-extrabold tabular-nums">
+            +{animatedScore.toLocaleString()}
+          </span>
+        </div>
+
         {/* Where you actually were */}
-        <div className="flex items-center gap-3 px-5 pb-4 pt-5 sm:px-6">
+        <div className="flex items-center gap-3 px-5 py-4 sm:px-6">
           {actualFlag ? (
             <img
               src={actualFlag}
               alt={answerName}
-              className="h-8 w-12 shrink-0 rounded-[3px] object-cover ring-1 ring-border"
+              className="h-9 w-[3.25rem] shrink-0 rounded-lg border-2 border-[var(--line)] object-cover"
             />
           ) : (
             <Globe2 className="h-7 w-7 shrink-0 text-muted-foreground" />
           )}
           <div className="min-w-0">
-            <p className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
-              You were in
-            </p>
-            <p className="truncate font-display text-xl font-medium leading-tight sm:text-2xl">
+            <p className="gd-ink text-[11px] font-bold opacity-55">You were in</p>
+            <p className="gd-ink truncate font-display text-xl font-extrabold leading-tight sm:text-2xl">
               {answerName}
             </p>
           </div>
-          <span className="ml-auto hidden shrink-0 text-[11px] tabular-nums text-muted-foreground sm:block">
+          <span className="gd-ink ml-auto hidden shrink-0 text-[11px] font-semibold tabular-nums opacity-50 sm:block">
             {coords}
           </span>
         </div>
 
-        <div className="relative h-56 w-full border-y border-border sm:h-80">
+        <div className="gd-border relative mx-4 h-56 overflow-hidden rounded-2xl border-2 sm:h-80">
           <ClientOnly fallback={<MapLoadingSurface />}>
             <Suspense fallback={<MapLoadingSurface />}>
               <WorldMap
@@ -984,84 +1007,65 @@ function RoundResultOverlay({
               />
             </Suspense>
           </ClientOnly>
-          <div className="pointer-events-none absolute bottom-3 left-3 flex items-center gap-3 rounded-md border border-border bg-card/90 px-3 py-2 backdrop-blur-sm">
-            <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-              <span className="h-2.5 w-1.5 rounded-[2px] bg-[#e8b23a]" /> Your guess
+          <div className="gd-solid gd-border pointer-events-none absolute bottom-2.5 left-2.5 flex items-center gap-3 rounded-xl border-2 px-3 py-1.5">
+            <span className="gd-ink flex items-center gap-1.5 text-[11px] font-bold opacity-80">
+              <span className="h-2.5 w-2.5 rounded-full bg-[var(--sun)]" /> Your guess
             </span>
-            <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-              <span className="h-2.5 w-1.5 rounded-[2px] bg-[#2fbf71]" /> You were here
+            <span className="gd-ink flex items-center gap-1.5 text-[11px] font-bold opacity-80">
+              <span className="h-2.5 w-2.5 rounded-full bg-[var(--leaf)]" /> You were here
             </span>
           </div>
-
         </div>
 
         {/* Readouts */}
-        <div className="grid grid-cols-2 divide-x divide-border border-b border-border">
-          <div className="px-5 py-4 sm:px-6">
-            <p className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
-              Distance off
-            </p>
-            <p className="mt-1.5 font-display text-2xl font-medium tabular-nums leading-none sm:text-3xl">
+        <div className="grid grid-cols-2 gap-3 px-4 pt-4 sm:px-5">
+          <div className="gd-paper-2 gd-border rounded-2xl border-2 px-4 py-3">
+            <p className="gd-ink text-[11px] font-bold opacity-55">Distance off</p>
+            <p className="gd-ink mt-1 font-display text-2xl font-extrabold tabular-nums leading-none">
               {formatDistance(result.distanceKm ?? 0)}
             </p>
           </div>
-          <div className="px-5 py-4 sm:px-6">
-            <p className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
-              Verdict
-            </p>
-            <p className="mt-1.5 font-display text-2xl font-medium leading-none sm:text-3xl">
-              {detail ? BAND_LABEL[detail.band] : "Result"}
+          <div className="gd-paper-2 gd-border rounded-2xl border-2 px-4 py-3">
+            <p className="gd-ink text-[11px] font-bold opacity-55">Score this drop</p>
+            <p className="gd-sun mt-1 font-display text-2xl font-extrabold tabular-nums leading-none">
+              {animatedScore.toLocaleString()}
+              <span className="gd-ink ml-1 text-xs font-bold opacity-50">/ 5,000</span>
             </p>
           </div>
         </div>
+        {explain ? (
+          <p className="gd-ink truncate px-5 pt-2.5 text-[11px] font-semibold opacity-55 sm:px-6">
+            {explain}
+          </p>
+        ) : null}
 
-
-          <div className="px-5 pt-4 sm:px-6">
-            <button
-              onClick={onExplain}
-              className="group flex w-full items-center gap-3 rounded-lg border border-primary/35 bg-primary/[0.06] px-4 py-3.5 text-left transition hover:border-primary/60 hover:bg-primary/[0.1]"
-            >
-              <Sparkles className="h-4 w-4 shrink-0 text-primary" />
-              <span className="min-w-0">
-                <span className="block font-display text-sm font-medium text-foreground">
-                  What gave it away?
-                </span>
-                <span className="block text-[11px] text-muted-foreground">
-                  {dossierReady ? "Clues from your panorama" : "Reading the panorama…"}
-                </span>
+        <div className="flex flex-col gap-3 p-4 pt-4 sm:flex-row sm:px-5">
+          <button
+            onClick={onExplain}
+            className="gd-press gd-paper-2 gd-border gd-pop group flex flex-1 items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left"
+          >
+            <Sparkles className="gd-sun h-4 w-4 shrink-0" />
+            <span className="min-w-0">
+              <span className="gd-ink block font-display text-sm font-extrabold">
+                What gave it away?
               </span>
-              <ArrowRight className="ml-auto h-4 w-4 shrink-0 text-primary transition-transform group-hover:translate-x-0.5" />
-            </button>
-          </div>
-
-        {/* Score footer */}
-        <div>
-          <div className="flex items-end justify-between gap-4 px-5 pb-3 pt-4 sm:px-6">
-            <div className="min-w-0">
-              <p className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
-                Score this drop
-              </p>
-              <p className="mt-1.5 font-display text-4xl font-medium tabular-nums leading-none">
-                {animatedScore.toLocaleString()}
-                <span className="ml-1.5 text-xs font-normal text-muted-foreground">/ 5,000</span>
-              </p>
-              {explain ? (
-                <p className="mt-2 truncate text-[11px] text-muted-foreground">{explain}</p>
-              ) : null}
-            </div>
-            <button
-              onClick={onNext}
-              className="group flex shrink-0 items-center gap-2 rounded-md bg-primary px-6 py-3 font-display text-sm font-semibold text-primary-foreground transition hover:brightness-105"
-            >
-              {nextLabel}
-              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-            </button>
-          </div>
-          <ScoreBar score={result.score} />
+              <span className="gd-ink block text-[11px] font-semibold opacity-60">
+                {dossierReady ? "Clues from your panorama" : "Reading the panorama…"}
+              </span>
+            </span>
+          </button>
+          <button
+            onClick={onNext}
+            className="gd-press gd-on gd-glow group flex items-center justify-center gap-2 rounded-2xl border-2 px-6 py-3.5 font-display text-base font-extrabold sm:px-8"
+          >
+            {nextLabel}
+            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+          </button>
         </div>
       </div>
     </div>
   );
+
 }
 
 
@@ -1082,85 +1086,79 @@ function Summary({
 }) {
   const isCountry = results[0]?.mode === "country";
   return (
-    <main className="fixed inset-0 flex items-center justify-center overflow-y-auto overflow-x-hidden overscroll-contain px-5 py-8 sm:px-6 sm:py-12">
-      <div aria-hidden className="graticule pointer-events-none absolute inset-0 opacity-50" />
-      <div className="relative my-auto w-full max-w-xl">
-        <div className="flex items-center justify-between text-muted-foreground">
-          <span className="flex items-center gap-2.5">
-            <Trophy className="h-3.5 w-3.5 text-primary" />
-            <span className="text-[10px] uppercase tracking-[0.28em]">Game complete</span>
+    <main
+      className="gd-home fixed inset-0 flex items-center justify-center overflow-y-auto overflow-x-hidden overscroll-contain px-4 py-8 sm:px-6 sm:py-12"
+      style={{ backgroundImage: `url(${homeBg})` }}
+    >
+      <div className="gd-veil pointer-events-none absolute inset-0" />
+      <div className="gd-pop-in gd-paper gd-border gd-pop-lg relative my-auto w-full max-w-xl rounded-[28px] border-2 p-5 sm:p-6">
+        <div className="flex items-center justify-between">
+          <span className="gd-ink flex items-center gap-2 font-display text-sm font-extrabold">
+            <Trophy className="gd-sun gd-wiggle h-4 w-4" />
+            Trip complete
           </span>
-          <span className="text-[10px] uppercase tracking-[0.22em]">
-            {totalRounds} drops
-          </span>
+          <span className="gd-ink text-[12px] font-bold opacity-55">{totalRounds} drops</span>
         </div>
 
-        <div className="mt-6 flex items-end justify-between border-b border-border pb-5">
-          <p className="font-display text-6xl font-medium tabular-nums leading-none text-foreground">
+        <div className="gd-on gd-pop mt-4 flex items-end justify-between rounded-2xl border-2 px-5 py-4">
+          <p className="font-display text-5xl font-extrabold tabular-nums leading-none">
             {isCountry ? totalScore : totalScore.toLocaleString()}
           </p>
-          <p className="text-[11px] tabular-nums text-muted-foreground">
+          <p className="text-[12px] font-bold tabular-nums opacity-70">
             {isCountry
               ? `of ${totalRounds} correct`
               : `of ${(totalRounds * 5000).toLocaleString()}`}
           </p>
         </div>
 
-        <ul className="divide-y divide-border border-b border-border">
+        <ul className="mt-4 max-h-[38vh] space-y-2 overflow-y-auto overscroll-contain pr-1">
           {results.map((r, i) => (
-            <li key={i} className="py-4">
-              <div className="flex items-baseline justify-between gap-3 text-[11px]">
-                <span className="min-w-0 truncate uppercase tracking-[0.16em] text-muted-foreground">
-                  <span className="tabular-nums text-foreground">
-                    {String(i + 1).padStart(2, "0")}
-                  </span>{" "}
-                  · {r.country?.name ?? "Unknown"}
+            <li
+              key={i}
+              className="gd-paper-2 gd-border flex items-center gap-3 rounded-2xl border-2 px-3.5 py-2.5"
+            >
+              <span className="gd-ink font-display text-sm font-extrabold tabular-nums opacity-45">
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              {flagUrl(r.country?.code) ? (
+                <img
+                  src={flagUrl(r.country?.code)!}
+                  alt=""
+                  className="h-4 w-6 shrink-0 rounded-[4px] border border-[var(--line)] object-cover"
+                />
+              ) : null}
+              <span className="gd-ink min-w-0 flex-1 truncate text-sm font-bold">
+                {r.country?.name ?? "Unknown"}
+              </span>
+              {r.mode === "country" ? (
+                <span
+                  className={`flex shrink-0 items-center gap-1.5 text-[12px] font-extrabold ${
+                    r.correct ? "text-[var(--leaf)]" : "text-[var(--berry)]"
+                  }`}
+                >
+                  {r.correct ? <Check className="h-4 w-4" /> : <X className="h-4 w-4" />}
+                  {r.correct ? "Correct" : (r.pickedCountry?.name ?? "—")}
                 </span>
-                {r.mode === "country" ? (
-                  <span
-                    className={`flex shrink-0 items-center gap-1.5 ${
-                      r.correct ? "text-primary" : "text-muted-foreground"
-                    }`}
-                  >
-                    {r.correct ? (
-                      <>
-                        <Check className="h-3.5 w-3.5" />
-                        Correct
-                      </>
-                    ) : (
-                      <>
-                        <X className="h-3.5 w-3.5 text-destructive" />
-                        {r.pickedCountry?.name ?? "—"}
-                      </>
-                    )}
-                  </span>
-                ) : (
-                  <span className="shrink-0 tabular-nums text-muted-foreground">
-                    {formatDistance(r.distanceKm ?? 0)} ·{" "}
-                    <span className="text-foreground">{r.score.toLocaleString()}</span>
-                  </span>
-                )}
-              </div>
-              {r.mode === "country" ? null : (
-                <div className="mt-2.5">
-                  <ScoreBar score={r.score} />
-                </div>
+              ) : (
+                <span className="gd-ink shrink-0 text-[12px] font-bold tabular-nums opacity-60">
+                  {formatDistance(r.distanceKm ?? 0)} ·{" "}
+                  <span className="gd-sun">{r.score.toLocaleString()}</span>
+                </span>
               )}
             </li>
           ))}
         </ul>
 
-
-        <div className="mt-7 flex gap-2">
+        <div className="mt-5 flex gap-2.5">
           <button
             onClick={onReplay}
-            className="flex-1 rounded-sm bg-primary py-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-primary-foreground transition hover:brightness-105"
+            className="gd-press gd-on gd-glow flex-1 rounded-2xl border-2 py-3.5 font-display text-base font-extrabold"
           >
             Play again
           </button>
           <button
             onClick={onHome}
-            className="flex-1 rounded-sm border border-border py-3 text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground transition hover:text-foreground"
+            className="gd-press gd-paper-2 gd-border gd-ink gd-pop rounded-2xl border-2 px-6 py-3.5 font-display text-base font-extrabold"
           >
             Home
           </button>
@@ -1168,6 +1166,5 @@ function Summary({
       </div>
     </main>
   );
-
-
 }
+

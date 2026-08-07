@@ -86,22 +86,25 @@ function ClueRow({ clue, index }: { clue: DossierClue; index: number }) {
   const Icon = ICONS[clue.kind] ?? Landmark;
   return (
     <li
-      className="gd-rise flex items-start gap-3 border-b border-border/70 py-3 last:border-b-0"
+      className="gd-rise gd-paper-2 gd-border mt-2 flex items-start gap-3 rounded-2xl border-2 p-3"
       style={{ animationDelay: `${60 + index * 45}ms` }}
     >
-      <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-card text-primary">
+      <span className="gd-sun gd-border mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border-2">
         <Icon className="h-[15px] w-[15px]" />
       </span>
       <div className="min-w-0">
-        <p className="text-[13px] font-medium leading-snug text-foreground sm:text-sm">
+        <p className="gd-ink text-[13px] font-extrabold leading-snug sm:text-sm">
           {clue.title}
-          <span className="ml-2 text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+          <span className="gd-ink ml-2 text-[10px] font-bold opacity-45">
             {KIND_LABEL[clue.kind]}
           </span>
         </p>
-        <p className="mt-0.5 text-[12.5px] leading-snug text-muted-foreground">{clue.detail}</p>
+        <p className="gd-ink mt-0.5 text-[12.5px] font-medium leading-snug opacity-65">
+          {clue.detail}
+        </p>
       </div>
     </li>
+
   );
 }
 
@@ -136,58 +139,58 @@ export default function DossierOverlay({
 
   return (
     <div
-      className="fixed inset-0 z-[1200] flex items-center justify-center bg-surface-deep/85 p-3 backdrop-blur-sm sm:p-6"
+      className="fixed inset-0 z-[1200] flex items-center justify-center bg-black/70 p-3 backdrop-blur-sm sm:p-6"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="gd-rise flex max-h-full w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-hud"
+        className="gd-pop-in gd-solid gd-border gd-pop-lg flex max-h-full w-full max-w-lg flex-col overflow-hidden rounded-[28px] border-2"
       >
-        <div className="flex items-center gap-2.5 border-b border-border px-5 py-3.5">
+        <div className="flex items-center gap-2.5 border-b-2 border-[var(--line)] px-5 py-3.5">
           {flag ? (
             <img
               src={flag}
               alt=""
-              className="h-4 w-6 rounded-[2px] object-cover ring-1 ring-border"
+              className="h-4 w-6 rounded-[4px] border border-[var(--line)] object-cover"
             />
           ) : null}
-          <p className="min-w-0 truncate text-[13px] text-muted-foreground">
+          <p className="gd-ink min-w-0 truncate text-[13px] font-bold opacity-70">
             {dossier?.region || place}
           </p>
           <button
             onClick={onClose}
             aria-label="Close"
-            className="ml-auto flex h-7 w-7 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground"
+            className="gd-press gd-paper-2 gd-border gd-ink ml-auto flex h-8 w-8 items-center justify-center rounded-xl border-2"
           >
             <X className="h-3.5 w-3.5" />
           </button>
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">
-          <p className="text-[10px] uppercase tracking-[0.24em] text-primary">
+          <p className="gd-sun text-[11px] font-extrabold">
             {dossier?.fromImagery ? "Read off your panorama" : "Metas"}
           </p>
 
           {loading ? (
             <div className="mt-3 space-y-3">
-              <div className="gd-shimmer h-6 w-3/4 rounded-md bg-foreground/10" />
-              <div className="gd-shimmer h-12 rounded-lg bg-foreground/10" />
+              <div className="gd-shimmer h-6 w-3/4 rounded-xl bg-[var(--ink)]/10" />
+              <div className="gd-shimmer h-12 rounded-2xl bg-[var(--ink)]/10" />
               {Array.from({ length: 5 }).map((_, i) => (
-                <div key={i} className="gd-shimmer h-9 rounded-md bg-foreground/[0.07]" />
+                <div key={i} className="gd-shimmer h-9 rounded-xl bg-[var(--ink)]/[0.07]" />
               ))}
             </div>
           ) : failed && !dossier?.clues.length && !dossier?.giveaway ? (
-            <p className="mt-3 text-sm text-muted-foreground">
+            <p className="gd-ink mt-3 text-sm font-semibold opacity-65">
               No clues could be read for this drop.
             </p>
           ) : (
             <>
-              <h2 className="mt-2 font-display text-xl font-semibold leading-tight sm:text-2xl">
+              <h2 className="gd-ink mt-2 font-display text-xl font-extrabold leading-tight sm:text-2xl">
                 {dossier?.headline ?? place}
               </h2>
 
               {dossier?.giveaway ? (
-                <p className="mt-3 rounded-lg border border-primary/35 bg-primary/[0.06] px-4 py-3 text-[13.5px] leading-snug text-foreground">
+                <p className="gd-ink gd-paper-2 mt-3 rounded-2xl border-2 border-[var(--sun)]/45 px-4 py-3 text-[13.5px] font-semibold leading-snug">
                   {dossier.giveaway}
                 </p>
               ) : null}
@@ -205,23 +208,25 @@ export default function DossierOverlay({
                   {dossier.facts.map((f) => (
                     <span
                       key={f.label}
-                      className="rounded-md border border-border bg-surface-raised/50 px-2.5 py-1 text-[11.5px] text-muted-foreground"
+                      className="gd-ink gd-paper-2 gd-border rounded-full border-2 px-3 py-1 text-[11.5px] font-bold opacity-80"
                     >
-                      {f.label}: <span className="text-foreground">{f.value}</span>
+                      {f.label}: <span className="gd-sun">{f.value}</span>
                     </span>
                   ))}
                 </div>
               ) : null}
 
-              <p className="mt-3 text-[11px] tabular-nums text-muted-foreground">{coords}</p>
+              <p className="gd-ink mt-3 text-[11px] font-semibold tabular-nums opacity-45">
+                {coords}
+              </p>
             </>
           )}
         </div>
 
-        <div className="border-t border-border p-3">
+        <div className="border-t-2 border-[var(--line)] p-3">
           <button
             onClick={onClose}
-            className="h-11 w-full rounded-lg bg-primary font-display text-sm font-semibold text-primary-foreground transition hover:brightness-105"
+            className="gd-press gd-on gd-glow h-12 w-full rounded-2xl border-2 font-display text-base font-extrabold"
           >
             Back to result
           </button>
@@ -230,3 +235,4 @@ export default function DossierOverlay({
     </div>
   );
 }
+

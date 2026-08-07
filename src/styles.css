@@ -9,48 +9,50 @@
  */
 
 :root {
-  --radius: 0.75rem;
-  --background: oklch(0.19 0.032 260);
-  --foreground: oklch(0.96 0.008 250);
-  --card: oklch(0.24 0.033 259);
-  --card-foreground: oklch(0.96 0.008 250);
-  --popover: oklch(0.24 0.033 259);
-  --popover-foreground: oklch(0.96 0.008 250);
-  --primary: oklch(0.83 0.16 85);
-  --primary-foreground: oklch(0.21 0.04 262);
-  --secondary: oklch(0.3 0.035 258);
-  --secondary-foreground: oklch(0.95 0.01 250);
-  --muted: oklch(0.28 0.03 258);
-  --muted-foreground: oklch(0.72 0.024 254);
-  --accent: oklch(0.78 0.15 165);
-  --accent-foreground: oklch(0.2 0.04 262);
-  --destructive: oklch(0.63 0.21 25);
-  --destructive-foreground: oklch(0.97 0.01 250);
-  --border: oklch(0.34 0.03 258);
-  --input: oklch(0.34 0.03 258);
-  --ring: oklch(0.83 0.16 85);
-  --surface-deep: oklch(0.14 0.028 262);
-  --surface-raised: oklch(0.26 0.034 259);
-  --hud: oklch(0.17 0.03 262);
-  --hud-foreground: oklch(0.97 0.008 250);
-  --hud-border: oklch(1 0 0 / 9%);
-  --success: oklch(0.78 0.15 165);
-  --success-foreground: oklch(0.2 0.04 262);
-  --sidebar-background: oklch(0.24 0.033 259);
-  --sidebar-foreground: oklch(0.96 0.008 250);
-  --sidebar-primary: oklch(0.83 0.16 85);
-  --sidebar-primary-foreground: oklch(0.21 0.04 262);
-  --sidebar-accent: oklch(0.78 0.15 165);
-  --sidebar-accent-foreground: oklch(0.2 0.04 262);
-  --sidebar-border: oklch(0.34 0.03 258);
-  --sidebar-ring: oklch(0.83 0.16 85);
+  --radius: 1rem;
+  --background: oklch(0.19 0.024 70);
+  --foreground: oklch(0.96 0.02 85);
+  --card: oklch(0.24 0.026 70);
+  --card-foreground: oklch(0.96 0.02 85);
+  --popover: oklch(0.24 0.026 70);
+  --popover-foreground: oklch(0.96 0.02 85);
+  --primary: oklch(0.88 0.15 92); /* banana yellow */
+  --primary-foreground: oklch(0.25 0.05 70);
+  --secondary: oklch(0.3 0.028 70);
+  --secondary-foreground: oklch(0.95 0.02 85);
+  --muted: oklch(0.28 0.024 70);
+  --muted-foreground: oklch(0.75 0.024 80);
+  --accent: oklch(0.82 0.14 150);
+  --accent-foreground: oklch(0.22 0.05 150);
+  --destructive: oklch(0.7 0.16 30);
+  --destructive-foreground: oklch(0.2 0.05 30);
+  --border: oklch(0.36 0.026 75);
+  --input: oklch(0.36 0.026 75);
+  --ring: oklch(0.88 0.15 92);
+
+  --surface-deep: oklch(0.14 0.02 70);
+  --surface-raised: oklch(0.27 0.028 72);
+  --hud: oklch(0.18 0.022 70);
+  --hud-foreground: oklch(0.97 0.018 85);
+  --hud-border: oklch(1 0 0 / 12%);
+  --success: oklch(0.82 0.14 150);
+  --success-foreground: oklch(0.22 0.05 150);
+  --sidebar-background: oklch(0.24 0.026 70);
+  --sidebar-foreground: oklch(0.96 0.02 85);
+  --sidebar-primary: oklch(0.88 0.15 92);
+  --sidebar-primary-foreground: oklch(0.25 0.05 70);
+  --sidebar-accent: oklch(0.82 0.14 150);
+  --sidebar-accent-foreground: oklch(0.22 0.05 150);
+  --sidebar-border: oklch(0.36 0.026 75);
+  --sidebar-ring: oklch(0.88 0.15 92);
 }
 
 
 .dark {
-  --background: oklch(0.19 0.032 260);
-  --foreground: oklch(0.96 0.008 250);
+  --background: oklch(0.19 0.024 70);
+  --foreground: oklch(0.96 0.02 85);
 }
+
 
 @layer base {
   * {
@@ -284,13 +286,20 @@
   }
 }
 
-/* ── Night-road home scene (dark glass + cozy cartoon) ───────────────────── */
-.gd-home {
-  --sun: #f6a828; /* honest, saturated amber */
+/* ── Cozy cartoon system (used app-wide) ─────────────────────────────────── */
+:root {
+  --sun: #ffd95c; /* banana yellow */
+  --sun-deep: #f2c02f;
+  --sun-shadow: #8a6410;
   --ink: #fff6e8;
-  --paper: rgba(22, 18, 14, 0.72);
-  --paper-2: rgba(46, 38, 30, 0.6);
+  --paper: rgba(24, 20, 15, 0.74);
+  --paper-2: rgba(52, 44, 34, 0.6);
   --line: rgba(255, 240, 218, 0.24);
+  --leaf: #7fd18a;
+  --berry: #ff7a66;
+}
+
+.gd-home {
   background-color: #000;
   background-size: cover;
   background-position: center bottom;
@@ -310,6 +319,9 @@
 .gd-ink {
   color: var(--ink);
 }
+.gd-sun {
+  color: var(--sun);
+}
 .gd-paper {
   background: var(--paper);
   backdrop-filter: blur(16px) saturate(1.15);
@@ -318,15 +330,28 @@
   background: var(--paper-2);
   backdrop-filter: blur(8px);
 }
+.gd-solid {
+  background: #1a1610;
+}
 .gd-border {
   border-color: var(--line);
 }
 
-/* Selected / primary: solid amber, chunky cartoon edge, no glow */
+/* Selected / primary: solid banana, chunky cartoon edge, no glow */
 .gd-on {
   background: var(--sun);
   color: #241704;
   border-color: #241704;
+}
+.gd-on-leaf {
+  background: var(--leaf);
+  color: #10281a;
+  border-color: #10281a;
+}
+.gd-on-berry {
+  background: var(--berry);
+  color: #331009;
+  border-color: #331009;
 }
 
 /* Cartoon offset shadows instead of soft blooms */
@@ -337,7 +362,7 @@
   box-shadow: 0 6px 0 0 rgba(0, 0, 0, 0.5);
 }
 .gd-glow {
-  box-shadow: 0 4px 0 0 #7a4a08;
+  box-shadow: 0 4px 0 0 var(--sun-shadow);
 }
 .gd-press {
   transition:
@@ -347,8 +372,47 @@
 }
 .gd-press:active {
   transform: translateY(3px);
-  box-shadow: 0 1px 0 0 #7a4a08;
+  box-shadow: 0 1px 0 0 rgba(0, 0, 0, 0.45);
 }
+.gd-glow.gd-press:active {
+  box-shadow: 0 1px 0 0 var(--sun-shadow);
+}
+
+/* Playful dashed stitch used inside cards */
+.gd-stitch {
+  border: 2px dashed var(--line);
+}
+
+@keyframes gd-pop-in {
+  0% {
+    transform: scale(0.9) translateY(10px);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.02) translateY(0);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) translateY(0);
+  }
+}
+.gd-pop-in {
+  animation: gd-pop-in 340ms cubic-bezier(0.22, 1.2, 0.36, 1) both;
+}
+
+@keyframes gd-wiggle {
+  0%,
+  100% {
+    transform: rotate(-2.5deg);
+  }
+  50% {
+    transform: rotate(2.5deg);
+  }
+}
+.gd-wiggle {
+  animation: gd-wiggle 2.4s ease-in-out infinite;
+}
+
 
 
 

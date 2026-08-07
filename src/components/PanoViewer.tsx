@@ -1,8 +1,23 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
-import { ChevronLeft, ChevronRight, MoveUp } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Spinner } from "@/components/Loader";
 import type { PanoData, PanoLink } from "@/lib/streetview-types";
+
+/** Bold navigation chevron — a thick, rounded "go this way" arrow. */
+function NavChevron({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 28 28" fill="none" className={className} aria-hidden>
+      <path
+        d="M14 4.5 L5.5 15.5 L10.5 15.5 L10.5 23.5 L17.5 23.5 L17.5 15.5 L22.5 15.5 Z"
+        fill="currentColor"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
 
 type Props = {
   pano: PanoData;

@@ -284,13 +284,20 @@
   }
 }
 
-/* ── Night-road home scene (dark glass + cozy cartoon) ───────────────────── */
-.gd-home {
-  --sun: #f6a828; /* honest, saturated amber */
+/* ── Cozy cartoon system (used app-wide) ─────────────────────────────────── */
+:root {
+  --sun: #ffd95c; /* banana yellow */
+  --sun-deep: #f2c02f;
+  --sun-shadow: #8a6410;
   --ink: #fff6e8;
-  --paper: rgba(22, 18, 14, 0.72);
-  --paper-2: rgba(46, 38, 30, 0.6);
+  --paper: rgba(24, 20, 15, 0.74);
+  --paper-2: rgba(52, 44, 34, 0.6);
   --line: rgba(255, 240, 218, 0.24);
+  --leaf: #7fd18a;
+  --berry: #ff7a66;
+}
+
+.gd-home {
   background-color: #000;
   background-size: cover;
   background-position: center bottom;
@@ -310,6 +317,9 @@
 .gd-ink {
   color: var(--ink);
 }
+.gd-sun {
+  color: var(--sun);
+}
 .gd-paper {
   background: var(--paper);
   backdrop-filter: blur(16px) saturate(1.15);
@@ -318,15 +328,28 @@
   background: var(--paper-2);
   backdrop-filter: blur(8px);
 }
+.gd-solid {
+  background: #1a1610;
+}
 .gd-border {
   border-color: var(--line);
 }
 
-/* Selected / primary: solid amber, chunky cartoon edge, no glow */
+/* Selected / primary: solid banana, chunky cartoon edge, no glow */
 .gd-on {
   background: var(--sun);
   color: #241704;
   border-color: #241704;
+}
+.gd-on-leaf {
+  background: var(--leaf);
+  color: #10281a;
+  border-color: #10281a;
+}
+.gd-on-berry {
+  background: var(--berry);
+  color: #331009;
+  border-color: #331009;
 }
 
 /* Cartoon offset shadows instead of soft blooms */
@@ -337,7 +360,7 @@
   box-shadow: 0 6px 0 0 rgba(0, 0, 0, 0.5);
 }
 .gd-glow {
-  box-shadow: 0 4px 0 0 #7a4a08;
+  box-shadow: 0 4px 0 0 var(--sun-shadow);
 }
 .gd-press {
   transition:
@@ -347,8 +370,47 @@
 }
 .gd-press:active {
   transform: translateY(3px);
-  box-shadow: 0 1px 0 0 #7a4a08;
+  box-shadow: 0 1px 0 0 rgba(0, 0, 0, 0.45);
 }
+.gd-glow.gd-press:active {
+  box-shadow: 0 1px 0 0 var(--sun-shadow);
+}
+
+/* Playful dashed stitch used inside cards */
+.gd-stitch {
+  border: 2px dashed var(--line);
+}
+
+@keyframes gd-pop-in {
+  0% {
+    transform: scale(0.9) translateY(10px);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.02) translateY(0);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) translateY(0);
+  }
+}
+.gd-pop-in {
+  animation: gd-pop-in 340ms cubic-bezier(0.22, 1.2, 0.36, 1) both;
+}
+
+@keyframes gd-wiggle {
+  0%,
+  100% {
+    transform: rotate(-2.5deg);
+  }
+  50% {
+    transform: rotate(2.5deg);
+  }
+}
+.gd-wiggle {
+  animation: gd-wiggle 2.4s ease-in-out infinite;
+}
+
 
 
 

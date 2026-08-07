@@ -417,6 +417,25 @@
   animation: gd-wiggle 2.4s ease-in-out infinite;
 }
 
+/* Gentle float for street-view navigation chevrons */
+@keyframes gd-chev-float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+.gd-chev-float {
+  animation: gd-chev-float 2.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gd-chev-float {
+    animation: none;
+  }
+}
+
 
 
 

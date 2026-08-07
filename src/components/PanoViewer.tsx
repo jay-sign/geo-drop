@@ -732,7 +732,6 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
           </span>
           <span className="text-xs font-semibold tracking-tight text-white">Move forward</span>
           <span className="text-[10px] tabular-nums text-white/60">
-            {selectedRoute.link.street ? `${selectedRoute.link.street} · ` : ""}
             {Math.round(selectedRoute.link.distanceMeters)} m
           </span>
         </button>

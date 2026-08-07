@@ -86,22 +86,25 @@ function ClueRow({ clue, index }: { clue: DossierClue; index: number }) {
   const Icon = ICONS[clue.kind] ?? Landmark;
   return (
     <li
-      className="gd-rise flex items-start gap-3 border-b border-border/70 py-3 last:border-b-0"
+      className="gd-rise gd-paper-2 gd-border mt-2 flex items-start gap-3 rounded-2xl border-2 p-3"
       style={{ animationDelay: `${60 + index * 45}ms` }}
     >
-      <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-card text-primary">
+      <span className="gd-sun gd-border mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border-2">
         <Icon className="h-[15px] w-[15px]" />
       </span>
       <div className="min-w-0">
-        <p className="text-[13px] font-medium leading-snug text-foreground sm:text-sm">
+        <p className="gd-ink text-[13px] font-extrabold leading-snug sm:text-sm">
           {clue.title}
-          <span className="ml-2 text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+          <span className="gd-ink ml-2 text-[10px] font-bold opacity-45">
             {KIND_LABEL[clue.kind]}
           </span>
         </p>
-        <p className="mt-0.5 text-[12.5px] leading-snug text-muted-foreground">{clue.detail}</p>
+        <p className="gd-ink mt-0.5 text-[12.5px] font-medium leading-snug opacity-65">
+          {clue.detail}
+        </p>
       </div>
     </li>
+
   );
 }
 

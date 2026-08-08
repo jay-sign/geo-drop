@@ -113,6 +113,18 @@ function Game() {
     clearHoverTimer();
     hoverTimer.current = setTimeout(() => setMapExpanded(false), 450);
   };
+  // After a tap opens the map, keep Leaflet inert for a moment so the tap's
+  // trailing click/touchend can't drop a pin on the just-revealed map.
+  const [mapLocked, setMapLocked] = useState(false);
+  const lockTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const openMap = () => {
+    setMapExpanded(true);
+    setMapPinned(true);
+    setMapLocked(true);
+    if (lockTimer.current) clearTimeout(lockTimer.current);
+    lockTimer.current = setTimeout(() => setMapLocked(false), 450);
+  };
+  useEffect(() => () => { if (lockTimer.current) clearTimeout(lockTimer.current); }, []);
   useEffect(() => clearHoverTimer, []);
 
   // Safety net: pointerleave can be missed (the map resizes out from under the

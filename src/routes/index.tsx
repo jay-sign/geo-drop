@@ -515,10 +515,11 @@ function Game() {
           }}
           onPointerDown={(e) => {
             clearHoverTimer();
+            // Touch/pen: expanding on pointerdown makes the follow-up click land
+            // on the freshly interactive map and drop a pin. Let the overlay
+            // button handle the tap instead.
+            if (e.pointerType !== "mouse") return;
             setMapExpanded(true);
-            // Only touch/pen pins the map open — a mouse still closes on leave,
-            // otherwise the map can sit expanded with the cursor nowhere near it.
-            if (e.pointerType !== "mouse") setMapPinned(true);
           }}
           className={`gd-solid gd-border gd-pop-lg absolute bottom-3 right-3 z-[500] flex flex-col overflow-hidden border-2 transition-[width,height,border-radius] duration-300 ease-out sm:bottom-5 sm:right-5 ${
             mapExpanded
@@ -528,16 +529,20 @@ function Game() {
         >
 
           <div className="relative min-h-0 flex-1">
-            <ClientOnly fallback={<MapLoadingSurface />}>
-              <Suspense fallback={<MapLoadingSurface />}>
-                <WorldMap mode="guess" guess={guess} onPick={setGuess} />
-              </Suspense>
-            </ClientOnly>
+            <div className={`h-full w-full ${mapExpanded && !mapLocked ? "" : "pointer-events-none"}`}>
+              <ClientOnly fallback={<MapLoadingSurface />}>
+                <Suspense fallback={<MapLoadingSurface />}>
+                  <WorldMap mode="guess" guess={guess} onPick={setGuess} />
+                </Suspense>
+              </ClientOnly>
+            </div>
             {!mapExpanded ? (
               <button
-                onClick={() => {
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
                   clearHoverTimer();
-                  setMapExpanded(true);
+                  openMap();
                 }}
 
                 className="gd-ink absolute inset-0 z-[1000] flex items-end justify-center pb-3 text-[10px] font-extrabold [text-shadow:0_1px_2px_rgba(0,0,0,.7)]"

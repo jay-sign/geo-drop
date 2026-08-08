@@ -721,22 +721,7 @@ export default function PanoViewer({ pano, onNavigate }: Props) {
 
 
 
-      {!navigationPending && displayedPanoId === pano.panoId && selectedRoute ? (
-        <button
-          onClick={() => move(selectedRoute.link)}
-          className="group gd-paper gd-border gd-pop absolute bottom-[calc(1.5rem+var(--pano-bottom-inset,0px))] left-1/2 z-20 flex -translate-x-1/2 items-center gap-2.5 rounded-full border-2 py-2 pl-2.5 pr-4 hover:border-[var(--sun)]"
-          aria-label={selectedRoute.link.street ? `Move forward along ${selectedRoute.link.street}` : "Move forward"}
-        >
-          <span className="gd-on gd-pop flex h-7 w-7 items-center justify-center rounded-full border-2">
-            <NavChevron className="h-4 w-4 text-[#1a1300]" />
-          </span>
-          <span className="text-xs font-semibold tracking-tight text-white">Move forward</span>
-          <span className="text-[10px] tabular-nums text-white/60">
-            {Math.round(selectedRoute.link.distanceMeters)} m
-          </span>
-        </button>
 
-      ) : null}
 
       {!navigationPending && displayedPanoId === pano.panoId && arrows.length === 0 && pano.links.length === 0 ? (
         <div className="gd-chip pointer-events-none absolute bottom-[calc(2rem+var(--pano-bottom-inset,0px))] left-1/2 -translate-x-1/2 rounded-full border-2 gd-border gd-paper px-3.5 py-1.5 text-[11px] font-medium text-white/70">

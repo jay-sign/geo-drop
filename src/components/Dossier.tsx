@@ -1,54 +1,48 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import {
   Building2,
-  CarFront,
-  CloudSun,
-  Landmark,
+  ChevronDown,
+  Church,
+  Compass,
+  Languages,
   Leaf,
-  Milestone,
-  Signpost,
-  Utensils,
+  MapPin,
+  ShoppingBag,
+  TramFront,
   X,
-  Zap,
 } from "lucide-react";
-import type { Dossier, DossierClue } from "@/lib/dossier-types";
+import type { ClueKind, Dossier, DossierClue } from "@/lib/dossier-types";
+import { BAND_LABEL, clockDirection, formatDistance } from "@/lib/clues/geometry";
 import { getDossier } from "@/lib/dossier.functions";
 
-const ICONS: Record<DossierClue["kind"], typeof Signpost> = {
-  road: Milestone,
-  sign: Signpost,
-  vehicle: CarFront,
-  nature: Leaf,
-  architecture: Building2,
-  utility: Zap,
-  culture: Utensils,
-  climate: CloudSun,
-};
+const ClueMap = lazy(() => import("@/components/ClueMap"));
 
-const KIND_LABEL: Record<DossierClue["kind"], string> = {
-  road: "Road",
-  sign: "Signage",
-  vehicle: "Traffic",
-  nature: "Landscape",
-  architecture: "Building",
-  utility: "Infrastructure",
-  culture: "Culture",
-  climate: "Climate",
+const ICONS: Record<ClueKind, typeof MapPin> = {
+  brand: ShoppingBag,
+  language: Languages,
+  place: MapPin,
+  transport: TramFront,
+  worship: Church,
+  civic: Building2,
+  nature: Leaf,
+  meta: Compass,
 };
 
 const cache = new Map<string, Promise<Dossier>>();
 
-/** Fetches (and memoises) the evidence dossier for a drop. */
-export function useDossier(input: {
+type DossierInput = {
   lat: number;
   lng: number;
+  heading: number;
   countryName: string | null;
   countryCode: string | null;
-  panoId: string | null;
-} | null) {
+};
+
+/** Fetches (and memoises) the clue dossier for a drop. */
+export function useDossier(input: DossierInput | null) {
   const [data, setData] = useState<Dossier | null>(null);
   const [failed, setFailed] = useState(false);
-  const key = input ? `${input.panoId ?? ""}:${input.lat.toFixed(5)},${input.lng.toFixed(5)}` : null;
+  const key = input ? `${input.lat.toFixed(5)},${input.lng.toFixed(5)}` : null;
   const lastKey = useRef<string | null>(null);
 
   useEffect(() => {
@@ -63,7 +57,7 @@ export function useDossier(input: {
     if (!request) {
       request = getDossier({ data: input }) as Promise<Dossier>;
       cache.set(key, request);
-      void request.catch(() => cache.delete(key!));
+      void request.catch(() => cache.delete(key));
       if (cache.size > 60) {
         const oldest = cache.keys().next().value;
         if (oldest !== undefined) cache.delete(oldest);
@@ -82,33 +76,78 @@ export function useDossier(input: {
   return { dossier: data, failed };
 }
 
-function ClueRow({ clue, index }: { clue: DossierClue; index: number }) {
-  const Icon = ICONS[clue.kind] ?? Landmark;
+function StrengthBar({ power }: { power: number }) {
+  const filled = Math.max(1, Math.round(power * 4));
+  return (
+    <span className="flex shrink-0 items-center gap-[3px]" aria-label={`Strength ${filled} of 4`}>
+      {[0, 1, 2, 3].map((i) => (
+        <span
+          key={i}
+          className="h-3 w-[3px] rounded-full"
+          style={{
+            background: i < filled ? "var(--sun)" : "var(--ink)",
+            opacity: i < filled ? 1 : 0.18,
+          }}
+        />
+      ))}
+    </span>
+  );
+}
+
+function ClueRow({
+  clue,
+  index,
+  active,
+  onSelect,
+  onLook,
+}: {
+  clue: DossierClue;
+  index: number;
+  active: boolean;
+  onSelect: () => void;
+  onLook: (() => void) | undefined;
+}) {
+  const Icon = ICONS[clue.kind] ?? MapPin;
   return (
     <li
-      className="gd-rise gd-paper-2 gd-border mt-2 flex items-start gap-3 rounded-2xl border-2 p-3"
-      style={{ animationDelay: `${60 + index * 45}ms` }}
+      onMouseEnter={onSelect}
+      onFocus={onSelect}
+      className={`gd-rise gd-border mt-2 flex items-start gap-3 rounded-2xl border-2 p-3 transition-colors ${
+        active ? "gd-paper" : "gd-paper-2"
+      }`}
+      style={{ animationDelay: `${50 + index * 40}ms` }}
     >
-      <span className="gd-sun gd-border mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border-2">
-        <Icon className="h-[15px] w-[15px]" />
+      <span className="gd-sun gd-border mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border-2 text-[11px] font-extrabold">
+        {index + 1}
       </span>
-      <div className="min-w-0">
-        <p className="gd-ink text-[13px] font-extrabold leading-snug sm:text-sm">
-          {clue.title}
-          <span className="gd-ink ml-2 text-[10px] font-bold opacity-45">
-            {KIND_LABEL[clue.kind]}
-          </span>
+      <div className="min-w-0 flex-1">
+        <p className="gd-ink flex items-center gap-1.5 text-[13px] font-extrabold leading-snug sm:text-sm">
+          <Icon className="h-3.5 w-3.5 shrink-0 opacity-60" />
+          <span className="truncate">{clue.title}</span>
         </p>
         <p className="gd-ink mt-0.5 text-[12.5px] font-medium leading-snug opacity-65">
           {clue.detail}
         </p>
+        <p className="gd-ink mt-1 text-[11px] font-bold tabular-nums opacity-45">
+          {formatDistance(clue.distanceM)} · {clockDirection(clue.relative)}
+        </p>
+      </div>
+      <div className="flex shrink-0 flex-col items-end gap-1.5">
+        <StrengthBar power={clue.power} />
+        {onLook ? (
+          <button
+            onClick={onLook}
+            className="gd-press gd-paper-2 gd-border gd-ink rounded-lg border-2 px-2 py-0.5 text-[10.5px] font-extrabold"
+          >
+            Look
+          </button>
+        ) : null}
       </div>
     </li>
-
   );
 }
 
-/** Compact meta card: the few things in this photo that give the place away. */
+/** The answer card: what was findable from where you stood, and where to look. */
 export default function DossierOverlay({
   dossier,
   failed,
@@ -116,6 +155,7 @@ export default function DossierOverlay({
   flag,
   coords,
   onClose,
+  onLook,
 }: {
   dossier: Dossier | null;
   failed: boolean;
@@ -123,7 +163,11 @@ export default function DossierOverlay({
   flag: string | null;
   coords: string;
   onClose: () => void;
+  onLook?: ((heading: number) => void) | undefined;
 }) {
+  const [active, setActive] = useState<number | null>(0);
+  const [showFacts, setShowFacts] = useState(false);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -136,6 +180,19 @@ export default function DossierOverlay({
   }, [onClose]);
 
   const loading = !dossier && !failed;
+  const clues = dossier?.clues ?? [];
+
+  const groups = useMemo(() => {
+    const order: DossierClue["band"][] = ["frame", "steps", "area"];
+    return order
+      .map((band) => ({
+        band,
+        items: clues
+          .map((c, i) => ({ c, i }))
+          .filter((x) => x.c.band === band),
+      }))
+      .filter((g) => g.items.length > 0);
+  }, [clues]);
 
   return (
     <div
@@ -167,57 +224,85 @@ export default function DossierOverlay({
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">
-          <p className="gd-sun text-[11px] font-extrabold">
-            {dossier?.fromImagery ? "Read off your panorama" : "Metas"}
-          </p>
-
           {loading ? (
-            <div className="mt-3 space-y-3">
-              <div className="gd-shimmer h-6 w-3/4 rounded-xl bg-[var(--ink)]/10" />
-              <div className="gd-shimmer h-12 rounded-2xl bg-[var(--ink)]/10" />
-              {Array.from({ length: 5 }).map((_, i) => (
-                <div key={i} className="gd-shimmer h-9 rounded-xl bg-[var(--ink)]/[0.07]" />
+            <div className="space-y-3">
+              <div className="gd-shimmer h-40 rounded-2xl bg-[var(--ink)]/10" />
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="gd-shimmer h-14 rounded-2xl bg-[var(--ink)]/[0.07]" />
               ))}
             </div>
-          ) : failed && !dossier?.clues.length && !dossier?.giveaway ? (
-            <p className="gd-ink mt-3 text-sm font-semibold opacity-65">
-              No clues could be read for this drop.
-            </p>
           ) : (
             <>
-              <h2 className="gd-ink mt-2 font-display text-xl font-extrabold leading-tight sm:text-2xl">
-                {dossier?.headline ?? place}
-              </h2>
+              {dossier ? (
+                <Suspense
+                  fallback={<div className="gd-shimmer h-40 rounded-2xl bg-[var(--ink)]/10 sm:h-48" />}
+                >
+                  <ClueMap
+                    lat={dossier.lat}
+                    lng={dossier.lng}
+                    heading={dossier.heading}
+                    clues={clues}
+                    activeIndex={active}
+                    onSelect={setActive}
+                  />
+                </Suspense>
+              ) : null}
 
-              {dossier?.giveaway ? (
-                <p className="gd-ink gd-paper-2 mt-3 rounded-2xl border-2 border-[var(--sun)]/45 px-4 py-3 text-[13.5px] font-semibold leading-snug">
-                  {dossier.giveaway}
+              {clues.length === 0 ? (
+                <p className="gd-ink mt-4 text-sm font-semibold opacity-65">
+                  Nothing mapped near this drop — it was a genuinely hard one. The
+                  country notes below are all there is to go on.
                 </p>
-              ) : null}
+              ) : (
+                groups.map((g) => (
+                  <div key={g.band} className="mt-4">
+                    <p className="gd-sun text-[11px] font-extrabold uppercase tracking-wide">
+                      {BAND_LABEL[g.band]}
+                    </p>
+                    <ul>
+                      {g.items.map(({ c, i }) => (
+                        <ClueRow
+                          key={`${c.title}-${i}`}
+                          clue={c}
+                          index={i}
+                          active={active === i}
+                          onSelect={() => setActive(i)}
+                          onLook={onLook ? () => onLook(c.bearing) : undefined}
+                        />
+                      ))}
+                    </ul>
+                  </div>
+                ))
+              )}
 
-              {dossier?.clues.length ? (
-                <ul className="mt-3">
-                  {dossier.clues.map((c, i) => (
-                    <ClueRow key={`${c.title}-${i}`} clue={c} index={i} />
-                  ))}
-                </ul>
-              ) : null}
-
-              {dossier?.facts?.length ? (
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  {dossier.facts.map((f) => (
-                    <span
-                      key={f.label}
-                      className="gd-ink gd-paper-2 gd-border rounded-full border-2 px-3 py-1 text-[11.5px] font-bold opacity-80"
-                    >
-                      {f.label}: <span className="gd-sun">{f.value}</span>
-                    </span>
-                  ))}
+              {dossier?.facts.length ? (
+                <div className="mt-4">
+                  <button
+                    onClick={() => setShowFacts((v) => !v)}
+                    className="gd-ink flex w-full items-center gap-2 text-[11px] font-extrabold uppercase tracking-wide opacity-60"
+                  >
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 transition-transform ${showFacts ? "rotate-180" : ""}`}
+                    />
+                    Worth knowing about {dossier.countryName ?? "this country"}
+                  </button>
+                  {showFacts ? (
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {dossier.facts.map((f) => (
+                        <span
+                          key={f.label}
+                          className="gd-ink gd-paper-2 gd-border rounded-full border-2 px-3 py-1 text-[11.5px] font-bold opacity-80"
+                        >
+                          {f.label}: <span className="gd-sun">{f.value}</span>
+                        </span>
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
               ) : null}
 
-              <p className="gd-ink mt-3 text-[11px] font-semibold tabular-nums opacity-45">
-                {coords}
+              <p className="gd-ink mt-4 text-[10.5px] font-semibold tabular-nums opacity-40">
+                {coords} · clues from OpenStreetMap contributors
               </p>
             </>
           )}
@@ -235,4 +320,3 @@ export default function DossierOverlay({
     </div>
   );
 }
-

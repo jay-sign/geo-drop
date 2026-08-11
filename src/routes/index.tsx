@@ -346,7 +346,7 @@ function Game() {
           lng: current.actual.lng,
           countryName: current.country?.name ?? null,
           countryCode: current.country?.code ?? null,
-          panoId: current.panoId ?? null,
+          heading: current.heading ?? 0,
         }
       : null,
   );

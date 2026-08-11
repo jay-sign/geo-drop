@@ -4,9 +4,10 @@ import { z } from "zod";
 const Input = z.object({
   lat: z.number(),
   lng: z.number(),
+  /** Where the camera was pointing, so clues can be placed relative to the view. */
+  heading: z.number().default(0),
   countryName: z.string().nullable(),
   countryCode: z.string().nullable(),
-  panoId: z.string().nullable().default(null),
 });
 
 export const getDossier = createServerFn({ method: "POST" })

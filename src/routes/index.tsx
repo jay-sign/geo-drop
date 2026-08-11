@@ -296,6 +296,7 @@ function Game() {
         mode: "country",
         actual: { lat: pano.lat, lng: pano.lng },
         panoId: pano.panoId,
+        heading: pano.centerHeading,
         pickedCountry: picked,
         correct,
         separationKm,

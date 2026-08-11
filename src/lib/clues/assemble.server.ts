@@ -24,15 +24,15 @@ import type { NearbyFeature } from "./photon.server";
 import type { ClueKind, CountryFact, DossierClue } from "../dossier-types";
 
 const BRANDS = brandsData as Record<string, string[]>;
-const COUNTRIES = countriesData as Record<
+const COUNTRIES = countriesData as unknown as Record<
   string,
   {
-    name?: string;
-    side?: string;
-    langs?: string[];
-    currency?: string[];
-    region?: string;
-    tld?: string;
+    name?: string | null;
+    side?: string | null;
+    langs?: string[] | null;
+    currency?: string[] | null;
+    region?: string | null;
+    tld?: string | null;
   }
 >;
 

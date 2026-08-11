@@ -53,6 +53,8 @@ type RoundResult = {
   mode: GameMode;
   actual: { lat: number; lng: number };
   panoId?: string;
+  /** Where the camera faced, so clues can be described relative to the view. */
+  heading?: number;
   guess?: { lat: number; lng: number };
   distanceKm?: number;
   pickedCountry?: Country | null;

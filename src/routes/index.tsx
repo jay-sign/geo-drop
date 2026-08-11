@@ -53,6 +53,8 @@ type RoundResult = {
   mode: GameMode;
   actual: { lat: number; lng: number };
   panoId?: string;
+  /** Where the camera faced, so clues can be described relative to the view. */
+  heading?: number;
   guess?: { lat: number; lng: number };
   distanceKm?: number;
   pickedCountry?: Country | null;
@@ -271,6 +273,7 @@ function Game() {
         mode: "pin",
         actual,
         panoId: pano.panoId,
+        heading: pano.centerHeading,
         guess,
         distanceKm: detail.distanceKm,
         score: detail.score,
@@ -293,6 +296,7 @@ function Game() {
         mode: "country",
         actual: { lat: pano.lat, lng: pano.lng },
         panoId: pano.panoId,
+        heading: pano.centerHeading,
         pickedCountry: picked,
         correct,
         separationKm,
@@ -342,7 +346,7 @@ function Game() {
           lng: current.actual.lng,
           countryName: current.country?.name ?? null,
           countryCode: current.country?.code ?? null,
-          panoId: current.panoId ?? null,
+          heading: current.heading ?? 0,
         }
       : null,
   );

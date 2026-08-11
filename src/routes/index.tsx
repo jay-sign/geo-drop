@@ -273,6 +273,7 @@ function Game() {
         mode: "pin",
         actual,
         panoId: pano.panoId,
+        heading: pano.centerHeading,
         guess,
         distanceKm: detail.distanceKm,
         score: detail.score,

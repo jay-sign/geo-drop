@@ -26,6 +26,8 @@ export type DossierClue = {
   lng: number;
   /** 0-1 discriminating power, drives ordering and the strength bar. */
   power: number;
+  /** How many countries stay possible once you have seen this. */
+  narrows?: number;
   /** ISO-2 codes this clue points at, when it is country-specific. */
   countries?: string[];
 };

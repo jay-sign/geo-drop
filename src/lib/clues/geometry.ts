@@ -5,7 +5,8 @@
  * is what the unit tests exercise.
  */
 
-export type ClueBand = "frame" | "steps" | "area";
+/** `read` covers tells you read off the scene rather than walk to. */
+export type ClueBand = "read" | "frame" | "steps" | "area";
 
 /** Great-circle distance in metres. */
 export function distanceMeters(
@@ -59,12 +60,14 @@ export function bandFor(distance: number, relative: number): ClueBand | null {
 }
 
 export const BAND_WEIGHT: Record<ClueBand, number> = {
+  read: 1,
   frame: 1,
   steps: 0.72,
   area: 0.4,
 };
 
 export const BAND_LABEL: Record<ClueBand, string> = {
+  read: "Tells in the scene",
   frame: "In frame",
   steps: "A few steps away",
   area: "In the area",

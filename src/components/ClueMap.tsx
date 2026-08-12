@@ -110,7 +110,13 @@ export default function ClueMap({
       const active = activeIndex === i;
       const size = active ? 24 : 18;
       const colour =
-        c.band === "frame" ? "#ffcb1f" : c.band === "steps" ? "#8fd3a0" : "#9aa6b2";
+        c.band === "read"
+          ? "#ffcb1f"
+          : c.band === "frame"
+            ? "#ffcb1f"
+            : c.band === "steps"
+              ? "#8fd3a0"
+              : "#9aa6b2";
       const marker = L.marker([c.lat, c.lng], {
         zIndexOffset: active ? 1000 : 0,
         icon: L.divIcon({

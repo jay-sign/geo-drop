@@ -128,8 +128,15 @@ function ClueRow({
         <p className="gd-ink mt-0.5 text-[12.5px] font-medium leading-snug opacity-65">
           {clue.detail}
         </p>
-        <p className="gd-ink mt-1 text-[11px] font-bold tabular-nums opacity-45">
-          {formatDistance(clue.distanceM)} · {clockDirection(clue.relative)}
+        <p className="gd-ink mt-1 flex flex-wrap items-center gap-x-2 text-[11px] font-bold tabular-nums opacity-45">
+          <span>
+            {formatDistance(clue.distanceM)} · {clockDirection(clue.relative)}
+          </span>
+          {clue.narrows && clue.narrows < 90 ? (
+            <span>
+              narrows to {clue.narrows} {clue.narrows === 1 ? "country" : "countries"}
+            </span>
+          ) : null}
         </p>
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1.5">
@@ -183,7 +190,7 @@ export default function DossierOverlay({
   const clues = dossier?.clues ?? [];
 
   const groups = useMemo(() => {
-    const order: DossierClue["band"][] = ["frame", "steps", "area"];
+    const order: DossierClue["band"][] = ["read", "frame", "steps", "area"];
     return order
       .map((band) => ({
         band,

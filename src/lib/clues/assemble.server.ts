@@ -143,6 +143,10 @@ function readClues(osm: OsmObject[], o: Origin, cc: string | null): DossierClue[
     boost = 1,
   ) => {
     if (done.has(key) || countries.length === 0) return;
+    // Kanji-only names read as Chinese, mph tables go stale: if a candidate
+    // list excludes where we actually are, drop it *without* burning the slot
+    // so a later, better object can still fill it.
+    if (cc && !countries.includes(cc)) return;
     done.add(key);
     const p = place(o, at.lat, at.lng);
     out.push({

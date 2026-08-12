@@ -87,12 +87,15 @@ function classify(key: string, value: string): Classified | null {
     return { kind: "brand", label: "Food", candidates: 150 };
   if (kv === "amenity=place_of_worship")
     return { kind: "worship", label: "Place of worship", candidates: 55 };
-  if (key === "railway" || kv === "amenity=bus_station")
+  if (key === "railway" || kv === "amenity=bus_station" || kv === "highway=bus_stop")
     return { kind: "transport", label: "Transport", candidates: 140 };
   if (kv === "amenity=police" || kv === "amenity=townhall" || kv === "office=government")
     return { kind: "civic", label: "Civic building", candidates: 150 };
+  if (kv === "amenity=fire_station" || kv === "amenity=post_office")
+    return { kind: "civic", label: "Public service", candidates: 150 };
   if (kv === "amenity=school" || kv === "amenity=university" || kv === "amenity=hospital")
     return { kind: "civic", label: "Institution", candidates: 170 };
+  if (kv === "amenity=marketplace") return { kind: "place", label: "Market", candidates: 120 };
   if (key === "natural" || kv === "leisure=park" || key === "waterway")
     return { kind: "nature", label: "Landscape", candidates: 180 };
   if (key === "tourism" || key === "historic")

@@ -347,7 +347,7 @@ function readClues(osm: OsmObject[], o: Origin, cc: string | null): DossierClue[
 }
 
 /** Things you could have walked to and read for yourself. */
-function nearbyClues(features: NearbyFeature[], o: Origin): DossierClue[] {
+function nearbyClues(features: NearbyFeature[], o: Origin, cc: string | null): DossierClue[] {
   const out: DossierClue[] = [];
   const seen = new Set<string>();
 
@@ -369,7 +369,10 @@ function nearbyClues(features: NearbyFeature[], o: Origin): DossierClue[] {
     seen.add(dedupe);
 
     const codes = lookupBrand(f.name);
-    const isBrand = !!codes && codes.length <= MAX_BRAND_SPREAD;
+    // A brand table that disagrees with where we actually are is stale data, not
+    // a clue — saying "only in Norway" about a Thai 7-Eleven is worse than silence.
+    const isBrand =
+      !!codes && codes.length <= MAX_BRAND_SPREAD && (!cc || codes.includes(cc));
     const candidates = isBrand ? codes!.length : cls.candidates;
     const power = gain(candidates) * BAND_WEIGHT[band];
     if (power < MIN_POWER) continue;
@@ -400,6 +403,10 @@ function nearbyClues(features: NearbyFeature[], o: Origin): DossierClue[] {
  *
  * `heading` is where the camera was pointing, which is what lets us separate
  * "in frame" from "you'd have had to turn around".
+ *
+ * Anything whose candidate list excludes the country we are actually in is
+ * dropped: a clue that would have pointed you somewhere else is a bug, not a
+ * hint, and false confidence is what made the old card feel random.
  */
 export function assembleClues(
   features: NearbyFeature[],
@@ -407,8 +414,16 @@ export function assembleClues(
   origin: Origin,
   countryCode: string | null,
 ): DossierClue[] {
-  const reads = readClues(osm, origin, countryCode).sort((a, b) => b.power - a.power).slice(0, 5);
-  const nearby = nearbyClues(features, origin)
+  const truthful = (c: DossierClue) =>
+    c.power >= MIN_POWER &&
+    (!countryCode || !c.countries?.length || c.countries.includes(countryCode));
+
+  const reads = readClues(osm, origin, countryCode)
+    .filter(truthful)
+    .sort((a, b) => b.power - a.power)
+    .slice(0, 5);
+  const nearby = nearbyClues(features, origin, countryCode)
+    .filter(truthful)
     .sort((a, b) => b.power - a.power)
     .slice(0, 6);
 

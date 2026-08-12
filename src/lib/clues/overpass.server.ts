@@ -57,7 +57,7 @@ export async function fetchOsmTags(
           "Content-Type": "application/x-www-form-urlencoded",
           "User-Agent": "GeoDrop/1.0 (clue engine)",
         },
-        signal: AbortSignal.timeout(6500),
+        signal: AbortSignal.timeout(5000),
       });
       if (!res.ok) continue;
       const json = (await res.json()) as { elements?: Element[] };

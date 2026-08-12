@@ -23,10 +23,23 @@ export async function buildDossier(input: {
 }): Promise<Dossier> {
   const cc = input.countryCode ? input.countryCode.toLowerCase() : null;
 
-  const [features, osm] = await Promise.all([
+  const [features, tags] = await Promise.all([
     fetchNearby(input.lat, input.lng).catch(() => []),
     fetchOsmTags(input.lat, input.lng).catch(() => []),
   ]);
+
+  // When Overpass is slow or rate-limited we still want the script and
+  // driving-side reads, so Photon's named features stand in as thin tag sets.
+  const osm = tags.length
+    ? tags
+    : features
+        .filter((f) => f.name)
+        .map((f) => ({
+          tags: { name: f.name, [f.key]: f.value },
+          lat: f.lat,
+          lng: f.lng,
+        }));
+
 
   const nearest = features[0];
   const resolvedCc = cc ?? nearest?.countryCode ?? null;

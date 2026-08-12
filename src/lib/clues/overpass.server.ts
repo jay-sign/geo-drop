@@ -16,6 +16,7 @@ export type OsmObject = {
 const ENDPOINTS = [
   "https://overpass-api.de/api/interpreter",
   "https://overpass.kumi.systems/api/interpreter",
+  "https://overpass.private.coffee/api/interpreter",
 ];
 
 function query(lat: number, lng: number, radius: number) {

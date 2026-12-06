@@ -127,16 +127,43 @@ function navigationLinks(
 }
 
 export async function findPanoByCoords(lat: number, lng: number, radius = 50) {
-  const url =
-    `https://maps.googleapis.com/maps/api/js/GeoPhotoService.SingleImageSearch?pb=` +
-    `!1m5!1sapiv3!5sUS!11m2!1m1!1b0!2m4!1m2!3d${lat}!4d${lng}!2d${radius}` +
-    `!3m20!1m1!3b1!2m2!1sen!2sUS!9m1!1e2!11m12!1m3!1e2!2b1!3e2!1m3!1e3!2b1!3e2!1m3!1e10!2b1!3e2` +
-    `!4m6!1e1!1e2!1e3!1e4!1e8!1e6&callback=_cb`;
-  const data = await fetchJsonp(url);
-  if (!Array.isArray(data) || data.length < 2 || data[1] === undefined) return null;
-  const panoId = data[1]?.[1]?.[1];
-  const exactLat = data[1]?.[5]?.[0]?.[1]?.[0]?.[2];
-  const exactLng = data[1]?.[5]?.[0]?.[1]?.[0]?.[3];
+  // Google decommissioned the JSONP GeoPhotoService.SingleImageSearch endpoint.
+  // Its MapsJsInternalService replacement accepts the same query as JSON-encoded
+  // protobuf and keeps the successful response shape used below. Request only
+  // official road imagery (type 2): third-party photo spheres have no road graph
+  // and cannot provide the connected drops the game requires.
+  const res = await fetch(
+    "https://maps.googleapis.com/$rpc/google.internal.maps.mapsjs.v1.MapsJsInternalService/SingleImageSearch",
+    {
+      method: "POST",
+      headers: { ...GOOGLE_HEADERS, "Content-Type": "application/json+protobuf" },
+      body: JSON.stringify([
+        ["apiv3", null, null, null, "US"],
+        [[null, null, lat, lng], radius],
+        [
+          null,
+          ["en", "US"],
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          [2],
+          null,
+          [[[2, true, 2]]],
+        ],
+        [[1, 2, 3, 4, 6, 8, 12]],
+      ]),
+    },
+  );
+  if (!res.ok) throw new Error(`Google responded ${res.status}`);
+  const data = await res.json();
+  if (!Array.isArray(data) || data[0]?.[0] !== 0 || !Array.isArray(data[1])) return null;
+  const node = data[1];
+  const panoId = node?.[1]?.[1];
+  const exactLat = node?.[5]?.[0]?.[1]?.[0]?.[2];
+  const exactLng = node?.[5]?.[0]?.[1]?.[0]?.[3];
   if (typeof panoId !== "string" || typeof exactLat !== "number" || typeof exactLng !== "number")
     return null;
   return { panoId, lat: exactLat, lng: exactLng };
@@ -186,9 +213,9 @@ export async function getPanoMetadata(panoId: string): Promise<PanoData | null> 
   // the client never crops a full-grid panorama or requests nonexistent columns.
   const probeZoom = Math.min(3, zoomSizes.length - 1);
   const probeX = 2 ** probeZoom - 1;
-  const probeUrl = `https://streetviewpixels-pa.googleapis.com/v1/tile?cb_client=apiv3&panoid=${encodeURIComponent(
+  const probeUrl = `https://cbk0.google.com/cbk?output=tile&cb_client=maps_sv.tactile&panoid=${encodeURIComponent(
     panoId,
-  )}&output=tile&x=${probeX}&y=0&zoom=${probeZoom}&nbt=1&fover=2`;
+  )}&x=${probeX}&y=0&zoom=${probeZoom}`;
   const probe = await fetch(probeUrl, { headers: GOOGLE_HEADERS });
   const powerOfTwoPyramid = probe.ok && (probe.headers.get("content-type") ?? "").includes("image");
 
@@ -228,11 +255,18 @@ export async function fetchTile(panoId: string, x: number, y: number, zoom: numb
   const cached = tileCache.get(key);
   if (cached) return { body: cached, ok: true };
 
-  const url = `https://streetviewpixels-pa.googleapis.com/v1/tile?cb_client=apiv3&panoid=${encodeURIComponent(
+  const url = `https://cbk0.google.com/cbk?output=tile&cb_client=maps_sv.tactile&panoid=${encodeURIComponent(
     panoId,
-  )}&output=tile&x=${x}&y=${y}&zoom=${zoom}&nbt=1&fover=2`;
+  )}&x=${x}&y=${y}&zoom=${zoom}`;
   const res = await fetch(url, { headers: GOOGLE_HEADERS });
   if (!res.ok || !(res.headers.get("content-type") ?? "").includes("image")) {
+    console.warn(
+      "Street View tile rejected",
+      res.status,
+      res.headers.get("content-type"),
+      (await res.clone().text()).slice(0, 240),
+      url,
+    );
     return { body: BLANK_JPEG.slice().buffer as ArrayBuffer, ok: false };
   }
   const buf = await res.arrayBuffer();

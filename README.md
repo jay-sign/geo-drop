@@ -48,7 +48,7 @@ Requirements and notes:
   this app's own server routes. That also means a *purely static* build will not
   work — the server has to be running.
 - **You need outbound internet from the dev server.** All panorama data comes
-  from `maps.googleapis.com` and `streetviewpixels-pa.googleapis.com` at request
+  from `maps.googleapis.com` and `cbk0.google.com` at request
   time; map tiles come from CartoDB.
 
 Scripts:
@@ -131,12 +131,12 @@ Browser                                  Our server (edge)              Google
 routes/index.tsx    game state machine
   │
   ├─ lib/drops.ts   sample a location
-  │     └─ GET /api/public/sv/pano ────▶  streetview.server.ts ────▶ GeoPhotoService
-  │                                        findPanoByCoords            .SingleImageSearch
-  │                                        getPanoMetadata             .GetMetadata
+  │     └─ GET /api/public/sv/pano ────▶  streetview.server.ts ────▶ MapsJsInternalService
+  │                                        findPanoByCoords            /SingleImageSearch
+  │                                        getPanoMetadata             GeoPhotoService.GetMetadata
   │
   ├─ components/PanoViewer.tsx
-  │     └─ GET /api/public/sv/tile ────▶  fetchTile (LRU cache) ──▶ streetviewpixels-pa
+  │     └─ GET /api/public/sv/tile ────▶  fetchTile (LRU cache) ──▶ cbk0 (maps_sv.tactile)
   │
   └─ components/WorldMap.tsx ──────────────────────────────────────▶ CartoDB tiles
 ```
@@ -167,11 +167,14 @@ User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) ... Chrome/122.0 Safari/53
 
 ### The three Google calls
 
-**1. `GeoPhotoService.SingleImageSearch` — "is there coverage near here?"**
+**1. `MapsJsInternalService/SingleImageSearch` — "is there coverage near here?"**
 
 Takes a lat/lng and a radius, returns the nearest panorama id plus its *exact*
-coordinates. Responses are JSONP (`_cb([...])`), so we slice between the first
-`(` and last `)` and `JSON.parse` the middle — that's `parseJsonp`.
+coordinates. This is a `POST` to Google's `$rpc` endpoint with a JSON-encoded
+protobuf body (`Content-Type: application/json+protobuf`). We request official
+road imagery (type 2), since third-party photo spheres do not provide the road
+graph needed for navigation. The retired JSONP `GeoPhotoService.SingleImageSearch`
+endpoint must not be used; Google now returns a decommissioned error for it.
 
 **2. `GeoPhotoService.GetMetadata` — everything about one panorama**
 
@@ -210,7 +213,7 @@ direction. So `navigationLinks()`:
 - when there are no official links, falls back to nearest-per-direction with a
   22° angular separation, capped at 8 links.
 
-**3. `streetviewpixels-pa.googleapis.com/v1/tile` — the actual JPEGs**
+**3. `cbk0.google.com/cbk` with `cb_client=maps_sv.tactile` — the actual JPEGs**
 
 `fetchTile(panoId, x, y, zoom)` fetches and caches tiles in an in-memory LRU on
 the server. The route validates every parameter (`panoId` regex, integer bounds,
@@ -435,10 +438,10 @@ src/
   no `sharp`/`canvas`, no native addons, no runtime module resolution. If it
   works in dev but dies in `npm run preview`, that's usually why.
 - **Google's endpoints are undocumented and unversioned.** They can change the
-  `pb=` parameter grammar or the array shapes at any time. Symptoms: `no_metadata`
-  everywhere, or `getPanoMetadata` returning `null` because `centerHeading` is
-  missing. Debug by curling the URL from `streetview.server.ts` directly and
-  eyeballing the JSONP.
+  request grammar or array shapes, or retire an endpoint entirely. Symptoms:
+  `no_coverage` or `no_metadata` everywhere, or `getPanoMetadata` returning
+  `null` because `centerHeading` is missing. Debug the lookup with the JSON POST
+  body in `findPanoByCoords`; metadata still uses JSONP via `parseJsonp`.
 - **`centerHeading` is load-bearing.** We refuse a panorama without it, on
   purpose: a wrong value makes the imagery and the arrows disagree, which is far
   more confusing than skipping the drop.

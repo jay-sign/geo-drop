@@ -42,8 +42,7 @@ npm run dev          # http://localhost:8080
 
 Requirements and notes:
 
-- **Node 20+** (Node 22 recommended). npm / pnpm / yarn / bun all work — the repo
-  ships a `bun.lock`, but nothing depends on bun.
+- **Node 20+** (Node 22 recommended). npm / pnpm / yarn / bun all work.
 - **No `.env`, no API keys, no accounts.** Street View data is proxied through
   this app's own server routes. That also means a *purely static* build will not
   work — the server has to be running.
@@ -424,7 +423,6 @@ src/
     utils.ts                   cn()
     error-capture.ts
     error-page.ts
-    lovable-error-reporting.ts
   router.tsx  start.ts  server.ts  styles.css  routeTree.gen.ts (generated — never edit)
 ```
 

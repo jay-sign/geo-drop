@@ -1,38 +1,37 @@
-// @lovable.dev/vite-tanstack-config already includes the following — do NOT add them manually
-// or the app will break with duplicate plugins:
-//   - TanStack devtools (dev-only, first), tanstackStart, viteReact, tailwindcss, tsConfigPaths,
-//     nitro (build-only using cloudflare as a default target), VITE_* env injection, @ path alias,
-//     React/TanStack dedupe, error logger plugins, and sandbox detection (port/host/strictPort).
-//
-// This project uses the classic Tailwind v3 setup (tailwind.config.ts + postcss.config.js),
-// so we strip the bundled Tailwind v4 Vite plugin and switch the CSS transformer back to
-// PostCSS. Everything else from the shared config is kept untouched.
-import { defineConfig } from "@lovable.dev/vite-tanstack-config";
-import type { ConfigEnv, UserConfig } from "vite";
+import { fileURLToPath } from "node:url";
+import { tanstackStart } from "@tanstack/react-start/plugin/vite";
+import viteReact from "@vitejs/plugin-react";
+import { nitro } from "nitro/vite";
+import { defineConfig } from "vite";
+import viteTsConfigPaths from "vite-tsconfig-paths";
 
-const baseConfig = defineConfig({
-  tanstackStart: {
-    // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
-    // nitro/vite builds from this
-    server: { entry: "server" },
+export default defineConfig({
+  server: {
+    host: "::",
+    port: 8080,
   },
-  vite: {
-    // Tailwind v3 runs through PostCSS; lightningcss would bypass postcss.config.js.
-    css: { transformer: "postcss" },
+  css: {
+    transformer: "postcss",
   },
+  resolve: {
+    alias: {
+      "@": fileURLToPath(new URL("./src", import.meta.url)),
+    },
+    dedupe: [
+      "react",
+      "react-dom",
+      "react/jsx-runtime",
+      "react/jsx-dev-runtime",
+      "@tanstack/react-query",
+      "@tanstack/query-core",
+    ],
+  },
+  plugins: [
+    viteTsConfigPaths({ projects: ["./tsconfig.json"] }),
+    tanstackStart({
+      server: { entry: "server" },
+    }),
+    viteReact(),
+    nitro(),
+  ],
 });
-
-export default async (env: ConfigEnv): Promise<UserConfig> => {
-  const config = (await (baseConfig as (e: ConfigEnv) => UserConfig | Promise<UserConfig>)(
-    env,
-  )) as UserConfig;
-
-  const plugins = (config.plugins ?? []) as Array<{ name?: string } | null | undefined>;
-  config.plugins = plugins.flat(Infinity as number).filter((plugin) => {
-    const name = (plugin as { name?: string } | null | undefined)?.name;
-    return !(typeof name === "string" && name.startsWith("@tailwindcss/vite"));
-  }) as NonNullable<UserConfig["plugins"]>;
-
-
-  return config;
-};

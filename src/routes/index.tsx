@@ -30,7 +30,7 @@ const WorldMap = lazy(() => import("@/components/WorldMap"));
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Geo Drop — Guess Where in the World You Are" },
+      { title: "Geo Drop" },
       {
         name: "description",
         content:

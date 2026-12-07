@@ -1,3 +1,4 @@
+import { apiUrl } from "@/lib/api-url";
 import { resolveCountry, type Country } from "@/lib/countries";
 import { sampleCandidate } from "@/lib/regions";
 import type { PanoData } from "@/lib/streetview-types";
@@ -49,9 +50,12 @@ async function probe(lat: number, lng: number): Promise<PanoData | null> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), PROBE_TIMEOUT_MS);
   try {
-    const res = await fetch(`/api/public/sv/pano?lat=${lat}&lng=${lng}&radius=${SNAP_RADIUS}`, {
-      signal: ctrl.signal,
-    });
+    const res = await fetch(
+      apiUrl(`/api/public/sv/pano?lat=${lat}&lng=${lng}&radius=${SNAP_RADIUS}`),
+      {
+        signal: ctrl.signal,
+      },
+    );
     if (!res.ok) return null;
     const data = (await res.json()) as PanoData & { error?: string };
     if (!data || data.error || !data.panoId) return null;

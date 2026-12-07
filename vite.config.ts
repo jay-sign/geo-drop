@@ -5,6 +5,8 @@ import { nitro } from "nitro/vite";
 import { defineConfig } from "vite";
 import viteTsConfigPaths from "vite-tsconfig-paths";
 
+const isStatic = process.env["VITE_STATIC"] === "1";
+
 export default defineConfig({
   server: {
     host: "::",
@@ -30,8 +32,18 @@ export default defineConfig({
     viteTsConfigPaths({ projects: ["./tsconfig.json"] }),
     tanstackStart({
       server: { entry: "server" },
+      ...(isStatic
+        ? {
+            spa: {
+              enabled: true,
+              prerender: {
+                outputPath: "/index",
+              },
+            },
+          }
+        : {}),
     }),
     viteReact(),
-    nitro(),
+    ...(isStatic ? [] : [nitro()]),
   ],
 });

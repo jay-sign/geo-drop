@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Spinner } from "@/components/Loader";
+import { apiUrl } from "@/lib/api-url";
 import type { PanoData, PanoLink } from "@/lib/streetview-types";
 
 /** Bold navigation chevron — a thick, rounded "go this way" arrow. */
@@ -36,7 +37,7 @@ const imageCache = new Map<string, HTMLImageElement>();
 const CACHE_LIMIT = 400;
 
 function tileUrl(panoId: string, zoom: number, x: number, y: number) {
-  return `/api/public/sv/tile?panoId=${encodeURIComponent(panoId)}&x=${x}&y=${y}&zoom=${zoom}`;
+  return apiUrl(`/api/public/sv/tile?panoId=${encodeURIComponent(panoId)}&x=${x}&y=${y}&zoom=${zoom}`);
 }
 
 function loadTile(panoId: string, zoom: number, x: number, y: number) {

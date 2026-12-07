@@ -18,6 +18,7 @@ import {
 } from "@/lib/countries";
 import { countryAtPoint } from "@/lib/borders";
 import { nextDrop } from "@/lib/drops";
+import { apiUrl } from "@/lib/api-url";
 import DossierOverlay, { useDossier } from "@/components/Dossier";
 import type { PanoData, PanoLink } from "@/lib/streetview-types";
 import homeBg from "@/assets/home-bg.jpg";
@@ -70,7 +71,7 @@ async function fetchPano(params: string): Promise<PanoData | null> {
   const key = params;
   const cached = panoRequests.get(key);
   if (cached) return cached;
-  const request = fetch(`/api/public/sv/pano?${params}`).then(async (res) => {
+  const request = fetch(apiUrl(`/api/public/sv/pano?${params}`)).then(async (res) => {
     if (!res.ok) return null;
     return (await res.json()) as PanoData;
   });

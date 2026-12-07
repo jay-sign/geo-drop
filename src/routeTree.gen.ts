@@ -10,12 +10,18 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiPublicDossierRouteImport } from './routes/api/public/dossier'
 import { Route as ApiPublicSvPanoRouteImport } from './routes/api/public/sv/pano'
 import { Route as ApiPublicSvTileRouteImport } from './routes/api/public/sv/tile'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicDossierRoute = ApiPublicDossierRouteImport.update({
+  id: '/api/public/dossier',
+  path: '/api/public/dossier',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicSvPanoRoute = ApiPublicSvPanoRouteImport.update({
@@ -31,30 +37,41 @@ const ApiPublicSvTileRoute = ApiPublicSvTileRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/api/public/dossier': typeof ApiPublicDossierRoute
   '/api/public/sv/pano': typeof ApiPublicSvPanoRoute
   '/api/public/sv/tile': typeof ApiPublicSvTileRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/api/public/dossier': typeof ApiPublicDossierRoute
   '/api/public/sv/pano': typeof ApiPublicSvPanoRoute
   '/api/public/sv/tile': typeof ApiPublicSvTileRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/api/public/dossier': typeof ApiPublicDossierRoute
   '/api/public/sv/pano': typeof ApiPublicSvPanoRoute
   '/api/public/sv/tile': typeof ApiPublicSvTileRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/public/sv/pano' | '/api/public/sv/tile'
+  fullPaths:
+    '/' | '/api/public/dossier' | '/api/public/sv/pano' | '/api/public/sv/tile'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/public/sv/pano' | '/api/public/sv/tile'
-  id: '__root__' | '/' | '/api/public/sv/pano' | '/api/public/sv/tile'
+  to:
+    '/' | '/api/public/dossier' | '/api/public/sv/pano' | '/api/public/sv/tile'
+  id:
+    | '__root__'
+    | '/'
+    | '/api/public/dossier'
+    | '/api/public/sv/pano'
+    | '/api/public/sv/tile'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ApiPublicDossierRoute: typeof ApiPublicDossierRoute
   ApiPublicSvPanoRoute: typeof ApiPublicSvPanoRoute
   ApiPublicSvTileRoute: typeof ApiPublicSvTileRoute
 }
@@ -66,6 +83,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/dossier': {
+      id: '/api/public/dossier'
+      path: '/api/public/dossier'
+      fullPath: '/api/public/dossier'
+      preLoaderRoute: typeof ApiPublicDossierRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/sv/pano': {
@@ -87,6 +111,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ApiPublicDossierRoute: ApiPublicDossierRoute,
   ApiPublicSvPanoRoute: ApiPublicSvPanoRoute,
   ApiPublicSvTileRoute: ApiPublicSvTileRoute,
 }

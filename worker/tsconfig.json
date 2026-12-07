@@ -1,0 +1,16 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": []
+  },
+  "include": [
+    "./**/*.ts",
+    "../worker-configuration.d.ts",
+    "../src/lib/api-handlers.server.ts",
+    "../src/lib/streetview.server.ts",
+    "../src/lib/streetview-types.ts",
+    "../src/lib/dossier.server.ts",
+    "../src/lib/dossier-types.ts",
+    "../src/lib/clues/**/*.ts"
+  ]
+}

@@ -86,8 +86,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:title", content: "Geo Drop — Guess Where in the World You Are" },
       { property: "og:description", content: "A 360° street-level geography game: explore a random panorama, drop your pin, and score up to 5,000 points per round." },
       { name: "twitter:description", content: "A 360° street-level geography game: explore a random panorama, drop your pin, and score up to 5,000 points per round." },
-      { property: "og:image", content: "/og-image.png" },
-      { name: "twitter:image", content: "/og-image.png" },
+      { property: "og:image", content: "https://geo-drop.web.app/og-image.jpg" },
+      { property: "og:image:type", content: "image/jpeg" },
+      { property: "og:image:width", content: "1376" },
+      { property: "og:image:height", content: "768" },
+      { name: "twitter:image", content: "https://geo-drop.web.app/og-image.jpg" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },

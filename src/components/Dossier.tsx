@@ -12,8 +12,8 @@ import {
   X,
 } from "lucide-react";
 import type { ClueKind, Dossier, DossierClue } from "@/lib/dossier-types";
+import { apiUrl } from "@/lib/api-url";
 import { BAND_LABEL, clockDirection, formatDistance } from "@/lib/clues/geometry";
-import { getDossier } from "@/lib/dossier.functions";
 
 const ClueMap = lazy(() => import("@/components/ClueMap"));
 
@@ -55,7 +55,14 @@ export function useDossier(input: DossierInput | null) {
     let alive = true;
     let request = cache.get(key);
     if (!request) {
-      request = getDossier({ data: input }) as Promise<Dossier>;
+      request = fetch(apiUrl("/api/public/dossier"), {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(input),
+      }).then(async (res) => {
+        if (!res.ok) throw new Error(`dossier ${res.status}`);
+        return (await res.json()) as Dossier;
+      });
       cache.set(key, request);
       void request.catch(() => cache.delete(key));
       if (cache.size > 60) {

@@ -213,11 +213,8 @@ export async function getPanoMetadata(panoId: string): Promise<PanoData | null> 
   // the client never crops a full-grid panorama or requests nonexistent columns.
   const probeZoom = Math.min(3, zoomSizes.length - 1);
   const probeX = 2 ** probeZoom - 1;
-  const probeUrl = `https://cbk0.google.com/cbk?output=tile&cb_client=maps_sv.tactile&panoid=${encodeURIComponent(
-    panoId,
-  )}&x=${probeX}&y=0&zoom=${probeZoom}`;
-  const probe = await fetch(probeUrl, { headers: GOOGLE_HEADERS });
-  const powerOfTwoPyramid = probe.ok && (probe.headers.get("content-type") ?? "").includes("image");
+  const probe = await fetchTile(panoId, probeX, 0, probeZoom);
+  const powerOfTwoPyramid = probe.ok;
 
   return {
     panoId,
@@ -242,6 +239,14 @@ export async function getPanoMetadata(panoId: string): Promise<PanoData | null> 
 const tileCache = new Map<string, ArrayBuffer>();
 const TILE_CACHE_LIMIT = 800;
 
+// Google applies client/host blocking unevenly across runtimes. Keep equivalent
+// official hosts as fallbacks and remember the one that works for this process.
+const TILE_SOURCES = [
+  "https://streetviewpixels-pa.googleapis.com/v1/tile",
+  "https://cbk0.google.com/cbk?output=tile",
+];
+let preferredTileSource = 0;
+
 // 1x1 transparent-ish JPEG fallback for the rare tile that 400s.
 const BLANK_JPEG = Uint8Array.from(
   atob(
@@ -255,25 +260,37 @@ export async function fetchTile(panoId: string, x: number, y: number, zoom: numb
   const cached = tileCache.get(key);
   if (cached) return { body: cached, ok: true };
 
-  const url = `https://cbk0.google.com/cbk?output=tile&cb_client=maps_sv.tactile&panoid=${encodeURIComponent(
-    panoId,
-  )}&x=${x}&y=${y}&zoom=${zoom}`;
-  const res = await fetch(url, { headers: GOOGLE_HEADERS });
-  if (!res.ok || !(res.headers.get("content-type") ?? "").includes("image")) {
-    console.warn(
-      "Street View tile rejected",
-      res.status,
-      res.headers.get("content-type"),
-      (await res.clone().text()).slice(0, 240),
-      url,
-    );
-    return { body: BLANK_JPEG.slice().buffer as ArrayBuffer, ok: false };
+  const order = TILE_SOURCES.map((_, i) => (i + preferredTileSource) % TILE_SOURCES.length);
+  for (const sourceIndex of order) {
+    const source = TILE_SOURCES[sourceIndex];
+    if (!source) continue;
+    const url = `${source}${source.includes("?") ? "&" : "?"}cb_client=maps_sv.tactile&panoid=${encodeURIComponent(
+      panoId,
+    )}&x=${x}&y=${y}&zoom=${zoom}&nbt=1&fover=2`;
+    let res: Response;
+    try {
+      res = await fetch(url, {
+        headers: {
+          Origin: "https://www.google.com",
+          Referer: "https://www.google.com/",
+          "User-Agent":
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:159.0) Gecko/20100101 Firefox/159.0",
+        },
+      });
+    } catch {
+      continue;
+    }
+    if (res.status === 400 || res.status === 404) break;
+    if (!res.ok || !(res.headers.get("content-type") ?? "").includes("image")) continue;
+    const buf = await res.arrayBuffer();
+    preferredTileSource = sourceIndex;
+    if (tileCache.size >= TILE_CACHE_LIMIT) {
+      const oldest = tileCache.keys().next().value;
+      if (oldest) tileCache.delete(oldest);
+    }
+    tileCache.set(key, buf);
+    return { body: buf, ok: true };
   }
-  const buf = await res.arrayBuffer();
-  if (tileCache.size >= TILE_CACHE_LIMIT) {
-    const oldest = tileCache.keys().next().value;
-    if (oldest) tileCache.delete(oldest);
-  }
-  tileCache.set(key, buf);
-  return { body: buf, ok: true };
+
+  return { body: BLANK_JPEG.slice().buffer as ArrayBuffer, ok: false };
 }

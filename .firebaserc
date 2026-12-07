@@ -1,0 +1,14 @@
+{
+  "projects": {
+    "default": "neuro-node"
+  },
+  "targets": {
+    "neuro-node": {
+      "hosting": {
+        "geo-drop": [
+          "geo-drop"
+        ]
+      }
+    }
+  }
+}

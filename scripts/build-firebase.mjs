@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 const rootDir = process.cwd();
 const viteBin = resolve(rootDir, "node_modules/vite/bin/vite.js");
 const clientOutDir = resolve(rootDir, "dist/client");
+const outerFirebaseConfig = resolve(rootDir, "../firebase.json");
 const firebasePublicDir = resolve(rootDir, "../public");
 
 const env = {
@@ -24,6 +25,9 @@ if (!existsSync(resolve(clientOutDir, "index.html"))) {
   throw new Error(`Expected static entry ${resolve(clientOutDir, "index.html")} was not produced.`);
 }
 
-rmSync(firebasePublicDir, { recursive: true, force: true });
-cpSync(clientOutDir, firebasePublicDir, { recursive: true });
-console.log(`Copied static build to ${firebasePublicDir}`);
+// Keep the outer Firebase workspace folder synced locally while staying self-contained in CI.
+if (existsSync(outerFirebaseConfig)) {
+  rmSync(firebasePublicDir, { recursive: true, force: true });
+  cpSync(clientOutDir, firebasePublicDir, { recursive: true });
+  console.log(`Copied static build to ${firebasePublicDir}`);
+}
